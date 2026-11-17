@@ -4,6 +4,7 @@ export const PUBLISHERS = [
   "Devir Manga",
   "Distrito Manga",
   "Ediciones Babylon",
+  "Ediciones Tomodomo",
   "Fandogamia",
   "Ivrea",
   "Kibook Ediciones",
