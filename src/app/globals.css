@@ -688,6 +688,11 @@ select.editorial-input option {
   height: 24cqw;
 }
 
+.cell .editorial-band .editorial-logo-fill {
+  height: 92%;
+  max-height: 92%;
+}
+
 .cell-hit {
   position: absolute;
   inset: 0;

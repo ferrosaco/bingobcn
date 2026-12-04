@@ -44,11 +44,8 @@ function customEditorialFlags(values: string[]): boolean[] {
 function EditorialBand({ name, correct }: { name: string; correct: boolean }) {
   const logo = publisherLogo(name);
   const [failed, setFailed] = useState(false);
-  const large =
-    name === "Sekai Editorial" ||
-    name === "Ivrea" ||
-    name === "Satori Ediciones" ||
-    name === "Ediciones Tomodomo";
+  const large = name === "Sekai Editorial" || name === "Ivrea" || name === "Satori Ediciones";
+  const fill = name === "Ediciones Tomodomo";
   const larger =
     name === "Devir Manga" ||
     name === "Kibook Ediciones" ||
@@ -63,11 +60,13 @@ function EditorialBand({ name, correct }: { name: string; correct: boolean }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           className={
-            larger
-              ? "editorial-logo editorial-logo-xl"
-              : large
-                ? "editorial-logo editorial-logo-lg"
-                : "editorial-logo"
+            fill
+              ? "editorial-logo editorial-logo-fill"
+              : larger
+                ? "editorial-logo editorial-logo-xl"
+                : large
+                  ? "editorial-logo editorial-logo-lg"
+                  : "editorial-logo"
           }
           src={logo}
           alt={name}
