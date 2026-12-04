@@ -14,4 +14,5 @@ export type LicenseAnswer = {
 export const LICENSES: LicenseAnswer[] = [
   { title: "Sgt Frog", editorial: "Norma Editorial" },
   { title: "Blue Lock", editorial: "Planeta Cómic" },
+  { title: "Witch Hat Atelier", editorial: "Milky Way Ediciones" },
 ];
