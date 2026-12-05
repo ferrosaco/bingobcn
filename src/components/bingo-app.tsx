@@ -1,6 +1,6 @@
 "use client";
 
-import { Dices, Download, List, Trash2 } from "lucide-react";
+import { Dices, Download, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -420,22 +420,24 @@ export function BingoApp() {
         </header>
 
         <div className="toolbar">
-          {LICENSES.length > 0 || ZERO_LICENSES.length > 0 ? (
-            <Button type="button" className="tool-btn tool-btn-hits" onClick={scrollToHits}>
-              Ver aciertos
-            </Button>
-          ) : null}
-          {LICENSES.length > 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="tool-btn tool-btn-quiet tool-btn-span"
-              onClick={scrollToWishlist}
-            >
-              <List />
-              Lista de deseos
-            </Button>
-          ) : null}
+          <div className="toolbar-jump">
+            {LICENSES.length > 0 || ZERO_LICENSES.length > 0 ? (
+              <Button type="button" className="tool-btn tool-btn-hits" onClick={scrollToHits}>
+                Ver aciertos
+              </Button>
+            ) : null}
+            {LICENSES.length > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="tool-btn tool-btn-quiet"
+                onClick={scrollToWishlist}
+              >
+                <Pencil />
+                Lista de deseos
+              </Button>
+            ) : null}
+          </div>
           <Button type="button" className="tool-btn tool-btn-primary" onClick={shuffle}>
             <Dices />
             Aleatorizar orden
