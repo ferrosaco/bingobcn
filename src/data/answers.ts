@@ -288,6 +288,62 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/23778.jpg",
   },
+  {
+    title: "The Marshal King",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx186517-AP09vY1BVb1E.jpg",
+  },
+  {
+    title: "Alas de estrella",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/alas-de-estrella.jpg",
+  },
+  {
+    title: "NFC: Battle for Pumpkin King",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/nfc-battle-for-pumpkin-king.jpg",
+  },
+  {
+    title: "Star Wars Thrawn",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/star-wars-thrawn.jpg",
+  },
+  {
+    title: "Star Wars Jedi: Fallen Order",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/star-wars-jedi-fallen-order.jpg",
+  },
+  {
+    title: "Avengers: Rise of Ronin",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/avengers-rise-of-ronin.jpg",
+  },
+  {
+    title: "El arte de Haikyû!",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/el-arte-de-haikyu.jpg",
+  },
+  {
+    title: "Blue Lock Egoist Bible",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/blue-lock-egoist-bible.jpg",
+  },
+  {
+    title: "Blue Lock Full Color Selection",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/blue-lock-full-color-selection.jpg",
+  },
+  {
+    title: "The Art of Masamune Shirow",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/the-art-of-masamune-shirow.jpg",
+  },
+  {
+    title: "Yamamune Snake",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/yamamune-snake.jpg",
+  },
 ];
 
 /**
