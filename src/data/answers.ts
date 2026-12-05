@@ -144,6 +144,150 @@ export const LICENSES: LicenseAnswer[] = [
     editorial: "Distrito Manga",
     coverUrl: "/covers/los-diarios-de-la-boticaria-artbook.jpg",
   },
+  {
+    title: "Kinnikuman",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx32845-3rW9mwDBv4I5.png",
+  },
+  {
+    title: "Saint Seiya: Kaiou Saiki RERISE OF POSEIDON",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx153824-BAwyIcBbKauq.jpg",
+  },
+  {
+    title: "Magic Kaito",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx31804-5HYYxbsk3LWQ.jpg",
+  },
+  {
+    title: "Someone Hertz",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx198817-6WrNkObMtjkN.jpg",
+  },
+  {
+    title: "Stitch!",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b48309-UtGP1lJSgtYX.jpg",
+  },
+  {
+    title: "Crayon Shinchan",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx32435-9lY7xiwr7VQL.jpg",
+  },
+  {
+    title: "The Ghost in the Shell",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx31023-iozeApEMjmPP.jpg",
+  },
+  {
+    title: "Kirio Fan Club",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx171282-wyRy9kzuhfUF.jpg",
+  },
+  {
+    title: "Sand Chronicles",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx31506-rcaneDALwrqC.png",
+  },
+  {
+    title: "Belladonna's Lover",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx188747-GQ1Xi971VWxo.jpg",
+  },
+  {
+    title: "Rainy Day Serenade",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx104233-MPvyQqzG6jbm.jpg",
+  },
+  {
+    title: "Hana-Kimi: For You in Full Blossom",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30057-j84ueZYLxdoC.jpg",
+  },
+  {
+    title: "Soon the Fog Clears",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx127965-RiSDg32JRFu1.png",
+  },
+  {
+    title: "Little Mushroom",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b168843-k8r2I9zLc9ks.jpg",
+  },
+  {
+    title: "Codename: Anastasia",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx164535-8R8PDrHh0soj.jpg",
+  },
+  {
+    title: "Initial D",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx30375-YFIIOwp5kSqW.jpg",
+  },
+  {
+    title: "Blue Spring",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx33824-egwLWnpR5wZ9.png",
+  },
+  {
+    title: "Sunny",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx53571-7EjpSQ9lOosx.png",
+  },
+  {
+    title: "Remina",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx33992-rKmmZbGfXqMZ.png",
+  },
+  {
+    title: "The Liminal Zone",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx120031-YLjqFKjm9Glm.jpg",
+  },
+  {
+    title: "Choudouryoku Mouko Daishuurai",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx87168-RZyEdq3Q18MC.jpg",
+  },
+  {
+    title: "Kijin Gahou",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx62891-MLiABEFAoMsp.png",
+  },
+  {
+    title: "Odoru! Kremlin Kyuuden",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx38434-oqtA2lDwrMAq.png",
+  },
+  {
+    title: "Kasutoro Shiki",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/23778.jpg",
+  },
 ];
 
 /**
