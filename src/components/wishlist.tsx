@@ -60,8 +60,8 @@ export function Wishlist() {
       items: group.items.filter((item) => chosen.has(wishKey(group.editorial, item.title))),
     }))
     .filter((group) => group.items.length > 0);
-  const posterCount = mosaic.reduce((total, group) => total + group.items.length, 0);
-  const poster = posterMetrics(posterCount, mosaic.length);
+  const posterRows = packPoster(mosaic);
+  const poster = posterMetrics(posterRows);
 
   async function exportImage() {
     if (mosaic.length === 0) return;
@@ -107,7 +107,7 @@ export function Wishlist() {
       <div className="wishlist-card">
         <div className="wishlist-actions">
           <button type="button" className="wishlist-add" onClick={() => setPicking((open) => !open)}>
-            {picking ? "Listo" : "Añadir"}
+            {picking ? "Listo" : "Añadir/Quitar"}
           </button>
           <button
             type="button"
@@ -185,7 +185,6 @@ export function Wishlist() {
             aria-hidden="true"
             style={
               {
-                "--poster-cols": poster.columns,
                 "--poster-cover": `${poster.cover}px`,
                 "--poster-title": `${poster.title}px`,
                 width: `${poster.width}px`,
@@ -196,31 +195,41 @@ export function Wishlist() {
               <p className="wishlist-poster-kicker">Manga Barcelona</p>
               <h2>Lista de deseos</h2>
             </header>
-            <div className="wishlist-poster-flow">
-              {mosaic.map((group) => {
-                const logo = publisherLogo(group.editorial);
-                return (
-                  <div className="wishlist-poster-publisher" key={group.editorial}>
-                    <div className="wishlist-poster-logo">
-                      {logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={logo} alt={group.editorial} />
-                      ) : (
-                        <span>{group.editorial}</span>
-                      )}
-                    </div>
-                    {group.items.map((item) => (
-                      <div className="wishlist-poster-item" key={wishKey(group.editorial, item.title)}>
-                        {item.coverUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={coverSrc(item.coverUrl)} alt="" />
-                        ) : null}
-                        <p>{item.title}</p>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
+            <div className="wishlist-poster-rows">
+              {posterRows.map((row) => (
+                <div className="wishlist-poster-row" key={row.map((box) => box.editorial).join("|")}>
+                  {row.map((box) => {
+                    const logo = publisherLogo(box.editorial);
+                    return (
+                      <section
+                        className={`wishlist-poster-box is-${box.tone}`}
+                        key={box.editorial}
+                        style={{ "--box-cols": box.columns } as CSSProperties}
+                      >
+                        <header className="wishlist-poster-logo">
+                          {logo ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={logo} alt={box.editorial} />
+                          ) : (
+                            <span>{box.editorial}</span>
+                          )}
+                        </header>
+                        <div className="wishlist-poster-covers">
+                          {box.items.map((item) => (
+                            <div className="wishlist-poster-item" key={wishKey(box.editorial, item.title)}>
+                              {item.coverUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={coverSrc(item.coverUrl)} alt="" />
+                              ) : null}
+                              <p>{item.title}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </article>
         </div>
@@ -229,19 +238,58 @@ export function Wishlist() {
   );
 }
 
-function posterMetrics(count: number, publishers: number) {
-  const slots = Math.max(count + publishers, 1);
-  const columns =
-    slots <= 6 ? slots : slots <= 16 ? Math.ceil(slots / 2) : slots <= 30 ? Math.ceil(slots / 2) : slots <= 48 ? Math.ceil(slots / 3) : Math.ceil(slots / 4);
-  const cover = count <= 2 ? 220 : count <= 5 ? 184 : count <= 10 ? 150 : count <= 18 ? 132 : count <= 30 ? 116 : 104;
-  const gap = 18;
-  const padX = 40;
-  const content = columns * cover + Math.max(0, columns - 1) * gap;
+const POSTER_PER_ROW = 10;
+
+type PosterBox = {
+  editorial: string;
+  items: LicenseAnswer[];
+  tone: "red" | "blue";
+  columns: number;
+};
+
+function packPoster(groups: { editorial: string; items: LicenseAnswer[] }[]) {
+  const rows: PosterBox[][] = [];
+  let row: PosterBox[] = [];
+  let used = 0;
+  groups.forEach((group, index) => {
+    const count = group.items.length;
+    const tall = count > POSTER_PER_ROW;
+    if (row.length > 0 && (tall || used + count > POSTER_PER_ROW)) {
+      rows.push(row);
+      row = [];
+      used = 0;
+    }
+    row.push({
+      editorial: group.editorial,
+      items: group.items,
+      tone: index % 2 === 0 ? "red" : "blue",
+      columns: Math.min(count, POSTER_PER_ROW),
+    });
+    used += tall ? POSTER_PER_ROW : count;
+    if (tall) {
+      rows.push(row);
+      row = [];
+      used = 0;
+    }
+  });
+  if (row.length > 0) rows.push(row);
+  return rows;
+}
+
+function posterMetrics(rows: PosterBox[][]) {
+  const widest = rows.reduce((max, row) => Math.max(max, row.reduce((sum, box) => sum + box.columns, 0)), 1);
+  const cover = widest <= 3 ? 196 : widest <= 5 ? 164 : widest <= 8 ? 136 : 112;
+  const gap = 14;
+  const boxPad = 32;
+  const rowGap = 16;
+  const content = rows.reduce((max, row) => {
+    const boxes = row.reduce((sum, box) => sum + box.columns * cover + Math.max(0, box.columns - 1) * gap + boxPad, 0);
+    return Math.max(max, boxes + Math.max(0, row.length - 1) * rowGap);
+  }, cover + boxPad);
   return {
-    columns,
     cover,
-    title: Math.max(14, Math.round(cover * 0.12)),
-    width: Math.max(1180, padX * 2 + content),
+    title: Math.max(13, Math.round(cover * 0.11)),
+    width: Math.max(1080, 80 + content),
   };
 }
 

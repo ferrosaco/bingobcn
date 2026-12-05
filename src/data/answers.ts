@@ -295,12 +295,7 @@ export const LICENSES: LicenseAnswer[] = [
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx186517-AP09vY1BVb1E.jpg",
   },
   {
-    title: "Alas de estrella",
-    editorial: "Planeta Cómic",
-    coverUrl: "/covers/alas-de-estrella.jpg",
-  },
-  {
-    title: "NFC: Battle for Pumpkin King",
+    title: "NBC: Battle for Pumpkin King",
     editorial: "Planeta Cómic",
     coverUrl: "/covers/nfc-battle-for-pumpkin-king.jpg",
   },
@@ -318,21 +313,6 @@ export const LICENSES: LicenseAnswer[] = [
     title: "Avengers: Rise of Ronin",
     editorial: "Planeta Cómic",
     coverUrl: "/covers/avengers-rise-of-ronin.jpg",
-  },
-  {
-    title: "El arte de Haikyû!",
-    editorial: "Planeta Cómic",
-    coverUrl: "/covers/el-arte-de-haikyu.jpg",
-  },
-  {
-    title: "Blue Lock Egoist Bible",
-    editorial: "Planeta Cómic",
-    coverUrl: "/covers/blue-lock-egoist-bible.jpg",
-  },
-  {
-    title: "Blue Lock Full Color Selection",
-    editorial: "Planeta Cómic",
-    coverUrl: "/covers/blue-lock-full-color-selection.jpg",
   },
   {
     title: "The Art of Masamune Shirow",
