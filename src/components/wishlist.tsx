@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 
 import { licensesByPublisher, type LicenseAnswer } from "@/data/answers";
@@ -60,6 +60,8 @@ export function Wishlist() {
       items: group.items.filter((item) => chosen.has(wishKey(group.editorial, item.title))),
     }))
     .filter((group) => group.items.length > 0);
+  const posterCount = mosaic.reduce((total, group) => total + group.items.length, 0);
+  const poster = posterMetrics(posterCount, mosaic.length);
 
   async function exportImage() {
     if (mosaic.length === 0) return;
@@ -177,40 +179,70 @@ export function Wishlist() {
       </div>
       {exporting ? (
         <div className="wishlist-poster-host">
-          <article className="wishlist-poster" ref={posterRef} aria-hidden="true">
-            <p className="wishlist-poster-kicker">Manga Barcelona</p>
-            <h2>Lista de deseos</h2>
-            {mosaic.map((group) => {
-              const logo = publisherLogo(group.editorial);
-              return (
-                <section className="wishlist-poster-group" key={group.editorial}>
-                  <header className="wishlist-poster-band">
-                    {logo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={logo} alt={group.editorial} />
-                    ) : (
-                      <span>{group.editorial}</span>
-                    )}
-                  </header>
-                  <ul className="wishlist-poster-covers">
+          <article
+            className="wishlist-poster"
+            ref={posterRef}
+            aria-hidden="true"
+            style={
+              {
+                "--poster-cols": poster.columns,
+                "--poster-cover": `${poster.cover}px`,
+                "--poster-title": `${poster.title}px`,
+                width: `${poster.width}px`,
+              } as CSSProperties
+            }
+          >
+            <header className="wishlist-poster-head">
+              <p className="wishlist-poster-kicker">Manga Barcelona</p>
+              <h2>Lista de deseos</h2>
+            </header>
+            <div className="wishlist-poster-flow">
+              {mosaic.map((group) => {
+                const logo = publisherLogo(group.editorial);
+                return (
+                  <div className="wishlist-poster-publisher" key={group.editorial}>
+                    <div className="wishlist-poster-logo">
+                      {logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={logo} alt={group.editorial} />
+                      ) : (
+                        <span>{group.editorial}</span>
+                      )}
+                    </div>
                     {group.items.map((item) => (
-                      <li key={wishKey(group.editorial, item.title)}>
+                      <div className="wishlist-poster-item" key={wishKey(group.editorial, item.title)}>
                         {item.coverUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={coverSrc(item.coverUrl)} alt="" />
                         ) : null}
                         <p>{item.title}</p>
-                      </li>
+                      </div>
                     ))}
-                  </ul>
-                </section>
-              );
-            })}
+                  </div>
+                );
+              })}
+            </div>
           </article>
         </div>
       ) : null}
     </section>
   );
+}
+
+function posterMetrics(count: number, publishers: number) {
+  const slots = Math.max(count + publishers, 1);
+  const columns =
+    slots <= 6 ? slots : slots <= 16 ? Math.ceil(slots / 2) : slots <= 30 ? Math.ceil(slots / 2) : slots <= 48 ? Math.ceil(slots / 3) : Math.ceil(slots / 4);
+  const cover = count <= 2 ? 220 : count <= 5 ? 184 : count <= 10 ? 150 : count <= 18 ? 132 : count <= 30 ? 116 : 104;
+  const gap = 18;
+  const padX = 40;
+  const content = columns * cover + Math.max(0, columns - 1) * gap;
+  return {
+    columns,
+    cover,
+    title: Math.max(14, Math.round(cover * 0.12)),
+    width: Math.max(1180, padX * 2 + content),
+  };
 }
 
 function PickerRow({

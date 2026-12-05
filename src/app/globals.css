@@ -1107,91 +1107,97 @@ select.editorial-input option {
   position: fixed;
   top: 0;
   left: -10000px;
-  width: 920px;
 }
 
 .wishlist-poster {
-  width: 920px;
-  padding: 40px 36px 32px;
+  box-sizing: border-box;
+  padding: 32px 40px 36px;
   background: #e7f7fc;
   color: #17324c;
   font-family: var(--font-nunito), "Nunito", sans-serif;
 }
 
+.wishlist-poster-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
 .wishlist-poster-kicker {
   margin: 0;
   color: #ff2438;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .wishlist-poster h2 {
-  margin: 4px 0 22px;
+  margin: 0;
   color: #17324c;
-  font-size: 46px;
+  font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
 }
 
-.wishlist-poster-group {
-  background: #ffffff;
-  border-radius: 18px;
-  padding: 16px 16px 18px;
-  box-shadow: 0 10px 28px rgba(14, 80, 110, 0.12);
+.wishlist-poster-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 18px;
+  width: calc(var(--poster-cols) * var(--poster-cover) + (var(--poster-cols) - 1) * 18px);
+  max-width: 100%;
 }
 
-.wishlist-poster-group + .wishlist-poster-group {
-  margin-top: 16px;
+.wishlist-poster-publisher {
+  display: contents;
 }
 
-.wishlist-poster-band {
+.wishlist-poster-logo {
   display: flex;
   align-items: center;
-  min-height: 48px;
-  margin-bottom: 12px;
+  height: calc(var(--poster-cover) * 1.5);
+  max-width: 168px;
 }
 
-.wishlist-poster-band img {
+.wishlist-poster-logo img {
   display: block;
   width: auto;
   height: auto;
-  max-height: 34px;
-  max-width: 180px;
+  max-height: 32px;
+  max-width: 160px;
   object-fit: contain;
   filter: brightness(0);
 }
 
-.wishlist-poster-covers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wishlist-poster-covers li {
-  width: 132px;
-}
-
-.wishlist-poster-covers img {
-  display: block;
-  width: 132px;
-  height: 198px;
-  object-fit: cover;
-  border-radius: 4px;
-  background: #f7c0d0;
-}
-
-.wishlist-poster-covers p {
-  margin: 6px 0 0;
+.wishlist-poster-logo span {
   color: #17324c;
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.15;
+}
+
+.wishlist-poster-item {
+  width: var(--poster-cover);
+}
+
+.wishlist-poster-item img {
+  display: block;
+  width: var(--poster-cover);
+  height: calc(var(--poster-cover) * 1.5);
+  object-fit: cover;
+  border-radius: 3px;
+  background: #d7eef6;
+}
+
+.wishlist-poster-item p {
+  margin: 8px 0 0;
+  color: #17324c;
+  font-size: var(--poster-title);
+  font-weight: 800;
+  line-height: 1.2;
 }
 
 .wishlist-empty {
