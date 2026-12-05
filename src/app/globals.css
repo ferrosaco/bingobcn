@@ -936,7 +936,7 @@ select.editorial-input option {
 .hits-covers p {
   margin: 6px 0 0;
   color: #17324c;
-  font-size: 0.68rem;
+  font-size: 0.6rem;
   font-weight: 800;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -955,7 +955,7 @@ select.editorial-input option {
   }
 
   .hits-covers p {
-    font-size: 0.78rem;
+    font-size: 0.7rem;
     line-height: 1.25;
   }
 }
