@@ -1,6 +1,7 @@
 const DB_NAME = "bingobcn";
 const STORE = "board";
 const KEY = "current";
+const WISH_KEY = "wishlist";
 
 export type BoardRecord = {
   images: (Blob | null)[];
@@ -223,6 +224,37 @@ export async function saveBoard(record: BoardRecord, preserve: boolean[] = []): 
           KEY,
         );
       };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error("No se ha podido guardar."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function loadWishlist(): Promise<string[]> {
+  const db = await openDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction(STORE, "readonly").objectStore(STORE).get(WISH_KEY);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const value = request.result;
+        resolve(Array.isArray(value) ? value.filter((item) => typeof item === "string") : []);
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveWishlist(ids: string[]): Promise<void> {
+  const db = await openDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).put(ids, WISH_KEY);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error ?? new Error("No se ha podido guardar."));

@@ -1,11 +1,12 @@
 "use client";
 
-import { Dices, Download, Trash2 } from "lucide-react";
+import { Dices, Download, List, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { CellPicker } from "@/components/cell-picker";
 import { HitsGallery } from "@/components/hits-gallery";
+import { Wishlist } from "@/components/wishlist";
 import { Button } from "@/components/ui/button";
 import type { AnilistWork } from "@/lib/anilist";
 import {
@@ -296,6 +297,10 @@ export function BingoApp() {
     document.getElementById("aciertos")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function scrollToWishlist() {
+    document.getElementById("deseos")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function shuffle() {
     const order = Array.from({ length: CELL_COUNT }, (_, index) => index);
     for (let index = order.length - 1; index > 0; index -= 1) {
@@ -418,6 +423,17 @@ export function BingoApp() {
           {LICENSES.length > 0 || ZERO_LICENSES.length > 0 ? (
             <Button type="button" className="tool-btn tool-btn-hits" onClick={scrollToHits}>
               Ver aciertos
+            </Button>
+          ) : null}
+          {LICENSES.length > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="tool-btn tool-btn-quiet tool-btn-span"
+              onClick={scrollToWishlist}
+            >
+              <List />
+              Lista de deseos
             </Button>
           ) : null}
           <Button type="button" className="tool-btn tool-btn-primary" onClick={shuffle}>
@@ -710,6 +726,7 @@ export function BingoApp() {
         ) : null}
 
         <HitsGallery />
+        <Wishlist />
 
         <div className="credits">
           <p className="credit">
