@@ -340,9 +340,10 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl: "/covers/the-art-of-masamune-shirow.jpg",
   },
   {
-    title: "Yamamune Snake",
+    title: "The Thief Inoue Akikazu",
     editorial: "Planeta Cómic",
-    coverUrl: "/covers/yamamune-snake.jpg",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b52250-25nrOHPHIjBC.jpg",
   },
 ];
 
