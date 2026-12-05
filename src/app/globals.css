@@ -1145,6 +1145,8 @@ select.editorial-input option {
 
 .wishlist-poster h2 {
   display: flex;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
   align-items: baseline;
   gap: 12px;
   margin: 0;
@@ -1153,6 +1155,7 @@ select.editorial-input option {
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .wishlist-poster .wishlist-tag {

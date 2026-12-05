@@ -199,7 +199,7 @@ export function Wishlist() {
               <img className="wishlist-poster-mark" src="/manga-barcelona-logo.png" alt="Manga Barcelona" />
               <h2>
                 Lista de deseos
-                <span className="wishlist-tag">#wishlistBCN26</span>
+                <span className="wishlist-tag">#wishlistBCN26 • bingobcn.vercel.app</span>
               </h2>
             </header>
             <div className="wishlist-poster-rows">
@@ -296,7 +296,7 @@ function posterMetrics(rows: PosterBox[][]) {
   return {
     cover,
     title: Math.max(13, Math.round(cover * 0.11)),
-    width: Math.max(1080, 80 + content),
+    width: Math.max(1280, 80 + content),
   };
 }
 
