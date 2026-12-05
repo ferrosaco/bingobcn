@@ -1,4 +1,4 @@
-import { licensesByPublisher } from "@/data/answers";
+import { NO_NEWS, licensesByPublisher } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
 
 function coverSrc(url: string): string {
@@ -24,19 +24,23 @@ export function HitsGallery() {
                 <span>{group.editorial}</span>
               )}
             </header>
-            <ul className="hits-covers">
-              {group.items.map((item) => (
-                <li key={`${group.editorial}-${item.title}`}>
-                  {item.coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={coverSrc(item.coverUrl)} alt="" />
-                  ) : (
-                    <span className="hits-missing" aria-hidden="true" />
-                  )}
-                  <p>{item.title}</p>
-                </li>
-              ))}
-            </ul>
+            {group.quiet ? (
+              <p className="hits-quiet">{NO_NEWS}</p>
+            ) : (
+              <ul className="hits-covers">
+                {group.items.map((item) => (
+                  <li key={`${group.editorial}-${item.title}`}>
+                    {item.coverUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={coverSrc(item.coverUrl)} alt="" />
+                    ) : (
+                      <span className="hits-missing" aria-hidden="true" />
+                    )}
+                    <p>{item.title}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </article>
         );
       })}

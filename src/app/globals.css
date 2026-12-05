@@ -902,6 +902,15 @@ select.editorial-input option {
   text-align: center;
 }
 
+.hits-quiet {
+  margin: 0;
+  padding: 16px 18px;
+  color: #17324c;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
 .hits-covers {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

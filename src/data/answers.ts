@@ -15,7 +15,23 @@ export type LicenseAnswer = {
 
 export const LICENSES: LicenseAnswer[] = [];
 
-export function licensesByPublisher(): { editorial: string; items: LicenseAnswer[] }[] {
+/**
+ * Licencia cero. El nombre exacto de una editorial, como en la lista de
+ * editoriales. Su tarjeta sale en Aciertos con el aviso de que no ha anunciado
+ * novedades, sin portadas. No puntúa. Si esa editorial tiene títulos en
+ * LICENSES, se muestran las portadas y este aviso no.
+ */
+export const ZERO_LICENSES: string[] = [];
+
+export const NO_NEWS = "Esta editorial no ha anunciado novedades.";
+
+export type PublisherHits = {
+  editorial: string;
+  items: LicenseAnswer[];
+  quiet: boolean;
+};
+
+export function licensesByPublisher(): PublisherHits[] {
   const groups = new Map<string, LicenseAnswer[]>();
   for (const license of LICENSES) {
     const editorial = license.editorial?.trim() ?? "";
@@ -25,10 +41,16 @@ export function licensesByPublisher(): { editorial: string; items: LicenseAnswer
     list.push(license);
     groups.set(editorial, list);
   }
+  for (const name of ZERO_LICENSES) {
+    const editorial = name.trim();
+    if (!editorial || groups.has(editorial)) continue;
+    groups.set(editorial, []);
+  }
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b, "es"))
     .map(([editorial, items]) => ({
       editorial,
       items: [...items].sort((a, b) => a.title.localeCompare(b.title, "es")),
+      quiet: items.length === 0,
     }));
 }
