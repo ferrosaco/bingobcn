@@ -1093,9 +1093,11 @@ select.editorial-input option {
 }
 
 .wishlist-add,
-.wishlist-export {
+.wishlist-export,
+.wishlist-layout {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   height: 40px;
   padding: 0 16px;
@@ -1106,8 +1108,14 @@ select.editorial-input option {
   cursor: pointer;
 }
 
+.wishlist-layout {
+  width: 40px;
+  padding: 0;
+}
+
 .wishlist-add svg,
-.wishlist-export svg {
+.wishlist-export svg,
+.wishlist-layout svg {
   width: 18px;
   height: 18px;
 }
@@ -1117,7 +1125,8 @@ select.editorial-input option {
   color: #ffffff;
 }
 
-.wishlist-export {
+.wishlist-export,
+.wishlist-layout {
   background: #ffffff;
   color: #17324c;
   border: 1px solid #b7dcea;
@@ -1132,7 +1141,8 @@ select.editorial-input option {
   background: #0c7394;
 }
 
-.wishlist-export:hover:not(:disabled) {
+.wishlist-export:hover:not(:disabled),
+.wishlist-layout:hover {
   background: #f3fbfe;
 }
 
@@ -1151,7 +1161,20 @@ select.editorial-input option {
   display: block;
   width: min(100%, 420px);
   height: auto;
+  margin-bottom: 10px;
   border-radius: 12px;
+}
+
+.wishlist-preview a {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #0e86ae;
+  color: #ffffff;
+  font-weight: 800;
+  text-decoration: none;
 }
 
 .wishlist-poster-host {
@@ -1384,6 +1407,42 @@ select.editorial-input option {
   font-weight: 800;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+.wishlist-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wishlist-lines li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wishlist-lines img,
+.wishlist-lines .hits-missing {
+  width: 28px;
+  height: 42px;
+  flex: none;
+  object-fit: cover;
+  background: #f7c0d0;
+}
+
+.wishlist-lines p {
+  margin: 0;
+  overflow: hidden;
+  color: #17324c;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 @media (min-width: 960px) {

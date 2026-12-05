@@ -410,7 +410,6 @@ export function BingoApp() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      setNotice("Imagen lista. En el móvil, mantén pulsada la vista previa para guardarla en Fotos.");
     } catch {
       setNotice("No se ha podido exportar el cartón. Prueba otra vez.");
     } finally {

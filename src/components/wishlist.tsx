@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
-import { Download, Pencil } from "lucide-react";
+import { Download, LayoutGrid, List, Pencil } from "lucide-react";
 
 import { licensesByPublisher, type LicenseAnswer } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
@@ -22,6 +22,7 @@ export function Wishlist() {
   const [selected, setSelected] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [exporting, setExporting] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const posterRef = useRef<HTMLElement>(null);
@@ -123,6 +124,14 @@ export function Wishlist() {
             <Download />
             {exporting ? "Exportando…" : "Exportar imagen"}
           </button>
+          <button
+            type="button"
+            className="wishlist-layout"
+            aria-label={layout === "grid" ? "Ver en lista" : "Ver en cuadrícula"}
+            onClick={() => setLayout((mode) => (mode === "grid" ? "list" : "grid"))}
+          >
+            {layout === "grid" ? <List /> : <LayoutGrid />}
+          </button>
         </div>
         {picking ? (
           <div className="wishlist-picker">
@@ -158,7 +167,7 @@ export function Wishlist() {
                     <span>{group.editorial}</span>
                   )}
                 </header>
-                <ul className="wishlist-mosaic">
+                <ul className={layout === "grid" ? "wishlist-mosaic" : "wishlist-lines"}>
                   {group.items.map((item) => (
                     <li key={wishKey(group.editorial, item.title)}>
                       {item.coverUrl ? (
@@ -180,6 +189,9 @@ export function Wishlist() {
             <p>En el móvil, mantén pulsada la imagen para guardarla.</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={previewUrl} alt="Lista de deseos exportada" />
+            <a href={previewUrl} download="lista-de-deseos.png">
+              Descargar PNG
+            </a>
           </div>
         ) : null}
       </div>
