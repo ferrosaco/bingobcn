@@ -222,11 +222,24 @@
   .toolbar {
     grid-template-columns: 1fr 1.2fr auto;
   }
+
+  .tool-btn-hits {
+    grid-column: 1 / -1;
+  }
 }
 
 .tool-btn {
   height: 44px;
   font-weight: 800;
+}
+
+.tool-btn-hits {
+  background: #ff2438;
+  color: #ffffff;
+}
+
+.tool-btn-hits:hover {
+  background: #e0182c;
 }
 
 .tool-btn-primary {
@@ -841,6 +854,7 @@ select.editorial-input option {
 
 .hits {
   margin-top: 28px;
+  scroll-margin-top: 16px;
 }
 
 .hits h2 {

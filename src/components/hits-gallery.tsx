@@ -10,7 +10,7 @@ export function HitsGallery() {
   if (groups.length === 0) return null;
 
   return (
-    <section className="hits" aria-label="Aciertos">
+    <section className="hits" id="aciertos" aria-label="Aciertos">
       <h2>Aciertos</h2>
       {groups.map((group) => {
         const logo = publisherLogo(group.editorial);

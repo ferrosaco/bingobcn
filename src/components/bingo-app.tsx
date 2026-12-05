@@ -291,6 +291,10 @@ export function BingoApp() {
     });
   }
 
+  function scrollToHits() {
+    document.getElementById("aciertos")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function shuffle() {
     const order = Array.from({ length: CELL_COUNT }, (_, index) => index);
     for (let index = order.length - 1; index > 0; index -= 1) {
@@ -410,6 +414,9 @@ export function BingoApp() {
         </header>
 
         <div className="toolbar">
+          <Button type="button" className="tool-btn tool-btn-hits" onClick={scrollToHits}>
+            Ver aciertos
+          </Button>
           <Button type="button" className="tool-btn tool-btn-primary" onClick={shuffle}>
             <Dices />
             Aleatorizar orden
