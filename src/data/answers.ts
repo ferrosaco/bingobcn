@@ -13,7 +13,74 @@ export type LicenseAnswer = {
   coverUrl?: string;
 };
 
-export const LICENSES: LicenseAnswer[] = [];
+export const LICENSES: LicenseAnswer[] = [
+  {
+    title: "Gusha no Hoshi",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx113649-S4ibREe5eLJi.jpg",
+  },
+  {
+    title: "Shinsoku no Cyborg 009",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx205901-qEc9ffNT87Hk.jpg",
+  },
+  {
+    title: "Ryle to Louis",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx100892-XgOod5qiEiM1.jpg",
+  },
+  {
+    title: "Boku to Mimosa no 75-nichi",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx160506-QjTbsE0URvD8.png",
+  },
+  {
+    title: "The Mercenary and the Novelist",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx139122-QtBOjWZpsFJ3.jpg",
+  },
+  {
+    title: "Nijiiro Game Maker",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx138964-twG5kBWY93Qu.png",
+  },
+  {
+    title: "Desperate Zombie",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/n106535-xWZ9pwzYUJyw.png",
+  },
+  {
+    title: "Imperfect Girl",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx87015-nrGlPo2tdOKZ.png",
+  },
+  {
+    title: "Black Sheep: Choujou Kimitsu Bunsekibu",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx187580-z76OMERdLa2q.jpg",
+  },
+  {
+    title: "King in Limbo",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx113424-A7uKg7sDYNes.jpg",
+  },
+  {
+    title: "Brothers of Japan",
+    editorial: "Moztros",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/17139.jpg",
+  },
+];
 
 /**
  * Licencia cero. El nombre exacto de una editorial, como en la lista de
