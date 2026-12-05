@@ -9,7 +9,7 @@
 export type LicenseAnswer = {
   title: string;
   editorial?: string;
-  /** Portada de AniList. Solo se usa para mostrar el acierto, no para puntuar. */
+  /** Portada de AniList, o una ruta local si no está allí. No puntúa. */
   coverUrl?: string;
 };
 
@@ -79,6 +79,70 @@ export const LICENSES: LicenseAnswer[] = [
     editorial: "Moztros",
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/17139.jpg",
+  },
+  {
+    title: "Tsugumi Project",
+    editorial: "Distrito Manga",
+    coverUrl: "/covers/tsugumi-project.jpg",
+  },
+  {
+    title: "Kinato's Magic",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx207142-T7DIOPtJLk50.jpg",
+  },
+  {
+    title: "Kujaku no Dance, Dare ga Mita?",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx156914-FQ2uMjiiD2tp.png",
+  },
+  {
+    title: "The Trembling Right Hand",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx206011-QzwDCDS2lT1g.jpg",
+  },
+  {
+    title: "Engraved on My Heart",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b124156-JzgroDGautHq.jpg",
+  },
+  {
+    title: "Tokkyuu α no Aishita Ω",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx196118-LZ5KWHQt6gKD.jpg",
+  },
+  {
+    title: "Love Tattoo",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx187110-wOssS45WzZot.png",
+  },
+  {
+    title: "The Hero’s Bereaved Family",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx207086-KzvY1LDR4BNq.jpg",
+  },
+  {
+    title: "The Witch and the Mercenary",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b174233-VVAJkWx1XwCh.jpg",
+  },
+  {
+    title: "La Vie en rose",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx165250-pBzUu9LY6X5B.jpg",
+  },
+  {
+    title: "Los diarios de la boticaria (Artbook)",
+    editorial: "Distrito Manga",
+    coverUrl: "/covers/los-diarios-de-la-boticaria-artbook.jpg",
   },
 ];
 

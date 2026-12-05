@@ -6,6 +6,7 @@ import { NO_NEWS, licensesByPublisher } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
 
 function coverSrc(url: string): string {
+  if (url.startsWith("/")) return url;
   return `/api/cover?url=${encodeURIComponent(url)}`;
 }
 
