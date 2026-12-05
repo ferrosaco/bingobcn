@@ -26,6 +26,12 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx31183-XPsJ8LkOF3mD.jpg",
   },
+  {
+    title: "Shi ni Modori Koujo wa Kurikaesu Sekai wo Owarasetai",
+    editorial: "Distrito Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx200671-AcPhO7MZk1FB.jpg",
+  },
 ];
 
 export function licensesByPublisher(): { editorial: string; items: LicenseAnswer[] }[] {
