@@ -13,26 +13,7 @@ export type LicenseAnswer = {
   coverUrl?: string;
 };
 
-export const LICENSES: LicenseAnswer[] = [
-  {
-    title: "Witch Hat Atelier",
-    editorial: "Milky Way Ediciones",
-    coverUrl:
-      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx98263-kIeaTXrAbGkj.jpg",
-  },
-  {
-    title: "Cross Game",
-    editorial: "Distrito Manga",
-    coverUrl:
-      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx31183-XPsJ8LkOF3mD.jpg",
-  },
-  {
-    title: "Shi ni Modori Koujo wa Kurikaesu Sekai wo Owarasetai",
-    editorial: "Distrito Manga",
-    coverUrl:
-      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx200671-AcPhO7MZk1FB.jpg",
-  },
-];
+export const LICENSES: LicenseAnswer[] = [];
 
 export function licensesByPublisher(): { editorial: string; items: LicenseAnswer[] }[] {
   const groups = new Map<string, LicenseAnswer[]>();

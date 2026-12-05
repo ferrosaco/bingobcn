@@ -15,6 +15,7 @@ import {
   STAR_CELL,
   cellDescription,
 } from "@/lib/board";
+import { LICENSES } from "@/data/answers";
 import { OTHER_EDITORIAL, PUBLISHERS, isPublisher, publisherLogo } from "@/data/publishers";
 import { blobAsImage, blobToDataUrl, fileToCover } from "@/lib/covers";
 import { scoreBoard } from "@/lib/score";
@@ -414,9 +415,11 @@ export function BingoApp() {
         </header>
 
         <div className="toolbar">
-          <Button type="button" className="tool-btn tool-btn-hits" onClick={scrollToHits}>
-            Ver aciertos
-          </Button>
+          {LICENSES.length > 0 ? (
+            <Button type="button" className="tool-btn tool-btn-hits" onClick={scrollToHits}>
+              Ver aciertos
+            </Button>
+          ) : null}
           <Button type="button" className="tool-btn tool-btn-primary" onClick={shuffle}>
             <Dices />
             Aleatorizar orden
