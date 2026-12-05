@@ -1030,11 +1030,22 @@ select.editorial-input option {
 }
 
 .wishlist h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
   margin: 0 0 12px;
   color: #17324c;
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: -0.03em;
+}
+
+.wishlist-tag {
+  color: #3e6278;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0;
 }
 
 .wishlist-card {
@@ -1133,12 +1144,19 @@ select.editorial-input option {
 }
 
 .wishlist-poster h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
   margin: 0;
   color: #17324c;
   font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
+}
+
+.wishlist-poster .wishlist-tag {
+  font-size: 18px;
 }
 
 .wishlist-poster-rows {
