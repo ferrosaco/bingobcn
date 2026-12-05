@@ -924,6 +924,15 @@ select.editorial-input option {
   min-width: 0;
 }
 
+.hits-cover {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
 .hits-covers img,
 .hits-missing {
   display: block;
@@ -931,6 +940,45 @@ select.editorial-input option {
   aspect-ratio: 2 / 3;
   object-fit: cover;
   background: #f7c0d0;
+}
+
+.hits-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 16px 16px;
+  background: rgba(23, 50, 76, 0.72);
+}
+
+.hits-lightbox img {
+  width: auto;
+  height: auto;
+  max-width: min(92vw, 520px);
+  max-height: calc(100vh - 80px);
+  object-fit: contain;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 18px 50px rgba(14, 40, 60, 0.4);
+  cursor: default;
+}
+
+.hits-lightbox-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #17324c;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .hits-covers p {
@@ -944,17 +992,12 @@ select.editorial-input option {
 
 @media (min-width: 960px) {
   .hits-group {
-    width: fit-content;
-    max-width: 100%;
-  }
-
-  .hits-group:has(.hits-covers) {
-    width: min(100%, calc(112px * 4 + 14px * 3 + 28px));
+    width: 100%;
   }
 
   .hits-covers {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 14px;
     padding: 14px;
   }

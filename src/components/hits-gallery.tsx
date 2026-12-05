@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 import { NO_NEWS, licensesByPublisher } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
 
@@ -7,6 +11,22 @@ function coverSrc(url: string): string {
 
 export function HitsGallery() {
   const groups = licensesByPublisher();
+  const [open, setOpen] = useState<{ src: string; title: string } | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   if (groups.length === 0) return null;
 
   return (
@@ -31,8 +51,15 @@ export function HitsGallery() {
                 {group.items.map((item) => (
                   <li key={`${group.editorial}-${item.title}`}>
                     {item.coverUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={coverSrc(item.coverUrl)} alt="" />
+                      <button
+                        type="button"
+                        className="hits-cover"
+                        aria-label={`Ver ${item.title} en grande`}
+                        onClick={() => setOpen({ src: coverSrc(item.coverUrl!), title: item.title })}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={coverSrc(item.coverUrl)} alt="" />
+                      </button>
                     ) : (
                       <span className="hits-missing" aria-hidden="true" />
                     )}
@@ -44,6 +71,21 @@ export function HitsGallery() {
           </article>
         );
       })}
+      {open ? (
+        <div
+          className="hits-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={open.title}
+          onClick={() => setOpen(null)}
+        >
+          <button type="button" className="hits-lightbox-close" aria-label="Cerrar" onClick={() => setOpen(null)}>
+            ×
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={open.src} alt={open.title} onClick={(event) => event.stopPropagation()} />
+        </div>
+      ) : null}
     </section>
   );
 }
