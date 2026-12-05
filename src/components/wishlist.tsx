@@ -199,7 +199,7 @@ export function Wishlist() {
               <img className="wishlist-poster-mark" src="/manga-barcelona-logo.png" alt="Manga Barcelona" />
               <h2>
                 Lista de deseos
-                <span className="wishlist-tag">#wishlistBCN26 • bingobcn.vercel.app</span>
+                <span className="wishlist-tag">#wishlistBCN26 · Haz el tuyo en bingobcn.vercel.app</span>
               </h2>
             </header>
             <div className="wishlist-poster-rows">
