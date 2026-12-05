@@ -1063,6 +1063,9 @@ select.editorial-input option {
 
 .wishlist-add,
 .wishlist-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   height: 40px;
   padding: 0 16px;
   border: 0;
@@ -1070,6 +1073,12 @@ select.editorial-input option {
   font: inherit;
   font-weight: 800;
   cursor: pointer;
+}
+
+.wishlist-add svg,
+.wishlist-export svg {
+  width: 18px;
+  height: 18px;
 }
 
 .wishlist-add {

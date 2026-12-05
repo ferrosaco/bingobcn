@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
+import { Download, Pencil } from "lucide-react";
 
 import { licensesByPublisher, type LicenseAnswer } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
@@ -110,7 +111,8 @@ export function Wishlist() {
       <div className="wishlist-card">
         <div className="wishlist-actions">
           <button type="button" className="wishlist-add" onClick={() => setPicking((open) => !open)}>
-            {picking ? "Listo" : "Añadir/Quitar"}
+            {picking ? null : <Pencil />}
+            {picking ? "Listo" : "Editar"}
           </button>
           <button
             type="button"
@@ -118,6 +120,7 @@ export function Wishlist() {
             onClick={exportImage}
             disabled={mosaic.length === 0 || exporting}
           >
+            <Download />
             {exporting ? "Exportando…" : "Exportar imagen"}
           </button>
         </div>
