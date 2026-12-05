@@ -864,55 +864,6 @@ select.editorial-input option {
   font-size: 0.85rem;
 }
 
-.install-hint {
-  position: fixed;
-  left: 12px;
-  right: 72px;
-  bottom: 16px;
-  z-index: 35;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 12px 12px 14px;
-  border-radius: 14px;
-  background: #17324c;
-  color: #ffffff;
-  box-shadow: 0 10px 24px rgba(23, 50, 76, 0.28);
-}
-
-.install-hint p {
-  margin: 0;
-  flex: 1;
-  font-size: 0.85rem;
-  font-weight: 800;
-  line-height: 1.3;
-}
-
-.install-hint > button {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #ffffff;
-  font: inherit;
-  font-size: 1.3rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.install-hint .install-hint-go {
-  width: auto;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #17324c;
-  font-size: 0.85rem;
-  font-weight: 800;
-}
-
 .to-top {
   position: fixed;
   right: 16px;

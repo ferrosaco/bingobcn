@@ -3,10 +3,11 @@ self.addEventListener("install", () => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener("fetch", () => {
-  // La petición sigue por la red. El manejador existe para que el navegador
-  // pueda ofrecer instalar la página como app.
+  event.waitUntil(
+    self.registration.unregister().then(() =>
+      self.clients.matchAll({ type: "window" }).then((clients) => {
+        clients.forEach((client) => client.navigate(client.url));
+      }),
+    ),
+  );
 });

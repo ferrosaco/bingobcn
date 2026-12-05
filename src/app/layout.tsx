@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Lilita_One, Nunito } from "next/font/google";
-import { Pwa } from "@/components/pwa";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -19,15 +18,6 @@ export const metadata: Metadata = {
   title: "Bingo Barcelona · licencias Manga BCN",
   description:
     "Crea tu cartón de bingo de licencias para el Manga BCN. Las fotos se quedan en tu dispositivo y puedes exportar el cartón.",
-  applicationName: "Bingo BCN",
-  appleWebApp: {
-    capable: true,
-    title: "Bingo BCN",
-    statusBarStyle: "default",
-  },
-  icons: {
-    apple: "/icons/apple-touch-icon.png",
-  },
 };
 
 export const viewport: Viewport = {
@@ -43,10 +33,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className={`${nunito.variable} ${display.variable}`}>
-      <body>
-        {children}
-        <Pwa />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
