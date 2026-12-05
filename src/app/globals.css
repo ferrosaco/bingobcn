@@ -1119,19 +1119,17 @@ select.editorial-input option {
 
 .wishlist-poster-head {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
   margin-bottom: 22px;
 }
 
-.wishlist-poster-kicker {
-  margin: 0;
-  color: #ff2438;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.wishlist-poster-mark {
+  display: block;
+  width: auto;
+  height: 34px;
+  max-height: 34px;
 }
 
 .wishlist-poster h2 {

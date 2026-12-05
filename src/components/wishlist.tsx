@@ -192,7 +192,8 @@ export function Wishlist() {
             }
           >
             <header className="wishlist-poster-head">
-              <p className="wishlist-poster-kicker">Manga Barcelona</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="wishlist-poster-mark" src="/manga-barcelona-logo.png" alt="Manga Barcelona" />
               <h2>Lista de deseos</h2>
             </header>
             <div className="wishlist-poster-rows">
