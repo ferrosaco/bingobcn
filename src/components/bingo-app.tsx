@@ -1,6 +1,6 @@
 "use client";
 
-import { Dices, Download, Pencil, Trash2 } from "lucide-react";
+import { ArrowUp, Dices, Download, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -144,12 +144,22 @@ export function BingoApp() {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [showTop, setShowTop] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const targetRef = useRef<number | null>(null);
   const slotsRef = useRef(slots);
   slotsRef.current = slots;
+
+  useEffect(() => {
+    function onScroll() {
+      setShowTop(window.scrollY > 160);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -453,7 +463,7 @@ export function BingoApp() {
           </Button>
           <Button type="button" variant="outline" className="tool-btn tool-btn-quiet" onClick={clearAll}>
             <Trash2 />
-            Vaciar
+            Vaciar bingo
           </Button>
         </div>
 
@@ -762,6 +772,12 @@ export function BingoApp() {
           onPickFile={() => openGallery(picker)}
           onPickWork={(work) => applyAnilistWork(picker, work)}
         />
+      ) : null}
+
+      {showTop ? (
+        <button type="button" className="to-top" aria-label="Volver arriba" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+          <ArrowUp />
+        </button>
       ) : null}
 
       <input

@@ -33,6 +33,7 @@ export function HitsGallery() {
   return (
     <section className="hits" id="aciertos" aria-label="Aciertos">
       <h2>Aciertos</h2>
+      <p className="hits-note">Comprueba aquí las licencias anunciadas durante el evento.</p>
       {groups.map((group) => {
         const logo = publisherLogo(group.editorial);
         return (

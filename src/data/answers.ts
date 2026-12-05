@@ -335,7 +335,7 @@ export const LICENSES: LicenseAnswer[] = [
  */
 export const ZERO_LICENSES: string[] = ["Ediciones Tomodomo", "Ivrea"];
 
-export const NO_NEWS = "Esta editorial no ha anunciado novedades.";
+export const NO_NEWS = "Esta editorial no ha anunciado nuevas licencias.";
 
 export type PublisherHits = {
   editorial: string;

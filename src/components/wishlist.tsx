@@ -103,9 +103,9 @@ export function Wishlist() {
   }
 
   return (
-    <section className="wishlist" id="deseos" aria-label="Lista de deseos">
+    <section className="wishlist" id="deseos" aria-label="Tu lista de deseos">
       <h2>
-        Lista de deseos
+        Tu lista de deseos
         <span className="wishlist-tag">#wishlistBCN26</span>
       </h2>
       <div className="wishlist-card">
@@ -201,7 +201,7 @@ export function Wishlist() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="wishlist-poster-mark" src="/manga-barcelona-logo.png" alt="Manga Barcelona" />
               <h2>
-                Lista de deseos
+                Mi lista de deseos
                 <span className="wishlist-tag">#wishlistBCN26 · Haz el tuyo en bingobcn.vercel.app</span>
               </h2>
             </header>

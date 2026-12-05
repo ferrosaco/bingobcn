@@ -864,17 +864,48 @@ select.editorial-input option {
   font-size: 0.85rem;
 }
 
+.to-top {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: #0e86ae;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(14, 80, 110, 0.28);
+  cursor: pointer;
+}
+
+.to-top svg {
+  width: 22px;
+  height: 22px;
+}
+
 .hits {
   margin-top: 28px;
   scroll-margin-top: 16px;
 }
 
 .hits h2 {
-  margin: 0 0 12px;
+  margin: 0 0 4px;
   color: #17324c;
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: -0.03em;
+}
+
+.hits-note {
+  margin: 0 0 12px;
+  color: #3e6278;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .hits-group {
