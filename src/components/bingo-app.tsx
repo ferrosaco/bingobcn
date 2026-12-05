@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { CellPicker } from "@/components/cell-picker";
+import { HitsGallery } from "@/components/hits-gallery";
 import { Button } from "@/components/ui/button";
 import type { AnilistWork } from "@/lib/anilist";
 import {
@@ -697,6 +698,8 @@ export function BingoApp() {
             </a>
           </section>
         ) : null}
+
+        <HitsGallery />
 
         <div className="credits">
           <p className="credit">
