@@ -114,7 +114,7 @@ export function LicenseTreemap() {
   return (
     <section className="license-map" aria-label="Licencias por editorial">
       <h2>Licencias por editorial</h2>
-      <p className="hits-note">El tamaño de cada caja sigue el número de licencias anunciadas.</p>
+      <p className="hits-note">El tamaño de cada caja se corresponde, proporcionalmente, con el número de licencias anunciadas.</p>
       <div className="license-map-board">
         {boxes.map((item) => (
           <div
