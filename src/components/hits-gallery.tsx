@@ -29,12 +29,17 @@ export function HitsGallery() {
     };
   }, [open]);
 
+  const announced = groups.reduce((total, group) => total + group.items.length, 0);
+
   if (groups.length === 0) return null;
 
   return (
     <section className="hits" id="aciertos" aria-label="Aciertos">
       <h2>Aciertos</h2>
-      <p className="hits-note">Comprueba aquí las licencias anunciadas durante el evento.</p>
+      <p className="hits-note">
+        Comprueba aquí las licencias anunciadas durante el evento. Hasta ahora, se han anunciado{" "}
+        <strong>{announced}</strong> {announced === 1 ? "licencia" : "licencias"}.
+      </p>
       {groups.map((group) => {
         const logo = publisherLogo(group.editorial);
         return (

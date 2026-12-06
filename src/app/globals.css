@@ -908,6 +908,11 @@ select.editorial-input option {
   line-height: 1.35;
 }
 
+.hits-note strong {
+  color: #17324c;
+  font-weight: 800;
+}
+
 .hits-group {
   background: #ffffff;
   border-radius: 16px;
