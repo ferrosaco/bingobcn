@@ -38,3 +38,30 @@ export function publisherLogo(value: string): string | null {
     .replace(/^-|-$/g, "");
   return `/publishers/${slug}.png`;
 }
+
+/** Color de fondo de la editorial, el que aguanta el logo en blanco. */
+const PUBLISHER_COLORS: Record<Publisher, string> = {
+  "Arechi Manga": "#0c1733",
+  "Devir Manga": "#004b93",
+  "Distrito Manga": "#e4007f",
+  "Ediciones Babylon": "#f0df00",
+  "Ediciones Tomodomo": "#2b5672",
+  Fandogamia: "#f07020",
+  Ivrea: "#4080b0",
+  "Kibook Ediciones": "#1c1c1c",
+  "Mangaline Ediciones": "#e24141",
+  "Milky Way Ediciones": "#140614",
+  Moztros: "#136380",
+  "Norma Editorial": "#111111",
+  "Ooso Còmic": "#008b8c",
+  "Panini Manga": "#d8000c",
+  "Pika Ediciones": "#f5c400",
+  "Planeta Cómic": "#0f81e4",
+  "Satori Ediciones": "#9e1b32",
+  "Sekai Editorial": "#a02020",
+};
+
+export function publisherColor(value: string): string {
+  if (isPublisher(value)) return PUBLISHER_COLORS[value];
+  return "#3e6278";
+}
