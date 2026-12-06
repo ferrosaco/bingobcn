@@ -55,7 +55,7 @@ const PUBLISHER_COLORS: Record<Publisher, string> = {
   "Norma Editorial": "#f8f400",
   "Ooso Còmic": "#008b8c",
   "Panini Manga": "#d8000c",
-  "Pika Ediciones": "#f5c400",
+  "Pika Ediciones": "#00afce",
   "Planeta Cómic": "#0f81e4",
   "Satori Ediciones": "#9e1b32",
   "Sekai Editorial": "#a02020",
