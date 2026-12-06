@@ -441,7 +441,12 @@ export const LICENSES: LicenseAnswer[] = [
  * novedades, sin portadas. No puntúa. Si esa editorial tiene títulos en
  * LICENSES, se muestran las portadas y este aviso no.
  */
-export const ZERO_LICENSES: string[] = ["Ediciones Tomodomo", "Ivrea", "Mangaline Ediciones"];
+export const ZERO_LICENSES: string[] = [
+  "Ediciones Tomodomo",
+  "Ivrea",
+  "Mangaline Ediciones",
+  "Satori Ediciones",
+];
 
 export const NO_NEWS = "Esta editorial no ha anunciado nuevas licencias.";
 
