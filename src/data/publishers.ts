@@ -50,7 +50,7 @@ const PUBLISHER_COLORS: Record<Publisher, string> = {
   Ivrea: "#4080b0",
   "Kibook Ediciones": "#1c1c1c",
   "Mangaline Ediciones": "#e24141",
-  "Milky Way Ediciones": "#140614",
+  "Milky Way Ediciones": "#ff3d8c",
   Moztros: "#136380",
   "Norma Editorial": "#f8f400",
   "Ooso Còmic": "#008b8c",
