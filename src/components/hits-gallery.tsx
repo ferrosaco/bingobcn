@@ -40,6 +40,7 @@ export function HitsGallery() {
         return (
           <article className="hits-group" key={group.editorial}>
             <header className="hits-band">
+              <p className="hits-count">{group.items.length}</p>
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={logo} alt={group.editorial} />

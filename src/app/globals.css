@@ -922,10 +922,18 @@ select.editorial-input option {
 .hits-band {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   min-height: 56px;
   padding: 12px 18px;
   background: #ff2438;
+}
+
+.hits-count {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .hits-band img {
