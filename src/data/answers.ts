@@ -372,6 +372,12 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx182947-ivoxOcE5pcrf.png",
   },
+  {
+    title: "Otaku Vampire’s Love Bite",
+    editorial: "Panini Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx156481-vIJIPMrtPFNB.jpg",
+  },
 ];
 
 /**
