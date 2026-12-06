@@ -325,6 +325,12 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b52250-25nrOHPHIjBC.jpg",
   },
+  {
+    title: "Melody of Iron",
+    editorial: "Planeta Cómic",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx55224-LUCkvJXyqnyi.jpg",
+  },
 ];
 
 /**
