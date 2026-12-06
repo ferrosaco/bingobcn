@@ -349,13 +349,6 @@ export const LICENSES: LicenseAnswer[] = [
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx187644-nJXPnapm8AgT.jpg",
   },
   {
-    title: "I Want to Eat Your Pancreas",
-    editorial: "Panini Manga",
-    coverUrl:
-      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx99609-hfnudDtTT1n5.jpg",
-    coverBadge: "TAPA DURA",
-  },
-  {
     title: "Tengoku Paraiso",
     editorial: "Panini Manga",
     coverUrl:
