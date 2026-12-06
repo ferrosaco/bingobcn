@@ -1526,19 +1526,17 @@ select.editorial-input option {
 .license-map-board {
   position: relative;
   height: 280px;
-  border-radius: 16px;
   overflow: hidden;
   background: #e7f7fc;
 }
 
 .license-map-cell {
   position: absolute;
+  container-type: size;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 8px 22px;
-  border: 3px solid #e7f7fc;
   overflow: hidden;
 }
 
@@ -1565,10 +1563,10 @@ select.editorial-input option {
 
 .license-map-count {
   position: absolute;
-  right: 8px;
-  bottom: 6px;
+  right: min(6px, 8cqi);
+  bottom: min(4px, 8cqb);
   color: #ffffff;
-  font-size: 0.95rem;
+  font-size: min(0.95rem, 32cqb, 22cqi);
   font-weight: 800;
   line-height: 1;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
@@ -1578,16 +1576,6 @@ select.editorial-input option {
 .license-map-cell[data-tone="light"] .license-map-name {
   color: #17324c;
   text-shadow: none;
-}
-
-.license-map-cell.is-compact {
-  padding: 4px;
-}
-
-.license-map-cell.is-compact .license-map-count {
-  right: 4px;
-  bottom: 3px;
-  font-size: 0.72rem;
 }
 
 @media (min-width: 960px) {

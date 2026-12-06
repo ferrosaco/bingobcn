@@ -119,13 +119,13 @@ export function LicenseTreemap() {
         {boxes.map((item) => (
           <div
             key={item.editorial}
-            className={item.w < 14 || item.h < 16 ? "license-map-cell is-compact" : "license-map-cell"}
+            className="license-map-cell"
             data-tone={item.light ? "light" : "dark"}
             style={{
-              left: `${item.x}%`,
-              top: `${item.y}%`,
-              width: `${item.w}%`,
-              height: `${item.h}%`,
+              left: item.x <= 0 ? "0" : `calc(${item.x}% - 0.5px)`,
+              top: item.y <= 0 ? "0" : `calc(${item.y}% - 0.5px)`,
+              width: `calc(${item.w}% + 1px)`,
+              height: `calc(${item.h}% + 1px)`,
               background: item.color,
             }}
             title={`${item.editorial}: ${item.count}`}

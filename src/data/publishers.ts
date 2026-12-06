@@ -43,7 +43,7 @@ export function publisherLogo(value: string): string | null {
 const PUBLISHER_COLORS: Record<Publisher, string> = {
   "Arechi Manga": "#0c1733",
   "Devir Manga": "#004b93",
-  "Distrito Manga": "#e4007f",
+  "Distrito Manga": "#000000",
   "Ediciones Babylon": "#f0df00",
   "Ediciones Tomodomo": "#2b5672",
   Fandogamia: "#f07020",
@@ -52,7 +52,7 @@ const PUBLISHER_COLORS: Record<Publisher, string> = {
   "Mangaline Ediciones": "#e24141",
   "Milky Way Ediciones": "#140614",
   Moztros: "#136380",
-  "Norma Editorial": "#111111",
+  "Norma Editorial": "#f8f400",
   "Ooso Còmic": "#008b8c",
   "Panini Manga": "#d8000c",
   "Pika Ediciones": "#f5c400",
