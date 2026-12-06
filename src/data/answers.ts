@@ -159,8 +159,7 @@ export const LICENSES: LicenseAnswer[] = [
   {
     title: "Magic Kaito",
     editorial: "Planeta Cómic",
-    coverUrl:
-      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx31804-5HYYxbsk3LWQ.jpg",
+    coverUrl: "/covers/magic-kaito.jpg",
   },
   {
     title: "Someone Hertz",
@@ -330,6 +329,16 @@ export const LICENSES: LicenseAnswer[] = [
     editorial: "Planeta Cómic",
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx55224-LUCkvJXyqnyi.jpg",
+  },
+  {
+    title: "Gray Paradigma",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/gray-paradigma.jpg",
+  },
+  {
+    title: "Red Rain",
+    editorial: "Planeta Cómic",
+    coverUrl: "/covers/red-rain.jpg",
   },
 ];
 
