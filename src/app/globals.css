@@ -976,6 +976,51 @@ select.editorial-input option {
   cursor: zoom-in;
 }
 
+.cover-frame {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.hits-cover .cover-frame,
+.wishlist-mosaic .cover-frame,
+.wishlist-poster-item .cover-frame {
+  width: 100%;
+}
+
+.cover-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+  max-width: calc(100% - 8px);
+  padding: 2px 4px;
+  background: #ff2438;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
+.wishlist-lines .cover-badge,
+.wishlist-row .cover-badge {
+  top: 2px;
+  left: 2px;
+  max-width: calc(100% - 4px);
+  padding: 1px 2px;
+  font-size: 0.42rem;
+}
+
+.wishlist-poster-item .cover-badge {
+  top: 8px;
+  left: 8px;
+  padding: 4px 7px;
+  font-size: 13px;
+}
+
 .hits-covers img,
 .hits-missing {
   display: block;

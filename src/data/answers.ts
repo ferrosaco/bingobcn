@@ -11,6 +11,8 @@ export type LicenseAnswer = {
   editorial?: string;
   /** Portada de AniList, o una ruta local si no está allí. No puntúa. */
   coverUrl?: string;
+  /** Texto corto sobre la portada, por ejemplo una edición. No puntúa. */
+  coverBadge?: string;
 };
 
 export const LICENSES: LicenseAnswer[] = [
@@ -339,6 +341,36 @@ export const LICENSES: LicenseAnswer[] = [
     title: "Red Rain",
     editorial: "Planeta Cómic",
     coverUrl: "/covers/red-rain.jpg",
+  },
+  {
+    title: "Cake Dog Caramelized",
+    editorial: "Panini Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx187644-nJXPnapm8AgT.jpg",
+  },
+  {
+    title: "I Want to Eat Your Pancreas",
+    editorial: "Panini Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx99609-hfnudDtTT1n5.jpg",
+    coverBadge: "TAPA DURA",
+  },
+  {
+    title: "Tengoku Paraiso",
+    editorial: "Panini Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx141837-sKkXb6CxGJps.jpg",
+  },
+  {
+    title: "Smoke",
+    editorial: "Panini Manga",
+    coverUrl: "/covers/smoke.jpg",
+  },
+  {
+    title: "Wicked Spot",
+    editorial: "Panini Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx182947-ivoxOcE5pcrf.png",
   },
 ];
 

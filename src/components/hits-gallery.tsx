@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { CoverFrame } from "@/components/cover-frame";
 import { NO_NEWS, licensesByPublisher } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
 
@@ -59,8 +60,7 @@ export function HitsGallery() {
                         aria-label={`Ver ${item.title} en grande`}
                         onClick={() => setOpen({ src: coverSrc(item.coverUrl!), title: item.title })}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={coverSrc(item.coverUrl)} alt="" />
+                        <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} />
                       </button>
                     ) : (
                       <span className="hits-missing" aria-hidden="true" />

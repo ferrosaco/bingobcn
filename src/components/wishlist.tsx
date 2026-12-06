@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { Download, LayoutGrid, List, Pencil } from "lucide-react";
 
+import { CoverFrame } from "@/components/cover-frame";
 import { licensesByPublisher, type LicenseAnswer } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
 import { loadWishlist, saveWishlist } from "@/lib/storage";
@@ -171,8 +172,7 @@ export function Wishlist() {
                   {group.items.map((item) => (
                     <li key={wishKey(group.editorial, item.title)}>
                       {item.coverUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={coverSrc(item.coverUrl)} alt="" />
+                        <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} />
                       ) : (
                         <span className="hits-missing" />
                       )}
@@ -240,8 +240,7 @@ export function Wishlist() {
                           {box.items.map((item) => (
                             <div className="wishlist-poster-item" key={wishKey(box.editorial, item.title)}>
                               {item.coverUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={coverSrc(item.coverUrl)} alt="" />
+                                <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} />
                               ) : null}
                               <p>{item.title}</p>
                             </div>
@@ -328,8 +327,7 @@ function PickerRow({
     <li>
       <button type="button" className={on ? "wishlist-row is-on" : "wishlist-row"} onClick={onToggle}>
         {item.coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={coverSrc(item.coverUrl)} alt="" />
+          <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} />
         ) : (
           <span />
         )}
