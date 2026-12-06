@@ -378,6 +378,12 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx156481-vIJIPMrtPFNB.jpg",
   },
+  {
+    title: "Neoege Hago Sipeun Mal",
+    editorial: "Kibook Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx100567-mxrcdpsBfBHA.png",
+  },
 ];
 
 /**
