@@ -384,6 +384,62 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx100567-mxrcdpsBfBHA.png",
   },
+  {
+    title: "Pokémon: Mewtwo Strikes Back—Evolution",
+    editorial: "Norma Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx114318-85NGUUYuZfY0.png",
+  },
+  {
+    title: "BEYBLADE X",
+    editorial: "Norma Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx165050-2KPEzHj1Zu2n.jpg",
+  },
+  {
+    title: "Blue Heaven",
+    editorial: "Norma Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx31479-019VLzHhhptB.png",
+  },
+  {
+    title: "Miharu no Senjou",
+    editorial: "Norma Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx187670-wnUIdohf47ae.jpg",
+  },
+  {
+    title: "Chernobyl no Inori",
+    editorial: "Norma Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx163840-Z19m6t2fjeRS.jpg",
+  },
+  {
+    title: "Mignon",
+    editorial: "Norma Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx206974-Xk51sJIJeqt9.png",
+  },
+  {
+    title: "CTRL+T",
+    editorial: "Norma Editorial",
+    coverUrl: "/covers/ctrl-t.jpg",
+  },
+  {
+    title: "¿Sueñas con ser mangaka?",
+    editorial: "Norma Editorial",
+    coverUrl: "/covers/suenas-con-ser-mangaka.jpg",
+  },
+  {
+    title: "31% Akemi",
+    editorial: "Norma Editorial",
+    coverUrl: "/covers/31-akemi.jpg",
+  },
+  {
+    title: "The Art of Solo Leveling",
+    editorial: "Norma Editorial",
+    coverUrl: "/covers/the-art-of-solo-leveling.jpg",
+  },
 ];
 
 /**
