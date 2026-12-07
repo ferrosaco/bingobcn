@@ -438,6 +438,58 @@ export const LICENSES: LicenseAnswer[] = [
     editorial: "Ooso Còmic",
     coverUrl: "/covers/body-in-peril.jpg",
   },
+  {
+    title: "The Crown of Rutile Quartz",
+    editorial: "Sekai Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx198910-IMfTN1Kng7S9.jpg",
+  },
+  {
+    title: "El cantar del semidragón",
+    editorial: "Sekai Editorial",
+    coverUrl: "/covers/el-cantar-del-semidragon.jpg",
+  },
+  {
+    title: "Remia no Tsubasa: Ten to mori no kotowari",
+    editorial: "Sekai Editorial",
+    coverUrl: "/covers/remia-no-tsubasa.jpg",
+  },
+  {
+    title: "Shayou ni Kou",
+    editorial: "Sekai Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx213223-6eDoWnIEhYdy.jpg",
+  },
+  {
+    title: "K-ON! HIGH SCHOOL",
+    editorial: "Sekai Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx81857-2b8nQpFggNug.png",
+  },
+  {
+    title: "Nanji, Ankun wo Aiseyo",
+    editorial: "Sekai Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx217090-BMiVMZfcnlWz.jpg",
+  },
+  {
+    title: "The Blood Blooms in the Barrens",
+    editorial: "Sekai Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx128769-APDTSWupyQhw.jpg",
+  },
+  {
+    title: "I'm In Love With the Villainess: Come on and Notice Me Already",
+    editorial: "Sekai Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx206023-i36yP4yEH3Zs.jpg",
+  },
+  {
+    title: "BLADE & BASTARD",
+    editorial: "Sekai Editorial",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx165852-tMlwqg8mQRPZ.jpg",
+  },
 ];
 
 /**
