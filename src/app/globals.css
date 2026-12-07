@@ -1296,6 +1296,18 @@ select.editorial-input option {
   gap: 16px;
 }
 
+.wishlist-poster-band {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.wishlist-poster-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .wishlist-poster-box {
   border-radius: 16px;
   padding: 12px 16px 16px;

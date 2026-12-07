@@ -63,8 +63,8 @@ export function Wishlist() {
       items: group.items.filter((item) => chosen.has(wishKey(group.editorial, item.title))),
     }))
     .filter((group) => group.items.length > 0);
-  const posterRows = packPoster(mosaic);
-  const poster = posterMetrics(posterRows);
+  const posterBands = packPoster(mosaic);
+  const poster = posterMetrics(posterBands);
 
   async function exportImage() {
     if (mosaic.length === 0) return;
@@ -222,40 +222,30 @@ export function Wishlist() {
               </h2>
             </header>
             <div className="wishlist-poster-rows">
-              {posterRows.map((row) => (
-                <div className="wishlist-poster-row" key={row.map((box) => box.key).join("|")}>
-                  {row.map((box) => {
-                    const logo = publisherLogo(box.editorial);
-                    return (
-                      <section
-                        className={`wishlist-poster-box is-${box.tone}`}
-                        key={box.key}
-                        style={{ "--box-cols": box.columns } as CSSProperties}
-                      >
-                        <header className="wishlist-poster-logo">
-                          {logo ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={logo} alt={box.editorial} />
-                          ) : (
-                            <span>{box.editorial}</span>
-                          )}
-                          <p className="wishlist-poster-count">{box.items.length}</p>
-                        </header>
-                        <div className="wishlist-poster-covers">
-                          {box.items.map((item) => (
-                            <div className="wishlist-poster-item" key={wishKey(box.editorial, item.title)}>
-                              {item.coverUrl ? (
-                                <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} />
-                              ) : null}
-                              <p>{item.title}</p>
-                            </div>
+              {posterBands.map((band) => {
+                const lead = band.lead.map((box) => <PosterCard key={box.key} box={box} />);
+                if (band.shelves.length === 0) {
+                  return (
+                    <div className="wishlist-poster-row" key={band.lead.map((box) => box.key).join("|")}>
+                      {lead}
+                    </div>
+                  );
+                }
+                return (
+                  <div className="wishlist-poster-band" key={band.lead.map((box) => box.key).join("|")}>
+                    {lead}
+                    <div className="wishlist-poster-side">
+                      {band.shelves.map((shelf) => (
+                        <div className="wishlist-poster-row" key={shelf.map((box) => box.key).join("|")}>
+                          {shelf.map((box) => (
+                            <PosterCard key={box.key} box={box} />
                           ))}
                         </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              ))}
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </article>
         </div>
@@ -291,161 +281,196 @@ type PosterBox = {
   columns: number;
 };
 
-/** 13 cabe en dos filas de 7 y 6, no en una de 10 que deja la otra casi vacía. */
-function posterParts(count: number): number[] {
-  if (count <= POSTER_PER_ROW) return [count];
-  const rows = Math.ceil(count / POSTER_PER_ROW);
-  const base = Math.floor(count / rows);
-  const extra = count % rows;
-  return Array.from({ length: rows }, (_, index) => base + (index < extra ? 1 : 0));
+type PosterBand = {
+  lead: PosterBox[];
+  shelves: PosterBox[][];
+};
+
+function boxSpan(count: number): number {
+  return Math.max(1, Math.ceil(count / POSTER_PER_ROW));
+}
+
+/** 13 se dibuja a 7 columnas y la segunda fila lleva las 6 que sobran. */
+function boxColumns(count: number): number {
+  return Math.ceil(count / boxSpan(count));
 }
 
 function packPoster(groups: { editorial: string; items: LicenseAnswer[] }[]) {
-  const pending = groups.flatMap((group) => {
-    const sizes = posterParts(group.items.length);
-    let start = 0;
-    return sizes.map((size, part) => {
-      const items = group.items.slice(start, start + size);
-      start += size;
-      return { key: `${group.editorial}:${part}`, editorial: group.editorial, items };
-    });
-  });
-  const rows: PosterBox[][] = [];
+  const pending = groups.map((group) => ({ ...group }));
+  const bands: PosterBand[] = [];
+  let tone = 0;
 
   function take(index: number): PosterBox {
     const group = pending.splice(index, 1)[0];
-    return {
-      key: group.key,
+    const box: PosterBox = {
+      key: group.editorial,
       editorial: group.editorial,
       items: group.items,
-      tone: "red",
-      columns: group.items.length,
+      tone: tone % 2 === 0 ? "red" : "blue",
+      columns: boxColumns(group.items.length),
     };
+    tone += 1;
+    return box;
   }
 
-  while (pending.length > 0) {
-    const row: PosterBox[] = [];
+  function fillShelf(capacity: number): PosterBox[] {
+    const shelf: PosterBox[] = [];
     let used = 0;
-    row.push(take(0));
-    used = row[0].columns;
-
-    while (used < POSTER_PER_ROW && pending.length > 0) {
-      const next = pending[0].items.length;
-      if (used + next <= POSTER_PER_ROW) {
-        row.push(take(0));
-        used += next;
+    while (used < capacity && pending.length > 0) {
+      const nextCount = pending[0].items.length;
+      if (boxSpan(nextCount) === 1 && used + boxColumns(nextCount) <= capacity) {
+        shelf.push(take(0));
+        used += boxColumns(nextCount);
         continue;
       }
       let best = -1;
       let bestCount = 0;
       for (let index = 0; index < pending.length; index += 1) {
         const count = pending[index].items.length;
-        if (used + count > POSTER_PER_ROW) continue;
+        if (boxSpan(count) > 1 || used + boxColumns(count) > capacity) continue;
         if (count > bestCount) {
           best = index;
           bestCount = count;
         }
       }
       if (best < 0) break;
-      row.push(take(best));
-      used += bestCount;
+      shelf.push(take(best));
+      used += boxColumns(bestCount);
     }
-    rows.push(row);
+    return shelf;
   }
-  compactPoster(rows);
-  paintPoster(rows);
-  return rows;
-}
 
-function rowWidth(row: PosterBox[]): number {
-  return row.reduce((sum, box) => sum + box.columns, 0);
-}
-
-/** Más llena por arriba, y con menos filas, es un póster más corto. */
-function posterSignature(rows: PosterBox[][]): number[] {
-  return rows.map(rowWidth).sort((a, b) => b - a);
-}
-
-function signatureBetter(next: number[], current: number[]): boolean {
-  if (next.length !== current.length) return next.length < current.length;
-  for (let index = 0; index < next.length; index += 1) {
-    if (next[index] !== current[index]) return next[index] > current[index];
+  while (pending.length > 0) {
+    const count = pending[0].items.length;
+    if (boxSpan(count) === 1) {
+      bands.push({ lead: fillShelf(POSTER_PER_ROW), shelves: [] });
+      continue;
+    }
+    const lead = take(0);
+    const free = POSTER_PER_ROW - lead.columns;
+    const shelves: PosterBox[][] = [];
+    for (let row = 0; row < boxSpan(lead.items.length) && free > 0; row += 1) {
+      const shelf = fillShelf(free);
+      if (shelf.length === 0) break;
+      shelves.push(shelf);
+    }
+    bands.push({ lead: [lead], shelves });
   }
-  return false;
+  absorbSideShelves(bands);
+  paintPoster(bands);
+  return bands;
 }
 
-/** Mueve una editorial al hueco de otra fila cuando el póster queda más corto. */
-function compactPoster(rows: PosterBox[][]) {
-  let improved = true;
-  while (improved) {
-    improved = false;
-    const current = posterSignature(rows);
-    let move: { source: number; target: number; index: number } | null = null;
-    let best: number[] | null = null;
-    for (let target = 0; target < rows.length; target += 1) {
-      const free = POSTER_PER_ROW - rowWidth(rows[target]);
-      if (free <= 0) continue;
-      for (let source = 0; source < rows.length; source += 1) {
-        if (source === target) continue;
-        for (let index = 0; index < rows[source].length; index += 1) {
-          const box = rows[source][index];
-          if (box.columns > free) continue;
-          if (rows[target].some((item) => item.editorial === box.editorial)) continue;
-          const trial = rows.map((row) => [...row]);
-          const [taken] = trial[source].splice(index, 1);
-          const removed = trial[source].length === 0;
-          if (removed) trial.splice(source, 1);
-          const landing = removed && source < target ? target - 1 : target;
-          trial[landing].push(taken);
-          const signature = posterSignature(trial);
-          if (signatureBetter(signature, current) && (!best || signatureBetter(signature, best))) {
-            best = signature;
-            move = { source, target, index };
-          }
+function shelfRooms(band: PosterBand): number[] {
+  const span = boxSpan(band.lead[0].items.length);
+  const free = POSTER_PER_ROW - band.lead[0].columns;
+  return Array.from({ length: span }, (_, index) => {
+    const used = (band.shelves[index] ?? []).reduce((sum, box) => sum + box.columns, 0);
+    return free - used;
+  });
+}
+
+/** Reparte una fila suelta en los huecos de una caja alta si así desaparece esa fila. */
+function absorbSideShelves(bands: PosterBand[]) {
+  let moved = true;
+  while (moved) {
+    moved = false;
+    for (let index = 0; index < bands.length && !moved; index += 1) {
+      const band = bands[index];
+      if (band.lead.length !== 1 || boxSpan(band.lead[0].items.length) < 2) continue;
+      if (POSTER_PER_ROW - band.lead[0].columns <= 0) continue;
+      for (let source = 0; source < bands.length && !moved; source += 1) {
+        if (source === index) continue;
+        const other = bands[source];
+        if (other.shelves.length > 0 || other.lead.some((box) => boxSpan(box.items.length) > 1)) continue;
+        const rooms = shelfRooms(band);
+        const slots: number[] = [];
+        for (const box of other.lead) {
+          const slot = rooms.findIndex((room) => room >= box.columns);
+          if (slot < 0) break;
+          rooms[slot] -= box.columns;
+          slots.push(slot);
         }
+        if (slots.length !== other.lead.length) continue;
+        other.lead.forEach((box, boxIndex) => {
+          const slot = slots[boxIndex];
+          if (!band.shelves[slot]) band.shelves[slot] = [];
+          band.shelves[slot].push(box);
+        });
+        bands.splice(source, 1);
+        moved = true;
       }
-    }
-    if (!move || !best) continue;
-    const [taken] = rows[move.source].splice(move.index, 1);
-    const removed = rows[move.source].length === 0;
-    if (removed) rows.splice(move.source, 1);
-    const landing = removed && move.source < move.target ? move.target - 1 : move.target;
-    rows[landing].push(taken);
-    improved = true;
-  }
-}
-
-function paintPoster(rows: PosterBox[][]) {
-  const toneOf = new Map<string, "red" | "blue">();
-  for (const row of rows) {
-    for (let index = 0; index < row.length; index += 1) {
-      const box = row[index];
-      const previous = index > 0 ? row[index - 1].tone : undefined;
-      let tone = toneOf.get(box.editorial);
-      if (!tone) {
-        tone = previous === "red" ? "blue" : "red";
-        toneOf.set(box.editorial, tone);
-      }
-      box.tone = tone;
     }
   }
 }
 
-function posterMetrics(rows: PosterBox[][]) {
-  const widest = rows.reduce((max, row) => Math.max(max, row.reduce((sum, box) => sum + box.columns, 0)), 1);
+function paintPoster(bands: PosterBand[]) {
+  let tone = 0;
+  const paint = (box: PosterBox) => {
+    box.tone = tone % 2 === 0 ? "red" : "blue";
+    tone += 1;
+  };
+  for (const band of bands) {
+    band.lead.forEach(paint);
+    for (const shelf of band.shelves) shelf.forEach(paint);
+  }
+}
+
+function posterMetrics(bands: PosterBand[]) {
+  const columnsOf = (boxes: PosterBox[]) => boxes.reduce((sum, box) => sum + box.columns, 0);
+  const widest = bands.reduce((max, band) => {
+    const side = band.shelves.reduce((widestShelf, shelf) => Math.max(widestShelf, columnsOf(shelf)), 0);
+    return Math.max(max, columnsOf(band.lead) + side);
+  }, 1);
   const cover = widest <= 3 ? 196 : widest <= 5 ? 164 : widest <= 8 ? 136 : 112;
   const gap = 14;
   const boxPad = 32;
   const rowGap = 16;
-  const content = rows.reduce((max, row) => {
-    const boxes = row.reduce((sum, box) => sum + box.columns * cover + Math.max(0, box.columns - 1) * gap + boxPad, 0);
-    return Math.max(max, boxes + Math.max(0, row.length - 1) * rowGap);
+  const rowPixels = (boxes: PosterBox[]) => {
+    const boxesWidth = boxes.reduce(
+      (sum, box) => sum + box.columns * cover + Math.max(0, box.columns - 1) * gap + boxPad,
+      0,
+    );
+    return boxesWidth + Math.max(0, boxes.length - 1) * rowGap;
+  };
+  const content = bands.reduce((max, band) => {
+    const lead = rowPixels(band.lead);
+    const side = band.shelves.reduce((widestShelf, shelf) => Math.max(widestShelf, rowPixels(shelf)), 0);
+    return Math.max(max, lead + (side > 0 ? rowGap + side : 0));
   }, cover + boxPad);
   return {
     cover,
     title: Math.max(13, Math.round(cover * 0.11)),
     width: Math.max(1280, 80 + content),
   };
+}
+
+function PosterCard({ box }: { box: PosterBox }) {
+  const logo = publisherLogo(box.editorial);
+  return (
+    <section
+      className={`wishlist-poster-box is-${box.tone}`}
+      style={{ "--box-cols": box.columns } as CSSProperties}
+    >
+      <header className="wishlist-poster-logo">
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} alt={box.editorial} />
+        ) : (
+          <span>{box.editorial}</span>
+        )}
+        <p className="wishlist-poster-count">{box.items.length}</p>
+      </header>
+      <div className="wishlist-poster-covers">
+        {box.items.map((item) => (
+          <div className="wishlist-poster-item" key={wishKey(box.editorial, item.title)}>
+            {item.coverUrl ? <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} /> : null}
+            <p>{item.title}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function PickerRow({
