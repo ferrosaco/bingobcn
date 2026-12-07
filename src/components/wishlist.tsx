@@ -223,13 +223,13 @@ export function Wishlist() {
             </header>
             <div className="wishlist-poster-rows">
               {posterRows.map((row) => (
-                <div className="wishlist-poster-row" key={row.map((box) => box.editorial).join("|")}>
+                <div className="wishlist-poster-row" key={row.map((box) => box.key).join("|")}>
                   {row.map((box) => {
                     const logo = publisherLogo(box.editorial);
                     return (
                       <section
                         className={`wishlist-poster-box is-${box.tone}`}
-                        key={box.editorial}
+                        key={box.key}
                         style={{ "--box-cols": box.columns } as CSSProperties}
                       >
                         <header className="wishlist-poster-logo">
@@ -284,40 +284,54 @@ function clampPosterTitle(title: Element) {
 }
 
 type PosterBox = {
+  key: string;
   editorial: string;
   items: LicenseAnswer[];
   tone: "red" | "blue";
   columns: number;
 };
 
+/** 13 cabe en dos filas de 7 y 6, no en una de 10 que deja la otra casi vacía. */
+function posterParts(count: number): number[] {
+  if (count <= POSTER_PER_ROW) return [count];
+  const rows = Math.ceil(count / POSTER_PER_ROW);
+  const base = Math.floor(count / rows);
+  const extra = count % rows;
+  return Array.from({ length: rows }, (_, index) => base + (index < extra ? 1 : 0));
+}
+
 function packPoster(groups: { editorial: string; items: LicenseAnswer[] }[]) {
-  const pending = groups.map((group) => ({ ...group }));
+  const pending = groups.flatMap((group) => {
+    const sizes = posterParts(group.items.length);
+    let start = 0;
+    return sizes.map((size, part) => {
+      const items = group.items.slice(start, start + size);
+      start += size;
+      return { key: `${group.editorial}:${part}`, editorial: group.editorial, items };
+    });
+  });
   const rows: PosterBox[][] = [];
-  let tone = 0;
 
   function take(index: number): PosterBox {
     const group = pending.splice(index, 1)[0];
-    const count = group.items.length;
-    const box: PosterBox = {
+    return {
+      key: group.key,
       editorial: group.editorial,
       items: group.items,
-      tone: tone % 2 === 0 ? "red" : "blue",
-      columns: Math.min(count, POSTER_PER_ROW),
+      tone: "red",
+      columns: group.items.length,
     };
-    tone += 1;
-    return box;
   }
 
   while (pending.length > 0) {
     const row: PosterBox[] = [];
     let used = 0;
-    const first = pending[0].items.length;
     row.push(take(0));
-    used = first > POSTER_PER_ROW ? POSTER_PER_ROW : first;
+    used = row[0].columns;
 
     while (used < POSTER_PER_ROW && pending.length > 0) {
       const next = pending[0].items.length;
-      if (next <= POSTER_PER_ROW && used + next <= POSTER_PER_ROW) {
+      if (used + next <= POSTER_PER_ROW) {
         row.push(take(0));
         used += next;
         continue;
@@ -326,7 +340,7 @@ function packPoster(groups: { editorial: string; items: LicenseAnswer[] }[]) {
       let bestCount = 0;
       for (let index = 0; index < pending.length; index += 1) {
         const count = pending[index].items.length;
-        if (count > POSTER_PER_ROW || used + count > POSTER_PER_ROW) continue;
+        if (used + count > POSTER_PER_ROW) continue;
         if (count > bestCount) {
           best = index;
           bestCount = count;
@@ -338,7 +352,83 @@ function packPoster(groups: { editorial: string; items: LicenseAnswer[] }[]) {
     }
     rows.push(row);
   }
+  compactPoster(rows);
+  paintPoster(rows);
   return rows;
+}
+
+function rowWidth(row: PosterBox[]): number {
+  return row.reduce((sum, box) => sum + box.columns, 0);
+}
+
+/** Más llena por arriba, y con menos filas, es un póster más corto. */
+function posterSignature(rows: PosterBox[][]): number[] {
+  return rows.map(rowWidth).sort((a, b) => b - a);
+}
+
+function signatureBetter(next: number[], current: number[]): boolean {
+  if (next.length !== current.length) return next.length < current.length;
+  for (let index = 0; index < next.length; index += 1) {
+    if (next[index] !== current[index]) return next[index] > current[index];
+  }
+  return false;
+}
+
+/** Mueve una editorial al hueco de otra fila cuando el póster queda más corto. */
+function compactPoster(rows: PosterBox[][]) {
+  let improved = true;
+  while (improved) {
+    improved = false;
+    const current = posterSignature(rows);
+    let move: { source: number; target: number; index: number } | null = null;
+    let best: number[] | null = null;
+    for (let target = 0; target < rows.length; target += 1) {
+      const free = POSTER_PER_ROW - rowWidth(rows[target]);
+      if (free <= 0) continue;
+      for (let source = 0; source < rows.length; source += 1) {
+        if (source === target) continue;
+        for (let index = 0; index < rows[source].length; index += 1) {
+          const box = rows[source][index];
+          if (box.columns > free) continue;
+          if (rows[target].some((item) => item.editorial === box.editorial)) continue;
+          const trial = rows.map((row) => [...row]);
+          const [taken] = trial[source].splice(index, 1);
+          const removed = trial[source].length === 0;
+          if (removed) trial.splice(source, 1);
+          const landing = removed && source < target ? target - 1 : target;
+          trial[landing].push(taken);
+          const signature = posterSignature(trial);
+          if (signatureBetter(signature, current) && (!best || signatureBetter(signature, best))) {
+            best = signature;
+            move = { source, target, index };
+          }
+        }
+      }
+    }
+    if (!move || !best) continue;
+    const [taken] = rows[move.source].splice(move.index, 1);
+    const removed = rows[move.source].length === 0;
+    if (removed) rows.splice(move.source, 1);
+    const landing = removed && move.source < move.target ? move.target - 1 : move.target;
+    rows[landing].push(taken);
+    improved = true;
+  }
+}
+
+function paintPoster(rows: PosterBox[][]) {
+  const toneOf = new Map<string, "red" | "blue">();
+  for (const row of rows) {
+    for (let index = 0; index < row.length; index += 1) {
+      const box = row[index];
+      const previous = index > 0 ? row[index - 1].tone : undefined;
+      let tone = toneOf.get(box.editorial);
+      if (!tone) {
+        tone = previous === "red" ? "blue" : "red";
+        toneOf.set(box.editorial, tone);
+      }
+      box.tone = tone;
+    }
+  }
 }
 
 function posterMetrics(rows: PosterBox[][]) {
