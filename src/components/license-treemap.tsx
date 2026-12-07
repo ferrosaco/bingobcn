@@ -121,7 +121,11 @@ export function LicenseTreemap() {
             key={item.editorial}
             className="license-map-cell"
             data-tone={item.light ? "light" : "dark"}
-            data-logo={item.editorial === "Norma Editorial" ? "black" : "white"}
+            data-logo={
+              item.editorial === "Norma Editorial" || item.editorial === "Ediciones Babylon"
+                ? "black"
+                : "white"
+            }
             style={{
               left: item.x <= 0 ? "0" : `calc(${item.x}% - 0.5px)`,
               top: item.y <= 0 ? "0" : `calc(${item.y}% - 0.5px)`,
