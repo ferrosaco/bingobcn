@@ -730,6 +730,12 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx106758-jtXpQYQqyNJv.jpg",
   },
+  {
+    title: "WITCHRIV",
+    editorial: "Pika Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx199999-O8TW8Ufc3sXv.png",
+  },
 ];
 
 /**
