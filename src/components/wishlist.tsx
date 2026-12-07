@@ -445,19 +445,12 @@ function posterMetrics(bands: PosterBand[]) {
   };
 }
 
-function coverRows(box: PosterBox): LicenseAnswer[][] {
-  const rows: LicenseAnswer[][] = [];
-  for (let index = 0; index < box.items.length; index += box.columns) {
-    rows.push(box.items.slice(index, index + box.columns));
-  }
-  return rows;
-}
-
 function PosterCard({ box }: { box: PosterBox }) {
   const logo = publisherLogo(box.editorial);
+  const tall = box.items.length > box.columns;
   return (
     <section
-      className={`wishlist-poster-box is-${box.tone}`}
+      className={`wishlist-poster-box is-${box.tone}${tall ? " is-tall" : ""}`}
       style={{ "--box-cols": box.columns } as CSSProperties}
     >
       <header className="wishlist-poster-logo">
@@ -470,19 +463,14 @@ function PosterCard({ box }: { box: PosterBox }) {
         <p className="wishlist-poster-count">{box.items.length}</p>
       </header>
       <div className="wishlist-poster-stack">
-        {coverRows(box).map((row, index) => (
-          <div key={row[0]?.title ?? index}>
-            {index > 0 ? <div className="wishlist-poster-row-break" /> : null}
-            <div className="wishlist-poster-covers">
-              {row.map((item) => (
-                <div className="wishlist-poster-item" key={wishKey(box.editorial, item.title)}>
-                  {item.coverUrl ? <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} /> : null}
-                  <p>{item.title}</p>
-                </div>
-              ))}
+        <div className="wishlist-poster-covers">
+          {box.items.map((item) => (
+            <div className="wishlist-poster-item" key={wishKey(box.editorial, item.title)}>
+              {item.coverUrl ? <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} /> : null}
+              <p>{item.title}</p>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );

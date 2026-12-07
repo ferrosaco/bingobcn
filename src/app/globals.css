@@ -1298,19 +1298,37 @@ select.editorial-input option {
 
 .wishlist-poster-band {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 16px;
 }
 
 .wishlist-poster-side {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 16px;
 }
 
 .wishlist-poster-box {
+  display: flex;
+  flex-direction: column;
   border-radius: 16px;
   padding: 12px 16px 16px;
+}
+
+.wishlist-poster-box.is-tall .wishlist-poster-logo {
+  margin-bottom: 0;
+}
+
+.wishlist-poster-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.wishlist-poster-box.is-tall .wishlist-poster-stack {
+  padding-block: 10px;
 }
 
 .wishlist-poster-box.is-red {
@@ -1361,11 +1379,6 @@ select.editorial-input option {
   display: grid;
   grid-template-columns: repeat(var(--box-cols), var(--poster-cover));
   gap: 12px 14px;
-}
-
-/* El hueco de un encabezado, para alinear la siguiente fila con la editorial de al lado. */
-.wishlist-poster-row-break {
-  height: calc(16px + 16px + 12px + 26px + 10px);
 }
 
 .wishlist-poster-item {
