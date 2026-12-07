@@ -1363,6 +1363,11 @@ select.editorial-input option {
   gap: 12px 14px;
 }
 
+/* El hueco de un encabezado, para alinear la siguiente fila con la editorial de al lado. */
+.wishlist-poster-row-break {
+  height: calc(16px + 16px + 12px + 26px + 10px);
+}
+
 .wishlist-poster-item {
   width: var(--poster-cover);
 }
