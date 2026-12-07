@@ -526,6 +526,168 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx161433-BJ3aSWX8CYwx.jpg",
   },
+  {
+    title: "Kamakura Shiyakusho Fuureki-ka",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx190603-ImH6zPQuCVnN.jpg",
+  },
+  {
+    title: "Interstellar Violin",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx196441-xLpT2JGhJ9Wq.jpg",
+  },
+  {
+    title: "Holiday Junction",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx102913-WRqyM6ydsW8e.jpg",
+  },
+  {
+    title: "Chuck and the Girl",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx179374-HDoBI7W5hIgL.jpg",
+  },
+  {
+    title: "Namima no Kodomo-tachi",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx132582-RBf1Kzh0SDFt.jpg",
+  },
+  {
+    title: "Kyokuhoku no Geroy: 8-gatsu 17-nichi no Kaisen",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx196352-Y4liKdMxtvf8.jpg",
+  },
+  {
+    title: "Marriage Laundry",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx182902-OfN8rN2tmS0m.jpg",
+  },
+  {
+    title: "Tamon-san no Okashi na Tomodachi",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx190083-J88OeFaEunKw.jpg",
+  },
+  {
+    title: "Myther",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx188600-by9WX0QetqTN.jpg",
+  },
+  {
+    title: "Snow Globe Town",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx201386-YxnGtw5coiP0.jpg",
+  },
+  {
+    title: "Hajime no Yuujin",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx202710-G5OtBdZNBmMO.jpg",
+  },
+  {
+    title: "Sins",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx210967-mKJfOSK09LxD.jpg",
+  },
+  {
+    title: "Si Land",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx199494-RsX8zwz8o1cE.png",
+  },
+  {
+    title: "The Serenade of Spring Thunder",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx189489-0kaFcCFK2Poi.jpg",
+  },
+  {
+    title: "Perfectly Fine on My Own, So My Fiancé Can Twist in the Wind",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx187039-40X9G40Ek0WA.jpg",
+  },
+  {
+    title: "Hoteri Hotette First Kiss",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx148414-tcZY7kWS1uFN.jpg",
+  },
+  {
+    title: "The Happiest In The World!",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx206887-XmolgAW52WSv.png",
+  },
+  {
+    title: "Color Collection: PARADE",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx176165-D8f6MUIcoOrd.jpg",
+  },
+  {
+    title: "Only My Psycho",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx185157-pdpBglhLymIi.png",
+  },
+  {
+    title: "Toudaimori to Kamome no Ko",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx166478-EeDZgfJoj13Y.png",
+  },
+  {
+    title: "Barefoot Angel",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx136134-VovRmVxc8lao.jpg",
+  },
+  {
+    title: "Tarou DON'T ESCAPE!",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx203532-qEzpSgdWyiSK.jpg",
+  },
+  {
+    title: "Sound of a Blink",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx185523-jqY20TjJlMMK.jpg",
+  },
+  {
+    title: "Delicious in Dungeon: The Adventurer's Bible",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx137907-sXmGOKbkvpVY.jpg",
+  },
+  {
+    title: "The Summer Hikaru Died",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx190970-k3dpZS7OSQD7.jpg",
+  },
+  {
+    title: "Suiheisen no Nella",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx186986-6O9VT7Fcr2tb.jpg",
+  },
+  {
+    title: "Mushishi",
+    editorial: "Milky Way Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30418-8unnG2Y01lXX.jpg",
+  },
 ];
 
 /**
