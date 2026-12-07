@@ -1312,8 +1312,9 @@ select.editorial-input option {
 .wishlist-poster-logo {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  min-height: 28px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 26px;
   margin-bottom: 10px;
 }
 
@@ -1322,9 +1323,19 @@ select.editorial-input option {
   width: auto;
   height: auto;
   max-height: 26px;
-  max-width: 148px;
+  max-width: min(148px, calc(100% - 42px));
   object-fit: contain;
   object-position: left center;
+}
+
+.wishlist-poster-count {
+  margin: 0;
+  flex: none;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 26px;
+  height: 26px;
 }
 
 .wishlist-poster-logo span {
@@ -1423,6 +1434,7 @@ select.editorial-input option {
 .wishlist-band {
   display: flex;
   align-items: center;
+  gap: 10px;
   min-height: 42px;
   margin-top: 14px;
 }
@@ -1440,6 +1452,15 @@ select.editorial-input option {
 .wishlist-band span {
   color: #17324c;
   font-weight: 800;
+}
+
+.wishlist-count {
+  margin: 0;
+  color: #17324c;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 26px;
+  height: 26px;
 }
 
 .wishlist-mosaic {

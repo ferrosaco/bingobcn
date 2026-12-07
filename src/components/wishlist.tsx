@@ -167,6 +167,7 @@ export function Wishlist() {
                   ) : (
                     <span>{group.editorial}</span>
                   )}
+                  <p className="wishlist-count">{group.items.length}</p>
                 </header>
                 <ul className={layout === "grid" ? "wishlist-mosaic" : "wishlist-lines"}>
                   {group.items.map((item) => (
@@ -235,6 +236,7 @@ export function Wishlist() {
                           ) : (
                             <span>{box.editorial}</span>
                           )}
+                          <p className="wishlist-poster-count">{box.items.length}</p>
                         </header>
                         <div className="wishlist-poster-covers">
                           {box.items.map((item) => (
