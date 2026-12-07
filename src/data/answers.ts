@@ -688,6 +688,48 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30418-8unnG2Y01lXX.jpg",
   },
+  {
+    title: "7-kakan Gentei Kanojo",
+    editorial: "Pika Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx180657-XasMggJrnTf6.jpg",
+  },
+  {
+    title: "Girl Crush",
+    editorial: "Pika Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx128406-RnfgWNZFmgpF.jpg",
+  },
+  {
+    title: "Yuzu the Pet Vet",
+    editorial: "Pika Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx105103-fiJinfcnoZNo.jpg",
+  },
+  {
+    title: "Historie",
+    editorial: "Pika Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx32924-LIMg9fDPBi28.png",
+  },
+  {
+    title: "THE ISEKAI DOCTOR: Any sufficiently advanced medical science is indistinguishable from magic.",
+    editorial: "Pika Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx144599-FXY0u4YOfcsm.jpg",
+  },
+  {
+    title: "Prisoners of Twilight Town",
+    editorial: "Pika Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx196790-XN0TSuFEdcIx.jpg",
+  },
+  {
+    title: "The Eminence in Shadow",
+    editorial: "Pika Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx106758-jtXpQYQqyNJv.jpg",
+  },
 ];
 
 /**
