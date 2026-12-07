@@ -269,31 +269,53 @@ type PosterBox = {
 };
 
 function packPoster(groups: { editorial: string; items: LicenseAnswer[] }[]) {
+  const pending = groups.map((group) => ({ ...group }));
   const rows: PosterBox[][] = [];
-  let row: PosterBox[] = [];
-  let used = 0;
-  groups.forEach((group, index) => {
+  let tone = 0;
+
+  function take(index: number): PosterBox {
+    const group = pending.splice(index, 1)[0];
     const count = group.items.length;
-    const tall = count > POSTER_PER_ROW;
-    if (row.length > 0 && (tall || used + count > POSTER_PER_ROW)) {
-      rows.push(row);
-      row = [];
-      used = 0;
-    }
-    row.push({
+    const box: PosterBox = {
       editorial: group.editorial,
       items: group.items,
-      tone: index % 2 === 0 ? "red" : "blue",
+      tone: tone % 2 === 0 ? "red" : "blue",
       columns: Math.min(count, POSTER_PER_ROW),
-    });
-    used += tall ? POSTER_PER_ROW : count;
-    if (tall) {
-      rows.push(row);
-      row = [];
-      used = 0;
+    };
+    tone += 1;
+    return box;
+  }
+
+  while (pending.length > 0) {
+    const row: PosterBox[] = [];
+    let used = 0;
+    const first = pending[0].items.length;
+    row.push(take(0));
+    used = first > POSTER_PER_ROW ? POSTER_PER_ROW : first;
+
+    while (used < POSTER_PER_ROW && pending.length > 0) {
+      const next = pending[0].items.length;
+      if (next <= POSTER_PER_ROW && used + next <= POSTER_PER_ROW) {
+        row.push(take(0));
+        used += next;
+        continue;
+      }
+      let best = -1;
+      let bestCount = 0;
+      for (let index = 0; index < pending.length; index += 1) {
+        const count = pending[index].items.length;
+        if (count > POSTER_PER_ROW || used + count > POSTER_PER_ROW) continue;
+        if (count > bestCount) {
+          best = index;
+          bestCount = count;
+        }
+      }
+      if (best < 0) break;
+      row.push(take(best));
+      used += bestCount;
     }
-  });
-  if (row.length > 0) rows.push(row);
+    rows.push(row);
+  }
   return rows;
 }
 
