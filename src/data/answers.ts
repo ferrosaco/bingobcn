@@ -433,6 +433,11 @@ export const LICENSES: LicenseAnswer[] = [
     editorial: "Norma Editorial",
     coverUrl: "/covers/the-art-of-solo-leveling.jpg",
   },
+  {
+    title: "Body in Peril",
+    editorial: "Ooso Còmic",
+    coverUrl: "/covers/body-in-peril.jpg",
+  },
 ];
 
 /**
