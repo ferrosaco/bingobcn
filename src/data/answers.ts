@@ -736,6 +736,12 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx199999-O8TW8Ufc3sXv.png",
   },
+  {
+    title: "Kimi wa Boku no Risou no Kareshi",
+    editorial: "Pika Ediciones",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx195020-sX04PPkpUOPp.jpg",
+  },
 ];
 
 /**
