@@ -488,7 +488,7 @@ export const LICENSES: LicenseAnswer[] = [
     title: "BLADE & BASTARD",
     editorial: "Sekai Editorial",
     coverUrl:
-      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx165852-tMlwqg8mQRPZ.jpg",
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx153615-cIROQ9ZJzBXq.jpg",
   },
 ];
 
