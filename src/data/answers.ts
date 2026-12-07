@@ -490,6 +490,30 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx153615-cIROQ9ZJzBXq.jpg",
   },
+  {
+    title: "SHAM",
+    editorial: "Arechi Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx112209-c8E9ogHeQTsy.jpg",
+  },
+  {
+    title: "Yorumoto Satsuko no Koufukuron",
+    editorial: "Arechi Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx204049-26FTGLMngZGf.jpg",
+  },
+  {
+    title: "The Echo Before Dawn",
+    editorial: "Arechi Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx203190-gHYVYVdl4iCf.jpg",
+  },
+  {
+    title: "Legend of the Galactic Heroes",
+    editorial: "Arechi Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx41941-psPwjqsasYfG.png",
+  },
 ];
 
 /**
