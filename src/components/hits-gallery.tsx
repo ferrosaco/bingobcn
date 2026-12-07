@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { CoverFrame } from "@/components/cover-frame";
 import { NO_NEWS, licensesByPublisher } from "@/data/answers";
+import { PREVIOUS_EVENT_YEAR, licensesInPastYear } from "@/data/license-history";
 import { publisherLogo } from "@/data/publishers";
 
 function coverSrc(url: string): string {
@@ -30,6 +31,9 @@ export function HitsGallery() {
   }, [open]);
 
   const announced = groups.reduce((total, group) => total + group.items.length, 0);
+  const previous = licensesInPastYear(PREVIOUS_EVENT_YEAR);
+  const delta = announced - previous;
+  const gap = Math.abs(delta);
 
   if (groups.length === 0) return null;
 
@@ -38,7 +42,15 @@ export function HitsGallery() {
       <h2>Aciertos</h2>
       <p className="hits-note">
         Comprueba aquí las licencias anunciadas durante el evento. Hasta ahora, se han anunciado{" "}
-        <strong>{announced}</strong> {announced === 1 ? "licencia" : "licencias"}.
+        <strong>{announced}</strong> {announced === 1 ? "licencia" : "licencias"}.{" "}
+        {delta === 0 ? (
+          "Eso son las mismas que el año pasado."
+        ) : (
+          <>
+            Eso son <strong>{gap}</strong> {gap === 1 ? "licencia" : "licencias"} {delta > 0 ? "más" : "menos"} que el
+            año pasado.
+          </>
+        )}
       </p>
       {groups.map((group) => {
         const logo = publisherLogo(group.editorial);

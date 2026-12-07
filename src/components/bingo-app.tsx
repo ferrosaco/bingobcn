@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 
 import { CellPicker } from "@/components/cell-picker";
 import { HitsGallery } from "@/components/hits-gallery";
+import { LicenseChart } from "@/components/license-chart";
 import { LicenseTreemap } from "@/components/license-treemap";
 import { Wishlist } from "@/components/wishlist";
 import { Button } from "@/components/ui/button";
@@ -739,7 +740,10 @@ export function BingoApp() {
 
         <HitsGallery />
         <Wishlist />
-        <LicenseTreemap />
+        <div className="license-panel">
+          <LicenseTreemap />
+          <LicenseChart />
+        </div>
 
         <div className="credits">
           <p className="credit">

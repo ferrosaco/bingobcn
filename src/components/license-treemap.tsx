@@ -1,5 +1,5 @@
 import { licensesByPublisher } from "@/data/answers";
-import { publisherColor, publisherLogo } from "@/data/publishers";
+import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
 
 type Box = {
   editorial: string;
@@ -121,11 +121,7 @@ export function LicenseTreemap() {
             key={item.editorial}
             className="license-map-cell"
             data-tone={item.light ? "light" : "dark"}
-            data-logo={
-              item.editorial === "Norma Editorial" || item.editorial === "Ediciones Babylon"
-                ? "black"
-                : "white"
-            }
+            data-logo={publisherLogoInk(item.editorial)}
             style={{
               left: item.x <= 0 ? "0" : `calc(${item.x}% - 0.5px)`,
               top: item.y <= 0 ? "0" : `calc(${item.y}% - 0.5px)`,

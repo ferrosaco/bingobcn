@@ -65,3 +65,9 @@ export function publisherColor(value: string): string {
   if (isPublisher(value)) return PUBLISHER_COLORS[value];
   return "#3e6278";
 }
+
+/** El archivo del logo es blanco. En Norma y Babylon se pinta de negro porque el fondo es claro. */
+export function publisherLogoInk(value: string): "black" | "white" {
+  if (value === "Norma Editorial" || value === "Ediciones Babylon") return "black";
+  return "white";
+}
