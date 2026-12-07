@@ -514,6 +514,18 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx41941-psPwjqsasYfG.png",
   },
+  {
+    title: "Wizardry Variants Daphne: Namonaki Saigo no Bouken",
+    editorial: "Ediciones Babylon",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx205533-N9Pug3TxiMfF.jpg",
+  },
+  {
+    title: "Now That We Draw",
+    editorial: "Ediciones Babylon",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx161433-BJ3aSWX8CYwx.jpg",
+  },
 ];
 
 /**
