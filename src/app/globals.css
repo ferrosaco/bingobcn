@@ -1365,11 +1365,16 @@ select.editorial-input option {
 }
 
 .wishlist-poster-item p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   margin: 8px 0 0;
+  overflow: hidden;
   color: #ffffff;
   font-size: var(--poster-title);
   font-weight: 800;
   line-height: 1.2;
+  overflow-wrap: break-word;
 }
 
 .wishlist-empty {

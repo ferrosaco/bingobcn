@@ -79,6 +79,9 @@ export function Wishlist() {
       await new Promise((resolve) => {
         requestAnimationFrame(() => requestAnimationFrame(resolve));
       });
+      node.querySelectorAll(".wishlist-poster-item p").forEach((title) => {
+        clampPosterTitle(title);
+      });
       await Promise.all([...node.querySelectorAll("img")].map((image) => image.decode().catch(() => undefined)));
       const { domToBlob } = await import("modern-screenshot");
       const blob = await domToBlob(node, {
@@ -262,6 +265,23 @@ export function Wishlist() {
 }
 
 const POSTER_PER_ROW = 10;
+
+/** Tres líneas en el póster. El recorte lleva el carácter, porque la captura no pinta el ellipsis de CSS. */
+function clampPosterTitle(title: Element) {
+  if (!(title instanceof HTMLElement)) return;
+  const full = title.textContent ?? "";
+  title.textContent = full;
+  if (title.scrollHeight <= title.clientHeight + 1) return;
+  let low = 0;
+  let high = full.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    title.textContent = `${full.slice(0, mid).trimEnd()}…`;
+    if (title.scrollHeight <= title.clientHeight + 1) low = mid;
+    else high = mid - 1;
+  }
+  title.textContent = `${full.slice(0, low).trimEnd()}…`;
+}
 
 type PosterBox = {
   editorial: string;
