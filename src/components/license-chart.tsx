@@ -10,6 +10,7 @@ const YEARS = [2022, 2023, 2024, 2025, 2026] as const;
 const TOTAL_KEY = "Total";
 const TOTAL_COLOR = "#ff2438";
 const MISSING_COLOR = "#8b97a3";
+const DARK_YELLOW = "#a68400";
 
 const VB_W = 520;
 const PAD_L = 40;
@@ -20,6 +21,7 @@ const PAD_B = 30;
 type Series = {
   editorial: string;
   color: string;
+  stroke: string;
   logo: string | null;
   ink: "black" | "white";
   text: boolean;
@@ -36,16 +38,6 @@ type Hover = {
   topPct: number;
 };
 
-function luminance(hex: string): number {
-  const n = hex.replace("#", "");
-  const channel = (value: number) =>
-    value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  const r = channel(parseInt(n.slice(0, 2), 16) / 255);
-  const g = channel(parseInt(n.slice(2, 4), 16) / 255);
-  const b = channel(parseInt(n.slice(4, 6), 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
 /** Primer y último año con licencias. Los ceros de los extremos no se dibujan; los de en medio, sí. */
 function drawnSpan(values: number[]): { from: number; to: number } | null {
   let from = -1;
@@ -60,54 +52,18 @@ function drawnSpan(values: number[]): { from: number; to: number } | null {
   return { from, to };
 }
 
-function publisherScale(peak: number): { max: number; step: number } {
-  const step = peak <= 30 ? 10 : 20;
-  return { max: Math.max(step, Math.ceil(Math.max(peak, 1) / step) * step), step };
-}
-
-function totalScale(values: number[]): { min: number; max: number; step: number } {
-  const step = 20;
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  return {
-    min: Math.floor((low - step) / step) * step,
-    max: Math.ceil((high + step / 2) / step) * step,
-    step: 40,
-  };
-}
-
 type Plot = {
   height: number;
-  pubMax: number;
-  pubTicks: number[];
-  totalMin: number;
-  totalMax: number;
-  totalTicks: number[];
-  split: boolean;
-  breakTop: number;
-  breakBottom: number;
+  max: number;
+  ticks: number[];
 };
 
-function buildPlot(height: number, publisherPeak: number, totals: number[]): Plot {
-  const publishers = publisherScale(publisherPeak);
-  const total = totalScale(totals);
-  const split = publishers.max < total.min;
-  const pubTicks: number[] = [];
-  for (let value = 0; value <= publishers.max; value += publishers.step) pubTicks.push(value);
-  const totalTicks = split ? [total.min, total.min + total.step, total.max].filter((value, index, all) => all.indexOf(value) === index) : [];
-  const gap = split ? 42 : 0;
-  const topBand = split ? Math.max(64, (height - PAD_T - PAD_B - gap) * 0.2) : 0;
-  return {
-    height,
-    pubMax: publishers.max,
-    pubTicks,
-    totalMin: total.min,
-    totalMax: total.max,
-    totalTicks,
-    split,
-    breakTop: PAD_T + topBand,
-    breakBottom: PAD_T + topBand + gap,
-  };
+function buildPlot(height: number, peak: number): Plot {
+  const step = peak <= 20 ? 5 : peak <= 60 ? 10 : peak <= 120 ? 20 : 30;
+  const max = Math.max(step, Math.ceil(Math.max(peak, 1) / step) * step);
+  const ticks: number[] = [];
+  for (let value = 0; value <= max; value += step) ticks.push(value);
+  return { height, max, ticks };
 }
 
 function xAt(index: number): number {
@@ -115,21 +71,16 @@ function xAt(index: number): number {
   return PAD_L + (inner * index) / (YEARS.length - 1);
 }
 
-function yAt(value: number, total: boolean, plot: Plot): number {
-  if (total && plot.split) {
-    const span = plot.totalMax - plot.totalMin || 1;
-    return plot.breakTop - ((value - plot.totalMin) / span) * (plot.breakTop - PAD_T);
-  }
-  const top = plot.split ? plot.breakBottom : PAD_T;
+function yAt(value: number, plot: Plot): number {
   const bottom = plot.height - PAD_B;
-  return bottom - (value / plot.pubMax) * (bottom - top);
+  return bottom - (value / plot.max) * (bottom - PAD_T);
 }
 
 function linePath(series: Series, plot: Plot): string {
   let path = "";
   for (let index = series.from; index <= series.to; index += 1) {
     const command = index === series.from ? "M" : "L";
-    path += `${command}${xAt(index).toFixed(2)} ${yAt(series.values[index], series.total, plot).toFixed(2)}`;
+    path += `${command}${xAt(index).toFixed(2)} ${yAt(series.values[index], plot).toFixed(2)}`;
   }
   return path;
 }
@@ -147,7 +98,10 @@ export function LicenseChart() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const filterRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set([TOTAL_KEY]));
   const [hover, setHover] = useState<Hover | null>(null);
   const [plotHeight, setPlotHeight] = useState(340);
 
@@ -166,9 +120,12 @@ export function LicenseChart() {
       const span = drawnSpan(values);
       if (!span) continue;
       const logo = publisherLogo(editorial);
+      const color = logo ? publisherColor(editorial) : MISSING_COLOR;
+      const yellow = editorial === "Norma Editorial" || editorial === "Ediciones Babylon";
       series.push({
         editorial,
-        color: logo ? publisherColor(editorial) : MISSING_COLOR,
+        color,
+        stroke: yellow ? DARK_YELLOW : color,
         logo,
         ink: publisherLogoInk(editorial),
         text: !logo,
@@ -184,6 +141,7 @@ export function LicenseChart() {
     const total: Series = {
       editorial: TOTAL_KEY,
       color: TOTAL_COLOR,
+      stroke: TOTAL_COLOR,
       logo: null,
       ink: "white",
       text: true,
@@ -192,14 +150,21 @@ export function LicenseChart() {
       from: 0,
       to: YEARS.length - 1,
     };
-    const publisherPeak = series.reduce((max, item) => Math.max(max, ...item.values), 0);
-    return { series, total, publisherPeak };
+    return { series, total };
   }, []);
 
-  const plot = useMemo(
-    () => buildPlot(plotHeight, model.publisherPeak, model.total.values),
-    [plotHeight, model],
+  const visible = useMemo(
+    () => [model.total, ...model.series].filter((item) => !hidden.has(item.editorial)),
+    [hidden, model],
   );
+  const options = useMemo(
+    () => [model.total, ...model.series].sort((a, b) => a.editorial.localeCompare(b.editorial, "es")),
+    [model],
+  );
+  const plot = useMemo(() => {
+    const peak = visible.reduce((max, item) => Math.max(max, ...item.values), 0);
+    return buildPlot(plotHeight, peak);
+  }, [plotHeight, visible]);
   const active = hover ? [model.total, ...model.series].find((item) => item.editorial === hover.editorial) : null;
 
   useEffect(() => {
@@ -215,6 +180,16 @@ export function LicenseChart() {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    filterRef.current?.querySelector(".license-filter")?.scrollIntoView({ block: "nearest" });
+    function onPointer(event: PointerEvent) {
+      if (!filterRef.current?.contains(event.target as Node)) setFilterOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointer);
+    return () => document.removeEventListener("pointerdown", onPointer);
+  }, [filterOpen]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -249,10 +224,10 @@ export function LicenseChart() {
     const py = local.y;
     const threshold = 16 / matrix.a;
     let best: { series: Series; distance: number; point: boolean } | null = null;
-    for (const series of [model.total, ...model.series]) {
+    for (const series of visible) {
       let distance = Infinity;
       if (series.from === series.to) {
-        distance = Math.hypot(px - xAt(series.from), py - yAt(series.values[series.from], series.total, plot));
+        distance = Math.hypot(px - xAt(series.from), py - yAt(series.values[series.from], plot));
       } else {
         for (let index = series.from; index < series.to; index += 1) {
           distance = Math.min(
@@ -261,9 +236,9 @@ export function LicenseChart() {
               px,
               py,
               xAt(index),
-              yAt(series.values[index], series.total, plot),
+              yAt(series.values[index], plot),
               xAt(index + 1),
-              yAt(series.values[index + 1], series.total, plot),
+              yAt(series.values[index + 1], plot),
             ),
           );
         }
@@ -284,7 +259,7 @@ export function LicenseChart() {
       }
     }
     const leftPct = (xAt(yearIndex) / VB_W) * 100;
-    const topPct = (yAt(series.values[yearIndex], series.total, plot) / plot.height) * 100;
+    const topPct = (yAt(series.values[yearIndex], plot) / plot.height) * 100;
     return { editorial: series.editorial, yearIndex, leftPct, topPct };
   }
 
@@ -293,8 +268,9 @@ export function LicenseChart() {
     setHover(pick(event));
   }
 
-  const paint = [...model.series].reverse();
-  paint.push(model.total);
+  const paint = visible.filter((item) => !item.total).reverse();
+  const totalLine = visible.find((item) => item.total);
+  if (totalLine) paint.push(totalLine);
   if (active) {
     const index = paint.findIndex((item) => item.editorial === active.editorial);
     if (index >= 0) paint.push(paint.splice(index, 1)[0]);
@@ -319,18 +295,18 @@ export function LicenseChart() {
             if (event.pointerType === "mouse") setHover(null);
           }}
         >
-          {plot.pubTicks.map((tick) => (
-            <g key={`pub-${tick}`}>
+          {plot.ticks.map((tick) => (
+            <g key={tick}>
               <line
                 x1={PAD_L}
                 x2={VB_W - PAD_R}
-                y1={yAt(tick, false, plot)}
-                y2={yAt(tick, false, plot)}
+                y1={yAt(tick, plot)}
+                y2={yAt(tick, plot)}
                 className={tick === 0 ? "license-chart-axis" : "license-chart-grid"}
               />
               <text
                 x={PAD_L - 8}
-                y={yAt(tick, false, plot)}
+                y={yAt(tick, plot)}
                 className="license-chart-label"
                 textAnchor="end"
                 dominantBaseline="middle"
@@ -339,35 +315,6 @@ export function LicenseChart() {
               </text>
             </g>
           ))}
-          {plot.split
-            ? plot.totalTicks.map((tick) => (
-                <g key={`total-${tick}`}>
-                  <line
-                    x1={PAD_L}
-                    x2={VB_W - PAD_R}
-                    y1={yAt(tick, true, plot)}
-                    y2={yAt(tick, true, plot)}
-                    className="license-chart-grid"
-                  />
-                  <text
-                    x={PAD_L - 8}
-                    y={yAt(tick, true, plot)}
-                    className="license-chart-label"
-                    textAnchor="end"
-                    dominantBaseline="middle"
-                  >
-                    {tick}
-                  </text>
-                </g>
-              ))
-            : null}
-          {plot.split ? (
-            <path
-              className="license-chart-break"
-              d={`M${PAD_L - 3} ${(plot.breakTop + plot.breakBottom) / 2 + 7} l12 -8 M${PAD_L - 3} ${(plot.breakTop + plot.breakBottom) / 2} l12 -8`}
-              vectorEffect="non-scaling-stroke"
-            />
-          ) : null}
           {YEARS.map((year, index) => (
             <text key={year} x={xAt(index)} y={plot.height - 8} className="license-chart-label" textAnchor="middle">
               {year}
@@ -376,19 +323,15 @@ export function LicenseChart() {
           {paint.map((series) => {
             const dim = Boolean(active) && active?.editorial !== series.editorial;
             const on = active?.editorial === series.editorial;
-            const light = !series.text && luminance(series.color) > 0.62;
             const path = linePath(series, plot);
             const single = series.from === series.to;
             return (
               <g key={series.editorial} opacity={dim ? 0.14 : 1}>
-                {light && !single ? (
-                  <path d={path} className="license-chart-halo" vectorEffect="non-scaling-stroke" />
-                ) : null}
                 {single ? null : (
                   <path
                     d={path}
                     fill="none"
-                    stroke={series.color}
+                    stroke={series.stroke}
                     strokeWidth={on ? 3.6 : series.total ? 2.8 : 2.15}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -402,10 +345,10 @@ export function LicenseChart() {
                       <circle
                         key={index}
                         cx={xAt(index)}
-                        cy={yAt(series.values[index], series.total, plot)}
+                        cy={yAt(series.values[index], plot)}
                         r={on ? 4.5 : 4}
-                        fill={series.color}
-                        stroke={light ? "#17324c" : "#ffffff"}
+                        fill={series.stroke}
+                        stroke="#ffffff"
                         strokeWidth={1.6}
                         vectorEffect="non-scaling-stroke"
                       />
@@ -459,9 +402,41 @@ export function LicenseChart() {
           </tbody>
         </table>
       </div>
-      <button type="button" className="license-sources" onClick={() => setOpen(true)}>
-        Metodología y fuentes
-      </button>
+      <div className="license-chart-actions" ref={filterRef}>
+        <button type="button" className="license-chart-action" onClick={() => setOpen(true)}>
+          Metodología y fuentes
+        </button>
+        <button
+          type="button"
+          className="license-chart-action"
+          aria-expanded={filterOpen}
+          onClick={() => setFilterOpen((current) => !current)}
+        >
+          Filtrar
+        </button>
+        {filterOpen ? (
+          <div className="license-filter" role="group" aria-label="Editoriales visibles">
+            {options.map((series) => (
+              <label key={series.editorial}>
+                <input
+                  type="checkbox"
+                  checked={!hidden.has(series.editorial)}
+                  onChange={() => {
+                    setHidden((current) => {
+                      const next = new Set(current);
+                      if (next.has(series.editorial)) next.delete(series.editorial);
+                      else next.add(series.editorial);
+                      return next;
+                    });
+                    setHover(null);
+                  }}
+                />
+                <span>{series.editorial}</span>
+              </label>
+            ))}
+          </div>
+        ) : null}
+      </div>
       <dialog
         ref={dialogRef}
         className="license-dialog"
