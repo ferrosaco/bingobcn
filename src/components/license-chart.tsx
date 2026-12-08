@@ -102,6 +102,7 @@ export function LicenseChart() {
   const [open, setOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [legend, setLegend] = useState(false);
+  const [bars, setBars] = useState(true);
   const [hidden, setHidden] = useState<Set<string>>(() => new Set([TOTAL_KEY]));
   const [hover, setHover] = useState<Hover | null>(null);
   const [plotHeight, setPlotHeight] = useState(340);
@@ -162,10 +163,24 @@ export function LicenseChart() {
     () => [...model.series].sort((a, b) => a.editorial.localeCompare(b.editorial, "es")),
     [model],
   );
+  const stacked = useMemo(() => {
+    const publishers = visible
+      .filter((series) => !series.total)
+      .sort((a, b) => a.editorial.localeCompare(b.editorial, "es"));
+    if (publishers.length === 0 && visible.some((series) => series.total)) return [model.total];
+    return publishers;
+  }, [model.total, visible]);
   const plot = useMemo(() => {
+    if (bars) {
+      let peak = 0;
+      for (let index = 0; index < YEARS.length; index += 1) {
+        peak = Math.max(peak, stacked.reduce((sum, series) => sum + series.values[index], 0));
+      }
+      return buildPlot(plotHeight, peak);
+    }
     const peak = visible.reduce((max, item) => Math.max(max, ...item.values), 0);
     return buildPlot(plotHeight, peak);
-  }, [plotHeight, visible]);
+  }, [bars, plotHeight, stacked, visible]);
   const active = hover ? [model.total, ...model.series].find((item) => item.editorial === hover.editorial) : null;
 
   useEffect(() => {
@@ -223,6 +238,29 @@ export function LicenseChart() {
     const local = point.matrixTransform(matrix.inverse());
     const px = local.x;
     const py = local.y;
+    if (bars) {
+      const width = (xAt(1) - xAt(0)) * 0.62;
+      for (let year = 0; year < YEARS.length; year += 1) {
+        const left = xAt(year) - width / 2;
+        if (px < left || px > left + width) continue;
+        let cursor = 0;
+        for (const series of stacked) {
+          const value = series.values[year];
+          if (value <= 0) continue;
+          const top = yAt(cursor + value, plot);
+          const bottom = yAt(cursor, plot);
+          cursor += value;
+          if (py < top || py > bottom) continue;
+          return {
+            editorial: series.editorial,
+            yearIndex: year,
+            leftPct: (xAt(year) / VB_W) * 100,
+            topPct: (top / plot.height) * 100,
+          };
+        }
+      }
+      return null;
+    }
     const threshold = 16 / matrix.a;
     let best: { series: Series; distance: number; point: boolean } | null = null;
     for (const series of visible) {
@@ -289,7 +327,11 @@ export function LicenseChart() {
           viewBox={`0 0 ${VB_W} ${plot.height}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label="Líneas de licencias anunciadas de 2022 a 2026. La línea roja es el total."
+          aria-label={
+            bars
+              ? "Barras apiladas de licencias anunciadas de 2022 a 2026."
+              : "Líneas de licencias anunciadas de 2022 a 2026. La línea roja es el total."
+          }
           onPointerMove={(event) => onPointer(event, "move")}
           onPointerDown={(event) => onPointer(event, "down")}
           onPointerLeave={(event) => {
@@ -321,7 +363,41 @@ export function LicenseChart() {
               {year}
             </text>
           ))}
-          {paint.map((series) => {
+          {bars
+            ? YEARS.map((year, index) => {
+                const width = (xAt(1) - xAt(0)) * 0.62;
+                const left = xAt(index) - width / 2;
+                let cursor = 0;
+                return (
+                  <g key={year}>
+                    {stacked.map((series) => {
+                  const value = series.values[index];
+                  if (value <= 0) return null;
+                  const from = cursor;
+                  cursor += value;
+                  const top = yAt(cursor, plot);
+                  const bottom = yAt(from, plot);
+                  const dim = Boolean(active) && active?.editorial !== series.editorial;
+                  return (
+                    <rect
+                      key={series.editorial}
+                      x={left}
+                      y={top}
+                      width={width}
+                      height={Math.max(0, bottom - top)}
+                      fill={series.stroke}
+                      stroke="#e7f7fc"
+                      strokeWidth={1}
+                      opacity={dim ? 0.35 : 1}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  );
+                    })}
+                  </g>
+                );
+              })
+            : null}
+          {!bars && paint.map((series) => {
             const dim = Boolean(active) && active?.editorial !== series.editorial;
             const on = active?.editorial === series.editorial;
             const path = linePath(series, plot);
@@ -405,7 +481,7 @@ export function LicenseChart() {
       </div>
       <div className="license-chart-actions" ref={filterRef}>
         <button type="button" className="license-chart-action" onClick={() => setOpen(true)}>
-          Metodología y fuentes
+          Metodología
         </button>
         <button
           type="button"
@@ -421,7 +497,18 @@ export function LicenseChart() {
           aria-pressed={legend}
           onClick={() => setLegend((current) => !current)}
         >
-          Leyenda sí/no
+          Leyenda
+        </button>
+        <button
+          type="button"
+          className="license-chart-action"
+          aria-label={bars ? "Vista de barras apiladas. Cambiar a líneas." : "Vista de líneas. Cambiar a barras apiladas."}
+          onClick={() => {
+            setBars((current) => !current);
+            setHover(null);
+          }}
+        >
+          Vista
         </button>
         {filterOpen ? (
           <div className="license-filter" role="group" aria-label="Editoriales visibles">
