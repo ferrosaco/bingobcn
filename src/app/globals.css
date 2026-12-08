@@ -1651,7 +1651,7 @@ select.editorial-input option {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.9fr);
     gap: 8px 22px;
-    align-items: start;
+    align-items: stretch;
   }
 
   .license-map-board {
@@ -1675,14 +1675,29 @@ select.editorial-input option {
 
 .license-chart-plot {
   position: relative;
+  height: 320px;
 }
 
 .license-chart-plot svg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   touch-action: pan-y;
   cursor: pointer;
+}
+
+@media (min-width: 960px) {
+  .license-chart {
+    height: 100%;
+  }
+
+  .license-chart-plot {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
 }
 
 .license-chart-grid {
@@ -1700,6 +1715,13 @@ select.editorial-input option {
   font-size: 12px;
   font-weight: 800;
   font-family: inherit;
+}
+
+.license-chart-break {
+  fill: none;
+  stroke: #17324c;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
 .license-chart-halo {

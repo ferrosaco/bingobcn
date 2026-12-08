@@ -12,11 +12,10 @@ const TOTAL_COLOR = "#ff2438";
 const MISSING_COLOR = "#8b97a3";
 
 const VB_W = 520;
-const VB_H = 340;
 const PAD_L = 40;
 const PAD_R = 16;
-const PAD_T = 16;
-const PAD_B = 32;
+const PAD_T = 14;
+const PAD_B = 30;
 
 type Series = {
   editorial: string;
@@ -61,10 +60,54 @@ function drawnSpan(values: number[]): { from: number; to: number } | null {
   return { from, to };
 }
 
-function niceScale(maxValue: number): { max: number; step: number } {
-  const rough = Math.max(10, maxValue);
-  const step = rough <= 60 ? 10 : rough <= 120 ? 20 : 30;
-  return { max: Math.ceil(rough / step) * step, step };
+function publisherScale(peak: number): { max: number; step: number } {
+  const step = peak <= 30 ? 10 : 20;
+  return { max: Math.max(step, Math.ceil(Math.max(peak, 1) / step) * step), step };
+}
+
+function totalScale(values: number[]): { min: number; max: number; step: number } {
+  const step = 20;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  return {
+    min: Math.floor((low - step) / step) * step,
+    max: Math.ceil((high + step / 2) / step) * step,
+    step: 40,
+  };
+}
+
+type Plot = {
+  height: number;
+  pubMax: number;
+  pubTicks: number[];
+  totalMin: number;
+  totalMax: number;
+  totalTicks: number[];
+  split: boolean;
+  breakTop: number;
+  breakBottom: number;
+};
+
+function buildPlot(height: number, publisherPeak: number, totals: number[]): Plot {
+  const publishers = publisherScale(publisherPeak);
+  const total = totalScale(totals);
+  const split = publishers.max < total.min;
+  const pubTicks: number[] = [];
+  for (let value = 0; value <= publishers.max; value += publishers.step) pubTicks.push(value);
+  const totalTicks = split ? [total.min, total.min + total.step, total.max].filter((value, index, all) => all.indexOf(value) === index) : [];
+  const gap = split ? 42 : 0;
+  const topBand = split ? Math.max(64, (height - PAD_T - PAD_B - gap) * 0.2) : 0;
+  return {
+    height,
+    pubMax: publishers.max,
+    pubTicks,
+    totalMin: total.min,
+    totalMax: total.max,
+    totalTicks,
+    split,
+    breakTop: PAD_T + topBand,
+    breakBottom: PAD_T + topBand + gap,
+  };
 }
 
 function xAt(index: number): number {
@@ -72,16 +115,21 @@ function xAt(index: number): number {
   return PAD_L + (inner * index) / (YEARS.length - 1);
 }
 
-function yAt(value: number, max: number): number {
-  const inner = VB_H - PAD_T - PAD_B;
-  return PAD_T + inner * (1 - value / max);
+function yAt(value: number, total: boolean, plot: Plot): number {
+  if (total && plot.split) {
+    const span = plot.totalMax - plot.totalMin || 1;
+    return plot.breakTop - ((value - plot.totalMin) / span) * (plot.breakTop - PAD_T);
+  }
+  const top = plot.split ? plot.breakBottom : PAD_T;
+  const bottom = plot.height - PAD_B;
+  return bottom - (value / plot.pubMax) * (bottom - top);
 }
 
-function linePath(series: Series, max: number): string {
+function linePath(series: Series, plot: Plot): string {
   let path = "";
   for (let index = series.from; index <= series.to; index += 1) {
     const command = index === series.from ? "M" : "L";
-    path += `${command}${xAt(index).toFixed(2)} ${yAt(series.values[index], max).toFixed(2)}`;
+    path += `${command}${xAt(index).toFixed(2)} ${yAt(series.values[index], series.total, plot).toFixed(2)}`;
   }
   return path;
 }
@@ -97,9 +145,11 @@ function distanceToSegment(px: number, py: number, x1: number, y1: number, x2: n
 export function LicenseChart() {
   const sourcesTitle = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState<Hover | null>(null);
+  const [plotHeight, setPlotHeight] = useState(340);
 
   const model = useMemo(() => {
     const current = new Map(licensesByPublisher().map((group) => [group.editorial, group.items.length]));
@@ -142,11 +192,29 @@ export function LicenseChart() {
       from: 0,
       to: YEARS.length - 1,
     };
-    const peak = Math.max(total.values.reduce((max, value) => Math.max(max, value), 0), 1);
-    return { series, total, scale: niceScale(peak) };
+    const publisherPeak = series.reduce((max, item) => Math.max(max, ...item.values), 0);
+    return { series, total, publisherPeak };
   }, []);
 
+  const plot = useMemo(
+    () => buildPlot(plotHeight, model.publisherPeak, model.total.values),
+    [plotHeight, model],
+  );
   const active = hover ? [model.total, ...model.series].find((item) => item.editorial === hover.editorial) : null;
+
+  useEffect(() => {
+    const node = plotRef.current;
+    if (!node) return;
+    const measure = () => {
+      const rect = node.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 40) return;
+      setPlotHeight(Math.max(240, VB_W * (rect.height / rect.width)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -184,7 +252,7 @@ export function LicenseChart() {
     for (const series of [model.total, ...model.series]) {
       let distance = Infinity;
       if (series.from === series.to) {
-        distance = Math.hypot(px - xAt(series.from), py - yAt(series.values[series.from], model.scale.max));
+        distance = Math.hypot(px - xAt(series.from), py - yAt(series.values[series.from], series.total, plot));
       } else {
         for (let index = series.from; index < series.to; index += 1) {
           distance = Math.min(
@@ -193,9 +261,9 @@ export function LicenseChart() {
               px,
               py,
               xAt(index),
-              yAt(series.values[index], model.scale.max),
+              yAt(series.values[index], series.total, plot),
               xAt(index + 1),
-              yAt(series.values[index + 1], model.scale.max),
+              yAt(series.values[index + 1], series.total, plot),
             ),
           );
         }
@@ -216,7 +284,7 @@ export function LicenseChart() {
       }
     }
     const leftPct = (xAt(yearIndex) / VB_W) * 100;
-    const topPct = (yAt(series.values[yearIndex], model.scale.max) / VB_H) * 100;
+    const topPct = (yAt(series.values[yearIndex], series.total, plot) / plot.height) * 100;
     return { editorial: series.editorial, yearIndex, leftPct, topPct };
   }
 
@@ -232,19 +300,17 @@ export function LicenseChart() {
     if (index >= 0) paint.push(paint.splice(index, 1)[0]);
   }
 
-  const ticks: number[] = [];
-  for (let value = 0; value <= model.scale.max; value += model.scale.step) ticks.push(value);
-
   const shift = !hover ? "-50%" : hover.leftPct < 22 ? "0%" : hover.leftPct > 78 ? "-100%" : "-50%";
   const below = hover ? hover.topPct < 18 : false;
 
   return (
     <section className="license-chart" aria-label="Licencias por año">
       <h2>Licencias por año</h2>
-      <div className="license-chart-plot">
+      <div className="license-chart-plot" ref={plotRef}>
         <svg
           ref={svgRef}
-          viewBox={`0 0 ${VB_W} ${VB_H}`}
+          viewBox={`0 0 ${VB_W} ${plot.height}`}
+          preserveAspectRatio="none"
           role="img"
           aria-label="Líneas de licencias anunciadas de 2022 a 2026. La línea roja es el total."
           onPointerMove={(event) => onPointer(event, "move")}
@@ -253,18 +319,18 @@ export function LicenseChart() {
             if (event.pointerType === "mouse") setHover(null);
           }}
         >
-          {ticks.map((tick) => (
-            <g key={tick}>
+          {plot.pubTicks.map((tick) => (
+            <g key={`pub-${tick}`}>
               <line
                 x1={PAD_L}
                 x2={VB_W - PAD_R}
-                y1={yAt(tick, model.scale.max)}
-                y2={yAt(tick, model.scale.max)}
+                y1={yAt(tick, false, plot)}
+                y2={yAt(tick, false, plot)}
                 className={tick === 0 ? "license-chart-axis" : "license-chart-grid"}
               />
               <text
                 x={PAD_L - 8}
-                y={yAt(tick, model.scale.max)}
+                y={yAt(tick, false, plot)}
                 className="license-chart-label"
                 textAnchor="end"
                 dominantBaseline="middle"
@@ -273,8 +339,37 @@ export function LicenseChart() {
               </text>
             </g>
           ))}
+          {plot.split
+            ? plot.totalTicks.map((tick) => (
+                <g key={`total-${tick}`}>
+                  <line
+                    x1={PAD_L}
+                    x2={VB_W - PAD_R}
+                    y1={yAt(tick, true, plot)}
+                    y2={yAt(tick, true, plot)}
+                    className="license-chart-grid"
+                  />
+                  <text
+                    x={PAD_L - 8}
+                    y={yAt(tick, true, plot)}
+                    className="license-chart-label"
+                    textAnchor="end"
+                    dominantBaseline="middle"
+                  >
+                    {tick}
+                  </text>
+                </g>
+              ))
+            : null}
+          {plot.split ? (
+            <path
+              className="license-chart-break"
+              d={`M${PAD_L - 3} ${(plot.breakTop + plot.breakBottom) / 2 + 7} l12 -8 M${PAD_L - 3} ${(plot.breakTop + plot.breakBottom) / 2} l12 -8`}
+              vectorEffect="non-scaling-stroke"
+            />
+          ) : null}
           {YEARS.map((year, index) => (
-            <text key={year} x={xAt(index)} y={VB_H - 8} className="license-chart-label" textAnchor="middle">
+            <text key={year} x={xAt(index)} y={plot.height - 8} className="license-chart-label" textAnchor="middle">
               {year}
             </text>
           ))}
@@ -282,7 +377,7 @@ export function LicenseChart() {
             const dim = Boolean(active) && active?.editorial !== series.editorial;
             const on = active?.editorial === series.editorial;
             const light = !series.text && luminance(series.color) > 0.62;
-            const path = linePath(series, model.scale.max);
+            const path = linePath(series, plot);
             const single = series.from === series.to;
             return (
               <g key={series.editorial} opacity={dim ? 0.14 : 1}>
@@ -307,7 +402,7 @@ export function LicenseChart() {
                       <circle
                         key={index}
                         cx={xAt(index)}
-                        cy={yAt(series.values[index], model.scale.max)}
+                        cy={yAt(series.values[index], series.total, plot)}
                         r={on ? 4.5 : 4}
                         fill={series.color}
                         stroke={light ? "#17324c" : "#ffffff"}
