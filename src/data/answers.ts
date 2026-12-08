@@ -742,6 +742,24 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx195020-sX04PPkpUOPp.jpg",
   },
+  {
+    title: "Ganbarisugi Jigoku kara Dasshutsu Shimashita Report",
+    editorial: "Fandogamia",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx205428-dwtvwFqzUYew.jpg",
+  },
+  {
+    title: "Usagi no Princess",
+    editorial: "Fandogamia",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx200399-2rS1WTXsowOO.jpg",
+  },
+  {
+    title: "Kyatapi Land",
+    editorial: "Fandogamia",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx188328-W0QDqEVlp25h.jpg",
+  },
 ];
 
 /**
