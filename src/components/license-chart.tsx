@@ -158,7 +158,7 @@ export function LicenseChart() {
     [hidden, model],
   );
   const options = useMemo(
-    () => [model.total, ...model.series].sort((a, b) => a.editorial.localeCompare(b.editorial, "es")),
+    () => [...model.series].sort((a, b) => a.editorial.localeCompare(b.editorial, "es")),
     [model],
   );
   const plot = useMemo(() => {
@@ -416,7 +416,7 @@ export function LicenseChart() {
         </button>
         {filterOpen ? (
           <div className="license-filter" role="group" aria-label="Editoriales visibles">
-            {options.map((series) => (
+            {[model.total, ...options].map((series) => (
               <label key={series.editorial}>
                 <input
                   type="checkbox"
@@ -431,7 +431,7 @@ export function LicenseChart() {
                     setHover(null);
                   }}
                 />
-                <span>{series.editorial}</span>
+                <span>{series.total ? "TOTAL" : series.editorial}</span>
               </label>
             ))}
           </div>
