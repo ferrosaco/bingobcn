@@ -760,6 +760,39 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx188328-W0QDqEVlp25h.jpg",
   },
+  {
+    title: "Kutsu no Oto",
+    editorial: "Devir Manga",
+    coverUrl: "/covers/kutsu-no-oto.jpg",
+  },
+  {
+    title: "The Failure at God School",
+    editorial: "Devir Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx137526-YmxMhAo9VDFw.jpg",
+  },
+  {
+    title: "Nippon Sangoku",
+    editorial: "Devir Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx142098-ApKdONCkvE7V.jpg",
+  },
+  {
+    title: "Kemushi",
+    editorial: "Devir Manga",
+    coverUrl: "/covers/kemushi.jpg",
+  },
+  {
+    title: "What Six Survivors Told…",
+    editorial: "Devir Manga",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx121415-TCokScMGsyET.jpg",
+  },
+  {
+    title: "Kamui Gaiden",
+    editorial: "Devir Manga",
+    coverUrl: "/covers/kamui-gaiden.jpg",
+  },
 ];
 
 /**
