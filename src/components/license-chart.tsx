@@ -416,6 +416,18 @@ export function LicenseChart() {
         </button>
         {filterOpen ? (
           <div className="license-filter" role="group" aria-label="Editoriales visibles">
+            <button
+              type="button"
+              className="license-filter-all"
+              onClick={() => {
+                const entries = [model.total, ...options];
+                const allOn = entries.every((series) => !hidden.has(series.editorial));
+                setHidden(allOn ? new Set(entries.map((series) => series.editorial)) : new Set());
+                setHover(null);
+              }}
+            >
+              Marcar/desmarcar todo
+            </button>
             {[model.total, ...options].map((series) => (
               <label key={series.editorial}>
                 <input
