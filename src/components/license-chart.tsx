@@ -400,11 +400,11 @@ export function LicenseChart() {
                 const on = active?.editorial === series.editorial;
                 return (
                   <g key={series.editorial} opacity={dim ? 0.28 : 1}>
-                    <path d={stackArea(stacked, index, plot)} fill={series.stroke} opacity={0.9} />
+                    <path d={stackArea(stacked, index, plot)} fill={series.color} opacity={0.9} />
                     <path
                       d={stackLine(stacked, index, plot)}
                       fill="none"
-                      stroke={series.stroke}
+                      stroke={series.color}
                       strokeWidth={on ? 3.4 : 2.1}
                       strokeLinejoin="round"
                       strokeLinecap="round"
@@ -415,7 +415,7 @@ export function LicenseChart() {
                         cx={xAt(hover.yearIndex)}
                         cy={yAt(stackAt(stacked, index, hover.yearIndex).top, plot)}
                         r={4.5}
-                        fill={series.stroke}
+                        fill={series.color}
                         stroke="#ffffff"
                         strokeWidth={1.6}
                         vectorEffect="non-scaling-stroke"
@@ -578,7 +578,7 @@ export function LicenseChart() {
           {visible.length === 0 ? <li className="license-legend-empty">Ninguna editorial visible.</li> : null}
           {[...visible.filter((series) => series.total), ...visible.filter((series) => !series.total).sort((a, b) => a.editorial.localeCompare(b.editorial, "es"))].map((series) => (
             <li key={series.editorial}>
-              <span className="license-legend-swatch" style={{ background: series.stroke }} />
+              <span className="license-legend-swatch" style={{ background: stackedView ? series.color : series.stroke }} />
               {series.total ? "TOTAL" : series.editorial}
             </li>
           ))}
@@ -600,6 +600,7 @@ export function LicenseChart() {
           </button>
           <ul>
             <li>Se han tenido en cuenta únicamente las presentaciones realizadas durante el Manga Barcelona, además de las de Ivrea 2022 y 2026.</li>
+            <li>Se toma como inicio el Manga Barcelona 2022, coincidiendo con el cambio a Fira de Barcelona.</li>
             <li>En 2024 se suma al cómputo de Distrito Manga una licencia presentada por Salamandra Graphic.</li>
             <li>Se computan solo las licencias en español.</li>
             <li>
