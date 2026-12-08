@@ -602,7 +602,7 @@ export function LicenseChart() {
             <li>Se han tenido en cuenta únicamente las presentaciones realizadas durante el Manga Barcelona, además de las de Ivrea 2022 y 2026.</li>
             <li>Se toma como inicio el Manga Barcelona 2022, coincidiendo con el cambio a Fira de Barcelona.</li>
             <li>En 2024 se suma al cómputo de Distrito Manga una licencia presentada por Salamandra Graphic.</li>
-            <li>Se computan solo las licencias en español.</li>
+            <li>Las licencias se computan la primera vez que se anuncian en España por esa editorial, independientemente del idioma. Si una obra ya se ha anunciado en catalán, no computará su anuncio en español, y viceversa. Si se anuncia en español y catalán al mismo tiempo solo contará como una licencia.</li>
             <li>
               Los datos de anuncios de 2025 y anteriores se han tomado de{" "}
               <a href="https://listadomanga.es" target="_blank" rel="noreferrer">
