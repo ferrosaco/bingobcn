@@ -1743,6 +1743,46 @@ select.editorial-input option {
   background: #0a6d8c;
 }
 
+.license-chart-action[aria-pressed="false"] {
+  background: #b7dbe6;
+  color: #17324c;
+}
+
+.license-chart-action[aria-pressed="true"] {
+  background: #0e86ae;
+  color: #ffffff;
+}
+
+.license-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.license-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #17324c;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.license-legend-swatch {
+  width: 16px;
+  height: 4px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.license-legend-empty {
+  color: #3e6278;
+}
+
 .license-filter {
   position: absolute;
   z-index: 5;

@@ -101,6 +101,7 @@ export function LicenseChart() {
   const filterRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [legend, setLegend] = useState(false);
   const [hidden, setHidden] = useState<Set<string>>(() => new Set([TOTAL_KEY]));
   const [hover, setHover] = useState<Hover | null>(null);
   const [plotHeight, setPlotHeight] = useState(340);
@@ -414,6 +415,14 @@ export function LicenseChart() {
         >
           Filtrar
         </button>
+        <button
+          type="button"
+          className="license-chart-action"
+          aria-pressed={legend}
+          onClick={() => setLegend((current) => !current)}
+        >
+          Leyenda sí/no
+        </button>
         {filterOpen ? (
           <div className="license-filter" role="group" aria-label="Editoriales visibles">
             <button
@@ -449,6 +458,17 @@ export function LicenseChart() {
           </div>
         ) : null}
       </div>
+      {legend ? (
+        <ul className="license-legend">
+          {visible.length === 0 ? <li className="license-legend-empty">Ninguna editorial visible.</li> : null}
+          {[...visible.filter((series) => series.total), ...visible.filter((series) => !series.total).sort((a, b) => a.editorial.localeCompare(b.editorial, "es"))].map((series) => (
+            <li key={series.editorial}>
+              <span className="license-legend-swatch" style={{ background: series.stroke }} />
+              {series.total ? "TOTAL" : series.editorial}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <dialog
         ref={dialogRef}
         className="license-dialog"

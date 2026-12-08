@@ -747,14 +747,14 @@ export function BingoApp() {
 
         <div className="credits">
           <p className="credit">
-            Hecho por{" "}
+            Web elaborada por{" "}
             <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
               @jerdieh
               <XLogo />
             </a>
           </p>
           <p className="credit">
-            Idea original de{" "}
+            El Bingo Barcelona es una idea original de{" "}
             <a
               href="https://bsky.app/profile/ounomachi.eurosky.social"
               target="_blank"
