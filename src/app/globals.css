@@ -1152,6 +1152,7 @@ select.editorial-input option {
 }
 
 .wishlist-add,
+.wishlist-clear,
 .wishlist-export,
 .wishlist-layout {
   display: inline-flex;
@@ -1191,7 +1192,14 @@ select.editorial-input option {
   border: 1px solid #b7dcea;
 }
 
-.wishlist-export:disabled {
+.wishlist-clear {
+  background: #ffffff;
+  color: #ff2438;
+  border: 1px solid #ffb3bb;
+}
+
+.wishlist-export:disabled,
+.wishlist-clear:disabled {
   opacity: 0.55;
   cursor: default;
 }
@@ -1203,6 +1211,10 @@ select.editorial-input option {
 .wishlist-export:hover:not(:disabled),
 .wishlist-layout:hover {
   background: #f3fbfe;
+}
+
+.wishlist-clear:hover:not(:disabled) {
+  background: #fff1f3;
 }
 
 .wishlist-preview {

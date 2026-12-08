@@ -119,6 +119,16 @@ export function Wishlist() {
             {picking ? null : <Pencil />}
             {picking ? "Listo" : "Editar"}
           </button>
+          {picking ? (
+            <button
+              type="button"
+              className="wishlist-clear"
+              onClick={() => setSelected([])}
+              disabled={selected.length === 0}
+            >
+              Borrar todo
+            </button>
+          ) : null}
           <button
             type="button"
             className="wishlist-export"
