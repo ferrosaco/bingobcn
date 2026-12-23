@@ -41,7 +41,7 @@ export function HitsGallery() {
     <section className="hits" id="aciertos" aria-label="Aciertos">
       <h2>Aciertos</h2>
       <p className="hits-note">
-        Comprueba aquí las licencias anunciadas durante el evento. Hasta ahora, se han anunciado{" "}
+        Comprueba aquí las licencias anunciadas durante el evento. En el Manga Barcelona 2026 se han anunciado{" "}
         <strong>{announced}</strong> {announced === 1 ? "licencia" : "licencias"}.{" "}
         {delta === 0 ? (
           "Eso son las mismas que el año pasado."
