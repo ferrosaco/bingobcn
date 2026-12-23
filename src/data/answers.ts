@@ -869,6 +869,29 @@ export const LICENSES: LicenseAnswer[] = [
     coverUrl:
       "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx196765-KpNh6wcX3Ui6.jpg",
   },
+  {
+    title: "Witching Hour",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx183054-va1wloRxLj4e.jpg",
+  },
+  {
+    title: "Lost in the Cloud",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx131640-pkggtmw8VUwa.jpg",
+  },
+  {
+    title: "Maison and the Man-Eating Apartment",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx187845-Rl8bOJrlPj2W.jpg",
+  },
+  {
+    title: "Vagabond: Perfect Edition",
+    editorial: "Ivrea",
+    coverUrl: "/covers/vagabond-perfect-edition.jpg",
+  },
 ];
 
 /**
