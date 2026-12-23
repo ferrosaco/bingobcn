@@ -803,7 +803,6 @@ export const LICENSES: LicenseAnswer[] = [
  */
 export const ZERO_LICENSES: string[] = [
   "Ediciones Tomodomo",
-  "Ivrea",
   "Mangaline Ediciones",
   "Satori Ediciones",
 ];
