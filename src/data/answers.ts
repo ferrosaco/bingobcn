@@ -895,8 +895,7 @@ export const LICENSES: LicenseAnswer[] = [
   {
     title: "Puella Magi Madoka Magica",
     editorial: "Ivrea",
-    coverUrl:
-      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx54457-qnru2gBhb202.jpg",
+    coverUrl: "/covers/puella-magi-madoka-magica.jpg",
   },
   {
     title: "Mahou Shoujo Madoka☆Magica: Walpurgis no Kaiten",
