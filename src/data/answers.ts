@@ -892,6 +892,18 @@ export const LICENSES: LicenseAnswer[] = [
     editorial: "Ivrea",
     coverUrl: "/covers/vagabond-perfect-edition.jpg",
   },
+  {
+    title: "Puella Magi Madoka Magica",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx54457-qnru2gBhb202.jpg",
+  },
+  {
+    title: "Mahou Shoujo Madoka☆Magica: Walpurgis no Kaiten",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx216205-HuroiAdsx7Kn.jpg",
+  },
 ];
 
 /**
