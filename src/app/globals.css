@@ -591,14 +591,14 @@ select.editorial-input option {
 }
 
 .sheet-header {
-  background: #11a0d0;
+  background: #0e86ae;
   text-align: center;
   padding: 14px 12px 12px;
 }
 
 .bingo-word {
   margin: 0;
-  color: #ff2438;
+  color: #ff3140;
   font-family: var(--font-display), "Lilita One", sans-serif;
   font-size: clamp(3.25rem, 18cqi, 5.15rem);
   font-weight: 400;
