@@ -426,7 +426,7 @@ export const LICENSES: LicenseAnswer[] = [
   {
     title: "31% Akemi",
     editorial: "Norma Editorial",
-    coverUrl: "/covers/31-akemi.jpg",
+    coverUrl: "/covers/31-akemi-full.jpg",
   },
   {
     title: "The Art of Solo Leveling",
