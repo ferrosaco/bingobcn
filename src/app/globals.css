@@ -598,7 +598,7 @@ select.editorial-input option {
 
 .bingo-word {
   margin: 0;
-  color: #e0000f;
+  color: #ff2438;
   font-family: var(--font-display), "Lilita One", sans-serif;
   font-size: clamp(3.25rem, 18cqi, 5.15rem);
   font-weight: 400;
