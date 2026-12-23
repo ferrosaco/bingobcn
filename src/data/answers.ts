@@ -793,6 +793,82 @@ export const LICENSES: LicenseAnswer[] = [
     editorial: "Devir Manga",
     coverUrl: "/covers/kamui-gaiden.jpg",
   },
+  {
+    title: "Haimiya Is Scary Cute",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx201773-ecGmhCRhfu05.jpg",
+  },
+  {
+    title: "El arte de hacer villanos",
+    editorial: "Ivrea",
+    coverUrl: "/covers/el-arte-de-hacer-villanos.jpg",
+  },
+  {
+    title: "Saint Seiya: The Lost Canvas - Meiou Shinwa Gaiden",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx55916-7nUoJsXCWa32.jpg",
+  },
+  {
+    title: "Chainsmoker Cat",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx162552-WKi8h70EIdSX.jpg",
+  },
+  {
+    title: "Shijou Saikyou no Deshi Kenichi",
+    editorial: "Ivrea",
+    coverUrl: "/covers/shijou-saikyou-no-deshi-kenichi.jpg",
+  },
+  {
+    title: "The Greatest Estate Developer",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx140407-fJQr0fmqq1IO.png",
+  },
+  {
+    title: "Chijou 100 meter de, Aimashou",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx116314-kS684PrAlI8j.png",
+  },
+  {
+    title: "Yametai Futari",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx196741-rL5wuE3za009.jpg",
+  },
+  {
+    title: "Mermaid Observation Diary",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx194325-o6vLyjjbA1TI.jpg",
+  },
+  {
+    title: "Containment Zone Management",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx187327-rbuNYq5n6wqk.jpg",
+  },
+  {
+    title: "Just for Tonight: A One-Night Stand Yuri Anthology",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx199947-yd5RVhpmtDkV.jpg",
+  },
+  {
+    title: "On the Way to Meet Mom",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx187189-B5zA4zPh3UJA.jpg",
+  },
+  {
+    title: "All Greens",
+    editorial: "Ivrea",
+    coverUrl:
+      "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx196765-KpNh6wcX3Ui6.jpg",
+  },
 ];
 
 /**
