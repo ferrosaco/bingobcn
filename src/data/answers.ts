@@ -925,9 +925,12 @@ export type PublisherHits = {
   quiet: boolean;
 };
 
-export function licensesByPublisher(): PublisherHits[] {
+export function licensesByPublisher(
+  licenses: LicenseAnswer[] = LICENSES,
+  quietPublishers: string[] = ZERO_LICENSES,
+): PublisherHits[] {
   const groups = new Map<string, LicenseAnswer[]>();
-  for (const license of LICENSES) {
+  for (const license of licenses) {
     const editorial = license.editorial?.trim() ?? "";
     const title = license.title.trim();
     if (!editorial || !title) continue;
@@ -935,7 +938,7 @@ export function licensesByPublisher(): PublisherHits[] {
     list.push(license);
     groups.set(editorial, list);
   }
-  for (const name of ZERO_LICENSES) {
+  for (const name of quietPublishers) {
     const editorial = name.trim();
     if (!editorial || groups.has(editorial)) continue;
     groups.set(editorial, []);

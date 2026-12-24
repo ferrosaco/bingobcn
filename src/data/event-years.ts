@@ -1,0 +1,59 @@
+import { LICENSES, ZERO_LICENSES, type LicenseAnswer } from "@/data/answers";
+import { HEART_CELLS, RED_CELLS, STAR_CELL } from "@/lib/board";
+
+export const EVENT_YEARS = [2026, 2027] as const;
+export type EventYear = (typeof EVENT_YEARS)[number];
+export const DEFAULT_EVENT_YEAR: EventYear = 2026;
+
+export type BingoRules = {
+  redCells: number[];
+  heartCells: number[];
+  starCell: number;
+  redPoints: number;
+  heartPoints: number;
+  starPoints: number;
+  normalPoints: number;
+  lineMultiplier: number;
+};
+
+/** Normas de 2026. Las de 2027 se cambian aquí cuando se publiquen. */
+export const RULES_2026: BingoRules = {
+  redCells: [...RED_CELLS],
+  heartCells: [...HEART_CELLS],
+  starCell: STAR_CELL,
+  redPoints: 3,
+  heartPoints: 1,
+  starPoints: 3,
+  normalPoints: 1,
+  lineMultiplier: 2,
+};
+
+export type EventEdition = {
+  year: EventYear;
+  licenses: LicenseAnswer[];
+  quietPublishers: string[];
+  rules: BingoRules;
+};
+
+export const EDITIONS: Record<EventYear, EventEdition> = {
+  2026: {
+    year: 2026,
+    licenses: LICENSES,
+    quietPublishers: ZERO_LICENSES,
+    rules: RULES_2026,
+  },
+  2027: {
+    year: 2027,
+    licenses: [],
+    quietPublishers: [],
+    rules: RULES_2026,
+  },
+};
+
+export function isEventYear(value: number): value is EventYear {
+  return (EVENT_YEARS as readonly number[]).includes(value);
+}
+
+export function editionFor(year: EventYear): EventEdition {
+  return EDITIONS[year];
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bingo Barcelona</string>
+    <string name="title_activity_main">Bingo Barcelona</string>
+    <string name="package_name">eu.bingobcn.app</string>
+    <string name="custom_url_scheme">eu.bingobcn.app</string>
+</resources>

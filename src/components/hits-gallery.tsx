@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 import { CoverFrame } from "@/components/cover-frame";
 import { NO_NEWS, licensesByPublisher } from "@/data/answers";
-import { PREVIOUS_EVENT_YEAR, licensesInPastYear } from "@/data/license-history";
+import { editionFor, type EventYear } from "@/data/event-years";
+import { licensesInPastYear, type PastYear } from "@/data/license-history";
 import { publisherLogo } from "@/data/publishers";
 
 function coverSrc(url: string): string {
@@ -12,8 +13,9 @@ function coverSrc(url: string): string {
   return `/api/cover?url=${encodeURIComponent(url)}`;
 }
 
-export function HitsGallery() {
-  const groups = licensesByPublisher();
+export function HitsGallery({ year }: { year: EventYear }) {
+  const edition = editionFor(year);
+  const groups = licensesByPublisher(edition.licenses, edition.quietPublishers);
   const [open, setOpen] = useState<{ src: string; title: string } | null>(null);
 
   useEffect(() => {
@@ -31,17 +33,24 @@ export function HitsGallery() {
   }, [open]);
 
   const announced = groups.reduce((total, group) => total + group.items.length, 0);
-  const previous = licensesInPastYear(PREVIOUS_EVENT_YEAR);
+  const previousYear = (year - 1) as PastYear | 2026;
+  const previous =
+    previousYear === 2026
+      ? editionFor(2026).licenses.length
+      : licensesInPastYear(previousYear);
   const delta = announced - previous;
   const gap = Math.abs(delta);
-
-  if (groups.length === 0) return null;
 
   return (
     <section className="hits" id="aciertos" aria-label="Aciertos">
       <h2>Aciertos</h2>
+      {announced === 0 && groups.length === 0 ? (
+        <p className="hits-note">
+          En el Manga Barcelona {year} todavía no se ha anunciado ninguna licencia.
+        </p>
+      ) : (
       <p className="hits-note">
-        Comprueba aquí las licencias anunciadas durante el evento. En el Manga Barcelona 2026 se han anunciado{" "}
+        Comprueba aquí las licencias anunciadas durante el evento. En el Manga Barcelona {year} se han anunciado{" "}
         <strong>{announced}</strong> {announced === 1 ? "licencia" : "licencias"}.{" "}
         {delta === 0 ? (
           "Eso son las mismas que el año pasado."
@@ -52,6 +61,7 @@ export function HitsGallery() {
           </>
         )}
       </p>
+      )}
       {groups.map((group) => {
         const logo = publisherLogo(group.editorial);
         return (

@@ -6,6 +6,7 @@ import { Download, LayoutGrid, List, Pencil } from "lucide-react";
 
 import { CoverFrame } from "@/components/cover-frame";
 import { licensesByPublisher, type LicenseAnswer } from "@/data/answers";
+import { editionFor, type EventYear } from "@/data/event-years";
 import { publisherLogo } from "@/data/publishers";
 import { loadWishlist, saveWishlist } from "@/lib/storage";
 
@@ -18,8 +19,11 @@ function wishKey(editorial: string, title: string): string {
   return `${editorial}\u0000${title}`;
 }
 
-export function Wishlist() {
-  const groups = licensesByPublisher().filter((group) => !group.quiet && group.items.length > 0);
+export function Wishlist({ year }: { year: EventYear }) {
+  const edition = editionFor(year);
+  const groups = licensesByPublisher(edition.licenses, edition.quietPublishers).filter(
+    (group) => !group.quiet && group.items.length > 0,
+  );
   const [selected, setSelected] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -30,7 +34,9 @@ export function Wishlist() {
 
   useEffect(() => {
     let cancelled = false;
-    loadWishlist()
+    setReady(false);
+    setSelected([]);
+    loadWishlist(year)
       .then((ids) => {
         if (!cancelled) setSelected(ids);
       })
@@ -41,12 +47,12 @@ export function Wishlist() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     if (!ready) return;
-    saveWishlist(selected).catch(() => undefined);
-  }, [ready, selected]);
+    saveWishlist(selected, year).catch(() => undefined);
+  }, [ready, selected, year]);
 
   if (groups.length === 0) return null;
 

@@ -2242,3 +2242,87 @@ select.editorial-input option {
   white-space: nowrap;
   border: 0;
 }
+
+.year-switch {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.year-switch-btn {
+  min-width: 72px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0e86ae;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.year-switch-btn.is-active {
+  background: #0e86ae;
+  color: #ffffff;
+}
+
+.account-bar,
+.feed-panel,
+.account-panel {
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.feed-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feed-card {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f4fbfe;
+}
+
+.feed-card h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.feed-titles {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.account-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.account-form input {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #c5e4ef;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

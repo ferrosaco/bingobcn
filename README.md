@@ -4,8 +4,7 @@
   <img src="public/bingo-barcelona.png" alt="Ejemplo de bingo" width="700" />
 </p>
 
-Generador de cartones de bingo para el Manga BCN. Permite elegir los títulos desde AniList, importarlos desde el dispositivo y exportar el bingo final. No almacena nada en ningún servidor.
-
+Generador de cartones de bingo para el Manga BCN. La web publicada está en [https://bingobcn.eu](https://bingobcn.eu).
 
 ## Qué hace
 
@@ -13,10 +12,11 @@ Generador de cartones de bingo para el Manga BCN. Permite elegir los títulos de
 - Cada casilla abre la galería (o acepta una foto arrastrada) para poner una portada.
 - **Aleatorio** mezcla las portadas y, si las hay, sus títulos. Se mantiene la ubicación de las casillas especiales (pero no de su contenido).
 - Un listado del 1 al 25 para anotar el título de cada obra. Si se elige la portada desde AniList el título se rellena automáticamente.
-- Un desplegable para elegir la editorial en las casillas rojas. Se ofrecen las editoriales que presentan licencias durante el Manga Barcelona 2026, con sus logos.
+- Un desplegable para elegir la editorial en las casillas rojas. Se ofrecen las editoriales que presentan licencias durante el Manga Barcelona, con sus logos.
 - **Exportar imagen** descarga el cartón en PNG. Si hay algún título, el listado sale a la derecha; si no, la imagen es solo el cartón.
-- El cartón se almacena en el navegador y reacciona de forma dinámica a las actualizaciones de licencias.
-
+- El cartón se almacena en el navegador. Hay un cartón para 2026 y otro, vacío, para 2027.
+- La cuenta es opcional. Con ella se puede publicar el bingo (sin portadas), ver el feed de todos o solo de amigos, y seguir a otros jugadores.
+- Las apps de Android e iOS abren la misma web.
 
 ## Arrancar en local
 
@@ -25,4 +25,25 @@ npm install
 npm run dev
 ```
 
-Abre [http://localhost:3847](http://localhost:3847).
+Abre [http://localhost:3847](http://localhost:3847). En local las cuentas se guardan en `data/runtime-store.json`.
+
+## Cuentas, feed y avisos
+
+En producción hace falta `DATABASE_URL` (Postgres). Sin esa variable la web sigue funcionando y las cuentas quedan cerradas.
+
+- Usuario y contraseña: no necesita más claves.
+- Bluesky: el cliente OAuth usa `https://bingobcn.eu/oauth/client-metadata.json`.
+- Google: `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, con retorno en `https://bingobcn.eu/api/auth/google/callback`.
+- Avisos: `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`. Para avisar de una licencia nueva, `POST /api/admin/announce` con `Authorization: Bearer ADMIN_TOKEN`.
+
+## Apps
+
+Las carpetas `android/` e `ios/` envuelven [https://bingobcn.eu](https://bingobcn.eu).
+
+```bash
+npx cap sync
+npx cap open android
+npx cap open ios
+```
+
+La publicación en Play Store o App Store necesita las cuentas de desarrollador de cada tienda.

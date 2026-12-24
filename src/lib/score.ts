@@ -1,5 +1,6 @@
 import { LICENSES, type LicenseAnswer } from "@/data/answers";
-import { CELL_COUNT, HEART_CELLS, RED_CELLS, STAR_CELL } from "@/lib/board";
+import { RULES_2026, type BingoRules } from "@/data/event-years";
+import { CELL_COUNT } from "@/lib/board";
 
 export type CellVerdict = {
   hit: boolean;
@@ -21,42 +22,51 @@ function sameText(left: string, right: string): boolean {
   return left.trim().toLocaleLowerCase("es") === right.trim().toLocaleLowerCase("es");
 }
 
-export function matchLicense(title: string): LicenseAnswer | undefined {
+export function matchLicense(
+  title: string,
+  licenses: LicenseAnswer[] = LICENSES,
+): LicenseAnswer | undefined {
   const trimmed = title.trim();
   if (!trimmed) return undefined;
-  return LICENSES.find((license) => sameText(license.title, trimmed));
+  return licenses.find((license) => sameText(license.title, trimmed));
 }
 
-function basePoints(index: number, editorialHit: boolean): number {
-  if (index === STAR_CELL) return 3;
-  if (editorialHit) return 3;
-  if (HEART_CELLS.has(index)) return 1;
-  return 1;
+function basePoints(index: number, editorialHit: boolean, rules: BingoRules): number {
+  if (index === rules.starCell) return rules.starPoints;
+  if (editorialHit) return rules.redPoints;
+  if (rules.heartCells.includes(index)) return rules.heartPoints;
+  return rules.normalPoints;
 }
 
-export function scoreBoard(titles: string[], editorials: string[]): {
+export function scoreBoard(
+  titles: string[],
+  editorials: string[],
+  licenses: LicenseAnswer[] = LICENSES,
+  rules: BingoRules = RULES_2026,
+): {
   total: number;
   cells: CellVerdict[];
 } {
+  const redCells = new Set(rules.redCells);
   const cells: CellVerdict[] = Array.from({ length: CELL_COUNT }, (_, index) => {
-    const license = matchLicense(titles[index] ?? "");
+    const license = matchLicense(titles[index] ?? "", licenses);
     const editorialHit = Boolean(
       license?.editorial &&
-        RED_CELLS.has(index) &&
+        redCells.has(index) &&
         sameText(editorials[index] ?? "", license.editorial),
     );
     const hit = Boolean(license);
     return {
       hit,
       editorialHit,
-      points: hit ? basePoints(index, editorialHit) : 0,
+      points: hit ? basePoints(index, editorialHit, rules) : 0,
     };
   });
 
   const multiplier = Array.from({ length: CELL_COUNT }, () => 1);
   for (const line of lines()) {
     if (!line.every((index) => cells[index].hit)) continue;
-    for (const index of line) multiplier[index] *= 2;
+    for (const index of line) multiplier[index] *= rules.lineMultiplier;
   }
 
   const total = cells.reduce((sum, cell, index) => sum + cell.points * multiplier[index], 0);

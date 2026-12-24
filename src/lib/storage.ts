@@ -3,6 +3,14 @@ const STORE = "board";
 const KEY = "current";
 const WISH_KEY = "wishlist";
 
+function boardKey(year = 2026): string {
+  return year === 2026 ? KEY : `${KEY}:${year}`;
+}
+
+function wishKey(year = 2026): string {
+  return year === 2026 ? WISH_KEY : `${WISH_KEY}:${year}`;
+}
+
 export type BoardRecord = {
   images: (Blob | null)[];
   score: string;
@@ -149,11 +157,11 @@ function readImage(image: StoredImage): Promise<{ blob: Blob | null; unreadable:
   return Promise.resolve({ blob: null, unreadable: true });
 }
 
-export async function loadBoard(): Promise<LoadedBoard> {
+export async function loadBoard(year = 2026): Promise<LoadedBoard> {
   const db = await openDb();
   try {
     const loaded = await new Promise<LoadedBoard>((resolve, reject) => {
-      const request = db.transaction(STORE, "readonly").objectStore(STORE).get(KEY);
+      const request = db.transaction(STORE, "readonly").objectStore(STORE).get(boardKey(year));
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const record = request.result as RawRecord | undefined;
@@ -185,7 +193,7 @@ export async function loadBoard(): Promise<LoadedBoard> {
   }
 }
 
-export async function saveBoard(record: BoardRecord, preserve: boolean[] = []): Promise<void> {
+export async function saveBoard(record: BoardRecord, preserve: boolean[] = [], year = 2026): Promise<void> {
   const prepared = await Promise.all(
     record.images.map(async (blob, index) => {
       if (preserve[index]) return { keep: true as const, value: null };
@@ -209,7 +217,7 @@ export async function saveBoard(record: BoardRecord, preserve: boolean[] = []): 
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
       const store = tx.objectStore(STORE);
-      const getRequest = store.get(KEY);
+      const getRequest = store.get(boardKey(year));
       getRequest.onerror = () => reject(getRequest.error);
       getRequest.onsuccess = () => {
         const existing = ((getRequest.result as RawRecord | undefined)?.images ?? []) as StoredImage[];
@@ -221,7 +229,7 @@ export async function saveBoard(record: BoardRecord, preserve: boolean[] = []): 
             titles: record.titles,
             editorials: record.editorials,
           },
-          KEY,
+          boardKey(year),
         );
       };
       tx.oncomplete = () => resolve();
@@ -233,11 +241,11 @@ export async function saveBoard(record: BoardRecord, preserve: boolean[] = []): 
   }
 }
 
-export async function loadWishlist(): Promise<string[]> {
+export async function loadWishlist(year = 2026): Promise<string[]> {
   const db = await openDb();
   try {
     return await new Promise((resolve, reject) => {
-      const request = db.transaction(STORE, "readonly").objectStore(STORE).get(WISH_KEY);
+      const request = db.transaction(STORE, "readonly").objectStore(STORE).get(wishKey(year));
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const value = request.result;
@@ -249,12 +257,12 @@ export async function loadWishlist(): Promise<string[]> {
   }
 }
 
-export async function saveWishlist(ids: string[]): Promise<void> {
+export async function saveWishlist(ids: string[], year = 2026): Promise<void> {
   const db = await openDb();
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put(ids, WISH_KEY);
+      tx.objectStore(STORE).put(ids, wishKey(year));
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error ?? new Error("No se ha podido guardar."));

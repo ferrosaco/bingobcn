@@ -1,4 +1,5 @@
 import { licensesByPublisher } from "@/data/answers";
+import { editionFor, type EventYear } from "@/data/event-years";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
 
 type Box = {
@@ -104,8 +105,9 @@ function box(
   };
 }
 
-export function LicenseTreemap() {
-  const entries = licensesByPublisher()
+export function LicenseTreemap({ year }: { year: EventYear }) {
+  const edition = editionFor(year);
+  const entries = licensesByPublisher(edition.licenses, edition.quietPublishers)
     .filter((group) => group.items.length > 0)
     .map((group) => ({ editorial: group.editorial, count: group.items.length }));
   const boxes = treemap(entries);

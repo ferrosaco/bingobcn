@@ -4,6 +4,7 @@ import { ArrowUp, Dices, Download, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { AccountFeed } from "@/components/account-feed";
 import { CellPicker } from "@/components/cell-picker";
 import { HitsGallery } from "@/components/hits-gallery";
 import { LicenseChart } from "@/components/license-chart";
@@ -11,14 +12,8 @@ import { LicenseTreemap } from "@/components/license-treemap";
 import { Wishlist } from "@/components/wishlist";
 import { Button } from "@/components/ui/button";
 import type { AnilistWork } from "@/lib/anilist";
-import {
-  CELL_COUNT,
-  HEART_CELLS,
-  RED_CELLS,
-  STAR_CELL,
-  cellDescription,
-} from "@/lib/board";
-import { ZERO_LICENSES, LICENSES } from "@/data/answers";
+import { CELL_COUNT, cellDescription } from "@/lib/board";
+import { editionFor, DEFAULT_EVENT_YEAR, EVENT_YEARS, type EventYear } from "@/data/event-years";
 import { OTHER_EDITORIAL, PUBLISHERS, isPublisher, publisherLogo } from "@/data/publishers";
 import { blobAsImage, blobToDataUrl, fileToCover } from "@/lib/covers";
 import { scoreBoard } from "@/lib/score";
@@ -133,6 +128,8 @@ function Star({ className }: { className?: string }) {
 }
 
 export function BingoApp() {
+  const [year, setYear] = useState<EventYear>(DEFAULT_EVENT_YEAR);
+  const edition = editionFor(year);
   const [slots, setSlots] = useState<Slot[]>(emptySlots);
   const [titles, setTitles] = useState<string[]>(emptyTitles);
   const [editorials, setEditorials] = useState<string[]>(emptyEditorials);
@@ -165,7 +162,11 @@ export function BingoApp() {
 
   useEffect(() => {
     let cancelled = false;
-    loadBoard()
+    setHydrated(false);
+    setSlots(emptySlots());
+    setTitles(emptyTitles());
+    setEditorials(emptyEditorials());
+    loadBoard(year)
       .then(({ record, unreadable }) => {
         if (cancelled) return;
         if (record) {
@@ -217,7 +218,7 @@ export function BingoApp() {
         if (slot) URL.revokeObjectURL(slot.url);
       });
     };
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -230,12 +231,13 @@ export function BingoApp() {
           editorials,
         },
         keepStored,
+        year,
       ).catch(() => {
         setNotice("No se ha podido guardar el cartón en este dispositivo.");
       });
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [slots, score, titles, editorials, keepStored, hydrated]);
+  }, [slots, score, titles, editorials, keepStored, hydrated, year]);
 
   function replaceSlot(index: number, blob: Blob) {
     setSlots((current) => {
@@ -419,7 +421,7 @@ export function BingoApp() {
     }
   }
 
-  const verdicts = scoreBoard(titles, editorials);
+  const verdicts = scoreBoard(titles, editorials, edition.licenses, edition.rules);
   const shownScore = showAnswers ? String(verdicts.total) : score;
 
   return (
@@ -428,16 +430,30 @@ export function BingoApp() {
         <header className="intro">
           <h1>Bingo de licencias</h1>
           <p>Toca una casilla, busca la portada en AniList o elige una foto de tu galería.</p>
+          <div className="year-switch" role="tablist" aria-label="Año del bingo">
+            {EVENT_YEARS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={item === year}
+                className={item === year ? "year-switch-btn is-active" : "year-switch-btn"}
+                onClick={() => setYear(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
         </header>
 
         <div className="toolbar">
           <div className="toolbar-jump">
-            {LICENSES.length > 0 || ZERO_LICENSES.length > 0 ? (
+            {edition.licenses.length > 0 || edition.quietPublishers.length > 0 ? (
               <Button type="button" className="tool-btn tool-btn-hits" onClick={scrollToHits}>
                 Ver aciertos
               </Button>
             ) : null}
-            {LICENSES.length > 0 ? (
+            {edition.licenses.length > 0 ? (
               <Button
                 type="button"
                 variant="outline"
@@ -506,9 +522,9 @@ export function BingoApp() {
 
             <div className="grid5">
               {slots.map((slot, index) => {
-                const red = RED_CELLS.has(index);
-                const heart = HEART_CELLS.has(index);
-                const star = index === STAR_CELL;
+                const red = edition.rules.redCells.includes(index);
+                const heart = edition.rules.heartCells.includes(index);
+                const star = index === edition.rules.starCell;
                 const filled = Boolean(slot);
                 const editorial = red ? (editorials[index] ?? "") : "";
                 const verdict = showAnswers ? verdicts.cells[index] : undefined;
@@ -621,7 +637,7 @@ export function BingoApp() {
           <h2>Títulos</h2>
           <ol>
             {titles.map((title, index) => {
-              const red = RED_CELLS.has(index);
+              const red = edition.rules.redCells.includes(index);
               return (
               <li
                 key={index}
@@ -655,8 +671,8 @@ export function BingoApp() {
                     {red && editorials[index]?.trim() ? (
                       <span className="editorial-export"> {editorials[index].trim()}</span>
                     ) : null}
-                    {HEART_CELLS.has(index) ? <Heart className="title-mark" /> : null}
-                    {index === STAR_CELL ? <Star className="title-mark" /> : null}
+                    {edition.rules.heartCells.includes(index) ? <Heart className="title-mark" /> : null}
+                    {index === edition.rules.starCell ? <Star className="title-mark" /> : null}
                   </span>
                   {red ? (
                     <>
@@ -738,10 +754,11 @@ export function BingoApp() {
           </section>
         ) : null}
 
-        <HitsGallery />
-        <Wishlist />
+        <AccountFeed year={year} titles={titles} editorials={editorials} />
+        <HitsGallery year={year} />
+        <Wishlist year={year} />
         <div className="license-panel">
-          <LicenseTreemap />
+          <LicenseTreemap year={year} />
           <LicenseChart />
         </div>
 
