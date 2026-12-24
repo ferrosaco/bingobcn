@@ -2326,3 +2326,92 @@ select.editorial-input option {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.site-shell {
+  min-height: 100vh;
+  background: #e7f7fc;
+}
+
+.site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  padding: 10px 64px 10px 12px;
+  background: #d4f2fb;
+  border-bottom: 1px solid #b7dcea;
+}
+
+.site-nav nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.site-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: #0e86ae;
+  background: #ffffff;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.site-tab.is-active {
+  background: #0e86ae;
+  color: #ffffff;
+}
+
+.profile-button {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 30;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: #0e86ae;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.profile-guest {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 6px auto 0;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 10px 0 -4px #ffffff;
+}
+
+.page-column {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 20px 12px 48px;
+}
+
+.site-credits {
+  padding: 0 12px 32px;
+}
+
+.account-dialog {
+  background: #ffffff;
+  color: #17324c;
+}
+
+a.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  border-radius: 10px;
+}

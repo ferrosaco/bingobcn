@@ -1,19 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowUp, Dices, Download, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import { AccountFeed } from "@/components/account-feed";
 import { CellPicker } from "@/components/cell-picker";
-import { HitsGallery } from "@/components/hits-gallery";
-import { LicenseChart } from "@/components/license-chart";
-import { LicenseTreemap } from "@/components/license-treemap";
-import { Wishlist } from "@/components/wishlist";
 import { Button } from "@/components/ui/button";
 import type { AnilistWork } from "@/lib/anilist";
 import { CELL_COUNT, cellDescription } from "@/lib/board";
-import { editionFor, DEFAULT_EVENT_YEAR, EVENT_YEARS, type EventYear } from "@/data/event-years";
+import { editionFor, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { OTHER_EDITORIAL, PUBLISHERS, isPublisher, publisherLogo } from "@/data/publishers";
 import { blobAsImage, blobToDataUrl, fileToCover } from "@/lib/covers";
 import { scoreBoard } from "@/lib/score";
@@ -79,28 +75,6 @@ function EditorialBand({ name, correct }: { name: string; correct: boolean }) {
   );
 }
 
-function XLogo() {
-  return (
-    <svg className="credit-logo credit-logo-x" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"
-      />
-    </svg>
-  );
-}
-
-function BlueskyLogo() {
-  return (
-    <svg className="credit-logo credit-logo-bsky" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8z"
-      />
-    </svg>
-  );
-}
-
 function Heart({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
@@ -128,7 +102,7 @@ function Star({ className }: { className?: string }) {
 }
 
 export function BingoApp() {
-  const [year, setYear] = useState<EventYear>(DEFAULT_EVENT_YEAR);
+  const year = LATEST_EVENT_YEAR;
   const edition = editionFor(year);
   const [slots, setSlots] = useState<Slot[]>(emptySlots);
   const [titles, setTitles] = useState<string[]>(emptyTitles);
@@ -307,14 +281,6 @@ export function BingoApp() {
     });
   }
 
-  function scrollToHits() {
-    document.getElementById("aciertos")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function scrollToWishlist() {
-    document.getElementById("deseos")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
   function shuffle() {
     const order = Array.from({ length: CELL_COUNT }, (_, index) => index);
     for (let index = order.length - 1; index > 0; index -= 1) {
@@ -429,41 +395,18 @@ export function BingoApp() {
       <div className="bingo-column">
         <header className="intro">
           <h1>Bingo de licencias</h1>
-          <p>Toca una casilla, busca la portada en AniList o elige una foto de tu galería.</p>
-          <div className="year-switch" role="tablist" aria-label="Año del bingo">
-            {EVENT_YEARS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                role="tab"
-                aria-selected={item === year}
-                className={item === year ? "year-switch-btn is-active" : "year-switch-btn"}
-                onClick={() => setYear(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+          <p>Toca una casilla, busca la portada en AniList o elige una foto de tu galería. Cartón de {year}.</p>
         </header>
 
         <div className="toolbar">
           <div className="toolbar-jump">
-            {edition.licenses.length > 0 || edition.quietPublishers.length > 0 ? (
-              <Button type="button" className="tool-btn tool-btn-hits" onClick={scrollToHits}>
-                Ver aciertos
-              </Button>
-            ) : null}
-            {edition.licenses.length > 0 ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="tool-btn tool-btn-quiet"
-                onClick={scrollToWishlist}
-              >
-                <Pencil />
-                Lista de deseos
-              </Button>
-            ) : null}
+            <Link href="/stats" className="tool-btn tool-btn-hits">
+              Ver aciertos
+            </Link>
+            <Link href="/deseos" className="tool-btn tool-btn-quiet">
+              <Pencil />
+              Lista de deseos
+            </Link>
           </div>
           <Button type="button" className="tool-btn tool-btn-primary" onClick={shuffle}>
             <Dices />
@@ -611,7 +554,7 @@ export function BingoApp() {
                   LIC. ESTRELLA (3 puntos)
                 </p>
               </div>
-              <p className="hash">#BINGObcn26</p>
+              <p className="hash">#BINGObcn{String(year).slice(2)}</p>
               <label className="score-line">
                 Puntuación:
                 <input
@@ -725,7 +668,7 @@ export function BingoApp() {
               <p>PUNTOS</p>
               <p>ROJA (x3 con ed.)</p>
               <p>LÍNEA (puntos x2)</p>
-              <p className="export-hash">#BINGObcn26</p>
+              <p className="export-hash">#BINGObcn{String(year).slice(2)}</p>
             </div>
             <div className="export-legend-side">
               <p className="legend-mark">
@@ -754,37 +697,6 @@ export function BingoApp() {
           </section>
         ) : null}
 
-        <AccountFeed year={year} titles={titles} editorials={editorials} />
-        <HitsGallery year={year} />
-        <Wishlist year={year} />
-        <div className="license-panel">
-          <LicenseTreemap year={year} />
-          <LicenseChart />
-        </div>
-
-        <div className="credits">
-          <p className="credit">
-            Web elaborada por{" "}
-            <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
-              @jerdieh
-              <XLogo />
-            </a>
-          </p>
-          <p className="credit">
-            El Bingo Barcelona es una idea original de{" "}
-            <a
-              href="https://bsky.app/profile/ounomachi.eurosky.social"
-              target="_blank"
-              rel="noreferrer"
-            >
-              @ounomachi
-              <BlueskyLogo />
-            </a>
-          </p>
-          <p className="logo-copyright">
-            El copyright de los logotipos pertenece a las respectivas editoriales.
-          </p>
-        </div>
       </div>
 
       {picker != null ? (

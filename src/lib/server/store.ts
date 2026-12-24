@@ -355,26 +355,41 @@ export async function publishBoard(input: {
   return { board, newHits };
 }
 
-export async function listBoards(options: { year: number; followerId?: string }): Promise<PublishedBoard[]> {
+export async function listBoards(options: { year?: number; followerId?: string }): Promise<PublishedBoard[]> {
   const db = database();
   if (db) {
     await ensureSchema(db);
     const result = options.followerId
-      ? await db.query(
-          `SELECT boards.*, users.username, users.display_name
-           FROM boards JOIN users ON users.id = boards.user_id
-           JOIN follows ON follows.followee_id = boards.user_id
-           WHERE boards.year = $1 AND follows.follower_id = $2
-           ORDER BY boards.updated_at DESC`,
-          [options.year, options.followerId],
-        )
-      : await db.query(
-          `SELECT boards.*, users.username, users.display_name
-           FROM boards JOIN users ON users.id = boards.user_id
-           WHERE boards.year = $1
-           ORDER BY boards.updated_at DESC`,
-          [options.year],
-        );
+      ? options.year
+        ? await db.query(
+            `SELECT boards.*, users.username, users.display_name
+             FROM boards JOIN users ON users.id = boards.user_id
+             JOIN follows ON follows.followee_id = boards.user_id
+             WHERE boards.year = $1 AND follows.follower_id = $2
+             ORDER BY boards.updated_at DESC`,
+            [options.year, options.followerId],
+          )
+        : await db.query(
+            `SELECT boards.*, users.username, users.display_name
+             FROM boards JOIN users ON users.id = boards.user_id
+             JOIN follows ON follows.followee_id = boards.user_id
+             WHERE follows.follower_id = $1
+             ORDER BY boards.updated_at DESC`,
+            [options.followerId],
+          )
+      : options.year
+        ? await db.query(
+            `SELECT boards.*, users.username, users.display_name
+             FROM boards JOIN users ON users.id = boards.user_id
+             WHERE boards.year = $1
+             ORDER BY boards.updated_at DESC`,
+            [options.year],
+          )
+        : await db.query(
+            `SELECT boards.*, users.username, users.display_name
+             FROM boards JOIN users ON users.id = boards.user_id
+             ORDER BY boards.updated_at DESC`,
+          );
     return result.rows.map((row) => ({
       id: row.id,
       userId: row.user_id,
@@ -393,7 +408,7 @@ export async function listBoards(options: { year: number; followerId?: string })
     ? new Set(data.follows.filter((item) => item.followerId === options.followerId).map((item) => item.followeeId))
     : null;
   return data.boards
-    .filter((board) => board.year === options.year && (!allowed || allowed.has(board.userId)))
+    .filter((board) => (options.year == null || board.year === options.year) && (!allowed || allowed.has(board.userId)))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Lilita_One, Nunito } from "next/font/google";
+
+import { SiteShell } from "@/components/site-shell";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -33,7 +35,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className={`${nunito.variable} ${display.variable}`}>
-      <body>{children}</body>
+      <body>
+        <SiteShell>{children}</SiteShell>
+      </body>
     </html>
   );
 }

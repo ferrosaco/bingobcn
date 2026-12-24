@@ -54,7 +54,14 @@ export function Wishlist({ year }: { year: EventYear }) {
     saveWishlist(selected, year).catch(() => undefined);
   }, [ready, selected, year]);
 
-  if (groups.length === 0) return null;
+  if (groups.length === 0) {
+    return (
+      <section className="wishlist" id="deseos" aria-label="Tu lista de deseos">
+        <h2>Lista de deseos</h2>
+        <p>Todavía no hay licencias de {year} para la lista de deseos.</p>
+      </section>
+    );
+  }
 
   const chosen = new Set(selected);
   function toggle(key: string) {

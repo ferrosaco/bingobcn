@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { editionFor, isEventYear } from "@/data/event-years";
+import { editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { scoreBoard } from "@/lib/score";
 import { sendPush } from "@/lib/server/push";
 import { currentUser } from "@/lib/server/session";
@@ -18,7 +18,9 @@ export async function POST(request: Request) {
     editorials?: string[];
   };
   const year = Number(body.year);
-  if (!isEventYear(year)) return NextResponse.json({ error: "Ese año no está abierto." }, { status: 400 });
+  if (!isEventYear(year) || year !== LATEST_EVENT_YEAR) {
+    return NextResponse.json({ error: "Solo se puede publicar el bingo del año más reciente." }, { status: 400 });
+  }
   const titles = Array.isArray(body.titles) ? body.titles.map((item) => String(item ?? "")) : [];
   const editorials = Array.isArray(body.editorials) ? body.editorials.map((item) => String(item ?? "")) : [];
   const edition = editionFor(year);

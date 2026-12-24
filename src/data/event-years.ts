@@ -3,7 +3,8 @@ import { HEART_CELLS, RED_CELLS, STAR_CELL } from "@/lib/board";
 
 export const EVENT_YEARS = [2026, 2027] as const;
 export type EventYear = (typeof EVENT_YEARS)[number];
-export const DEFAULT_EVENT_YEAR: EventYear = 2026;
+export const LATEST_EVENT_YEAR: EventYear = EVENT_YEARS[EVENT_YEARS.length - 1];
+export const DEFAULT_EVENT_YEAR: EventYear = LATEST_EVENT_YEAR;
 
 export type BingoRules = {
   redCells: number[];
