@@ -188,14 +188,20 @@
 
 .toolbar {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin: 16px 0 12px;
 }
 
-.toolbar-jump {
-  display: grid;
-  gap: 8px;
+.toolbar .tool-btn {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  padding: 6px 4px;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  white-space: normal;
 }
 
 .answers-bar {
@@ -225,34 +231,9 @@
   font-weight: 800;
 }
 
-@media (min-width: 640px) {
-  .toolbar {
-    grid-template-columns: 1fr 1.2fr auto;
-  }
-
-  .toolbar-jump {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (min-width: 960px) {
-  .toolbar-jump {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 .tool-btn {
   height: 44px;
   font-weight: 800;
-}
-
-.tool-btn-hits {
-  background: #ff2438;
-  color: #ffffff;
-}
-
-.tool-btn-hits:hover {
-  background: #e0182c;
 }
 
 .tool-btn-primary {

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowUp, Dices, Download, Pencil, Trash2 } from "lucide-react";
+import { ArrowUp, Dices, Download, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -430,15 +429,6 @@ export function BingoApp() {
         </header>
 
         <div className="toolbar">
-          <div className="toolbar-jump">
-            <Link href="/aciertos" className="tool-btn tool-btn-hits">
-              Ver aciertos
-            </Link>
-            <Link href="/lista" className="tool-btn tool-btn-quiet">
-              <Pencil />
-              Mi lista
-            </Link>
-          </div>
           <Button type="button" className="tool-btn tool-btn-primary" onClick={shuffle}>
             <Dices />
             Aleatorizar orden
