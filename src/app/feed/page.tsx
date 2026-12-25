@@ -3,10 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
+import { MangaSheet } from "@/components/manga-sheet";
 import { Button } from "@/components/ui/button";
+import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
 import { relativeTime } from "@/lib/relative-time";
 
 type CoverSource = "anilist" | "custom" | null;
+
+type WishCover = { title: string; editorial: string; coverUrl: string | null };
 
 type FeedItem =
   | {
@@ -18,6 +22,7 @@ type FeedItem =
       titles: string[];
       sources: CoverSource[];
       covers?: (string | null)[];
+      anilistIds?: (number | null)[];
       updatedAt: string;
       likeCount: number;
       liked: boolean;
@@ -30,6 +35,7 @@ type FeedItem =
       year: number;
       kind: "created" | "added";
       title: string;
+      wishes?: WishCover[];
       updatedAt: string;
       likeCount: number;
       liked: boolean;
@@ -42,19 +48,81 @@ function coverSrc(url: string): string {
   return `/api/cover?url=${encodeURIComponent(url)}`;
 }
 
-function CoverBoard({ covers }: { covers: (string | null)[] }) {
+function CoverBoard({
+  titles,
+  covers,
+  anilistIds,
+  onOpen,
+}: {
+  titles: string[];
+  covers: (string | null)[];
+  anilistIds: (number | null)[];
+  onOpen: (title: string, anilistId: number | null) => void;
+}) {
   return (
     <div className="feed-covers">
       {Array.from({ length: 25 }, (_, index) => {
         const cover = covers[index];
+        const title = titles[index]?.trim() ?? "";
         const src = cover ? coverSrc(cover) : null;
-        return src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={index} src={src} alt="" />
-        ) : (
-          <span key={index} />
+        if (!src) return <span key={index} />;
+        return (
+          <button
+            key={index}
+            type="button"
+            className="feed-cover-button"
+            onClick={() => onOpen(title, anilistIds[index] ?? null)}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt={title} />
+          </button>
         );
       })}
+    </div>
+  );
+}
+
+function WishGrid({ wishes }: { wishes: WishCover[] }) {
+  const overflow = wishes.length > 10;
+  const visible = overflow ? wishes.slice(0, 9) : wishes;
+  const hidden = overflow ? wishes.length - 10 : 0;
+  const blurred = overflow ? wishes[9] : null;
+  return (
+    <div className="feed-wish-grid">
+      {visible.map((wish) => {
+        const logo = wish.editorial ? publisherLogo(wish.editorial) : null;
+        const ink = publisherLogoInk(wish.editorial);
+        return (
+          <article className="feed-wish-card" key={`${wish.editorial}-${wish.title}`}>
+            <header className="feed-wish-band" style={{ background: publisherColor(wish.editorial) }}>
+              {logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logo} alt={wish.editorial} className={ink === "black" ? "is-ink" : undefined} />
+              ) : (
+                <span>{wish.editorial}</span>
+              )}
+            </header>
+            {wish.coverUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={coverSrc(wish.coverUrl)} alt={wish.title} />
+            ) : (
+              <span className="feed-wish-empty" />
+            )}
+          </article>
+        );
+      })}
+      {blurred ? (
+        <article className="feed-wish-card feed-wish-more">
+          <header className="feed-wish-band" style={{ background: publisherColor(blurred.editorial) }} />
+          {blurred.coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={coverSrc(blurred.coverUrl)} alt="" />
+          ) : (
+            <span className="feed-wish-empty" />
+          )}
+          <strong>+{hidden}</strong>
+        </article>
+      ) : null}
     </div>
   );
 }
@@ -76,6 +144,7 @@ export default function FeedPage() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<User[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [openManga, setOpenManga] = useState<{ title: string; anilistId: number | null } | null>(null);
 
   const refresh = useCallback(
     async (nextScope = scope) => {
@@ -218,12 +287,17 @@ export default function FeedPage() {
                 <li className="feed-card" key={`${item.feedKind}-${item.id}`}>
                   <FeedHead username={item.username} updatedAt={item.updatedAt} />
                   {item.feedKind === "board" ? (
-                    <CoverBoard covers={item.covers ?? []} />
+                    <CoverBoard
+                      titles={item.titles}
+                      covers={item.covers ?? []}
+                      anilistIds={item.anilistIds ?? []}
+                      onOpen={(title, anilistId) => setOpenManga({ title, anilistId })}
+                    />
                   ) : (
-                    <p>
-                      {item.kind === "created" ? "Ha creado una lista de deseos" : "Ha añadido a su lista de deseos"}
-                      {item.title ? ` · ${item.title}` : ""}
-                    </p>
+                    <>
+                      <p>{item.kind === "created" ? "Ha creado una lista de deseos" : "Ha añadido a su lista de deseos"}</p>
+                      <WishGrid wishes={item.wishes ?? []} />
+                    </>
                   )}
                   {user?.id !== item.userId ? (
                     <Button type="button" variant={item.liked ? "default" : "outline"} onClick={() => void like(item)}>
@@ -238,6 +312,9 @@ export default function FeedPage() {
           )}
         </section>
       </div>
+      {openManga ? (
+        <MangaSheet title={openManga.title} anilistId={openManga.anilistId} onClose={() => setOpenManga(null)} />
+      ) : null}
     </main>
   );
 }

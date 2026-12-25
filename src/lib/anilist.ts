@@ -8,6 +8,35 @@ const MEDIA_FIELDS = `
   coverImage { extraLarge }
 `;
 
+const DETAIL_FIELDS = `
+  id
+  idMal
+  siteUrl
+  title { romaji english native userPreferred }
+  format
+  status
+  description(asHtml: false)
+  startDate { year month day }
+  endDate { year month day }
+  chapters
+  volumes
+  countryOfOrigin
+  source
+  isLicensed
+  coverImage { extraLarge large color }
+  bannerImage
+  genres
+  synonyms
+  averageScore
+  meanScore
+  popularity
+  favourites
+  tags { name rank isMediaSpoiler }
+  staff(perPage: 8) { edges { role node { name { full } } } }
+  relations { edges { relationType node { id title { romaji english } format type } } }
+  externalLinks { site url }
+`;
+
 const SEARCH_QUERY = `
   query ($texto: String) {
     Page(perPage: 8) {
@@ -19,6 +48,12 @@ const SEARCH_QUERY = `
 const BY_ID_QUERY = `
   query ($id: Int) {
     Media(id: $id) { ${MEDIA_FIELDS} }
+  }
+`;
+
+const DETAIL_QUERY = `
+  query ($id: Int) {
+    Media(id: $id, type: MANGA) { ${DETAIL_FIELDS} }
   }
 `;
 
@@ -39,6 +74,38 @@ export type AnilistWork = {
   format: string | null;
 };
 
+export type AnilistDetail = {
+  id: number;
+  idMal: number | null;
+  siteUrl: string | null;
+  title: string;
+  romaji: string;
+  english: string;
+  native: string;
+  format: string | null;
+  status: string | null;
+  description: string;
+  startDate: string | null;
+  endDate: string | null;
+  chapters: number | null;
+  volumes: number | null;
+  countryOfOrigin: string | null;
+  source: string | null;
+  isLicensed: boolean | null;
+  coverUrl: string | null;
+  bannerUrl: string | null;
+  genres: string[];
+  synonyms: string[];
+  averageScore: number | null;
+  meanScore: number | null;
+  popularity: number | null;
+  favourites: number | null;
+  tags: { name: string; rank: number | null }[];
+  staff: { role: string; name: string }[];
+  relations: { relation: string; title: string; format: string | null }[];
+  links: { site: string; url: string }[];
+};
+
 function toWork(media: Media): AnilistWork | null {
   const coverUrl = media.coverImage.extraLarge;
   if (!coverUrl) return null;
@@ -52,6 +119,23 @@ function toWork(media: Media): AnilistWork | null {
     year: media.startDate?.year ?? null,
     format: media.format,
   };
+}
+
+function plain(text: string | null | undefined): string {
+  return (text ?? "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .trim();
+}
+
+function dateText(value: { year: number | null; month: number | null; day: number | null } | null): string | null {
+  if (!value?.year) return null;
+  const month = value.month ? String(value.month).padStart(2, "0") : "";
+  const day = value.day ? String(value.day).padStart(2, "0") : "";
+  return [value.year, month, day].filter(Boolean).join("-");
 }
 
 async function ask<T>(query: string, variables: Record<string, unknown>): Promise<T> {
@@ -90,4 +174,86 @@ export async function searchManga(text: string): Promise<AnilistWork[]> {
 export async function mangaById(id: number): Promise<AnilistWork | null> {
   const data = await ask<{ Media: Media | null }>(BY_ID_QUERY, { id });
   return data.Media ? toWork(data.Media) : null;
+}
+
+export async function mangaDetail(id: number): Promise<AnilistDetail | null> {
+  const data = await ask<{
+    Media: {
+      id: number;
+      idMal: number | null;
+      siteUrl: string | null;
+      title: { romaji: string | null; english: string | null; native: string | null; userPreferred: string | null };
+      format: string | null;
+      status: string | null;
+      description: string | null;
+      startDate: { year: number | null; month: number | null; day: number | null } | null;
+      endDate: { year: number | null; month: number | null; day: number | null } | null;
+      chapters: number | null;
+      volumes: number | null;
+      countryOfOrigin: string | null;
+      source: string | null;
+      isLicensed: boolean | null;
+      coverImage: { extraLarge: string | null; large: string | null; color: string | null } | null;
+      bannerImage: string | null;
+      genres: string[] | null;
+      synonyms: string[] | null;
+      averageScore: number | null;
+      meanScore: number | null;
+      popularity: number | null;
+      favourites: number | null;
+      tags: { name: string; rank: number | null; isMediaSpoiler: boolean | null }[] | null;
+      staff: { edges: { role: string | null; node: { name: { full: string | null } | null } | null }[] | null } | null;
+      relations: {
+        edges: { relationType: string | null; node: { title: { romaji: string | null; english: string | null } | null; format: string | null } | null }[] | null;
+      } | null;
+      externalLinks: { site: string | null; url: string | null }[] | null;
+    } | null;
+  }>(DETAIL_QUERY, { id });
+  const media = data.Media;
+  if (!media) return null;
+  const romaji = media.title.romaji?.trim() || "";
+  const english = media.title.english?.trim() || "";
+  return {
+    id: media.id,
+    idMal: media.idMal,
+    siteUrl: media.siteUrl,
+    title: media.title.userPreferred?.trim() || english || romaji || "Sin título",
+    romaji,
+    english,
+    native: media.title.native?.trim() || "",
+    format: media.format,
+    status: media.status,
+    description: plain(media.description),
+    startDate: dateText(media.startDate),
+    endDate: dateText(media.endDate),
+    chapters: media.chapters,
+    volumes: media.volumes,
+    countryOfOrigin: media.countryOfOrigin,
+    source: media.source,
+    isLicensed: media.isLicensed,
+    coverUrl: media.coverImage?.extraLarge || media.coverImage?.large || null,
+    bannerUrl: media.bannerImage,
+    genres: media.genres ?? [],
+    synonyms: media.synonyms ?? [],
+    averageScore: media.averageScore,
+    meanScore: media.meanScore,
+    popularity: media.popularity,
+    favourites: media.favourites,
+    tags: (media.tags ?? [])
+      .filter((tag) => tag.name && !tag.isMediaSpoiler)
+      .map((tag) => ({ name: tag.name, rank: tag.rank })),
+    staff: (media.staff?.edges ?? [])
+      .map((edge) => ({ role: edge.role?.trim() || "", name: edge.node?.name?.full?.trim() || "" }))
+      .filter((edge) => edge.name),
+    relations: (media.relations?.edges ?? [])
+      .map((edge) => ({
+        relation: edge.relationType?.trim() || "",
+        title: edge.node?.title?.english?.trim() || edge.node?.title?.romaji?.trim() || "",
+        format: edge.node?.format ?? null,
+      }))
+      .filter((edge) => edge.title),
+    links: (media.externalLinks ?? [])
+      .map((link) => ({ site: link.site?.trim() || "", url: link.url?.trim() || "" }))
+      .filter((link) => link.url),
+  };
 }

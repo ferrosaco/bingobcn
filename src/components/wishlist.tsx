@@ -107,11 +107,14 @@ export function Wishlist({ year }: { year: EventYear }) {
     shared.current = selected;
     if (added.length === 0) return;
     const kind = previous.size === 0 ? "created" : "added";
-    const title = added[0]?.split("\u0000")[1] ?? "";
+    const items = added.map((id) => {
+      const [editorial, title] = id.split("\u0000");
+      return { editorial: editorial ?? "", title: title ?? "" };
+    });
     void fetch("/api/feed/wishlist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ year, kind, title }),
+      body: JSON.stringify({ year, kind, title: items[0]?.title ?? "", items }),
     });
   }, [ready, selected, user, year]);
 

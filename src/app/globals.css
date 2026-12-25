@@ -2324,7 +2324,22 @@ select.editorial-input option {
 }
 
 .license-top {
-  margin-top: 18px;
+  margin-top: 0;
+  padding: 18px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.license-top h2 {
+  margin: 0 0 4px;
+  color: #17324c;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.license-top-empty {
+  margin: 18px 0 0;
 }
 
 .license-top-list {
@@ -2384,8 +2399,120 @@ select.editorial-input option {
   filter: brightness(0);
 }
 
-.license-top > button {
+.license-top > .license-chart-action {
   margin-top: 10px;
+}
+
+.feed-cover-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.feed-cover-button img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.feed-wish-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.feed-wish-card {
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e7f7fc;
+}
+
+.feed-wish-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 3px 4px;
+}
+
+.feed-wish-band img {
+  display: block;
+  width: auto;
+  height: 12px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.feed-wish-band img.is-ink {
+  filter: brightness(0);
+}
+
+.feed-wish-band span {
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.feed-wish-card > img,
+.feed-wish-empty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+
+.feed-wish-more {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.feed-wish-more img,
+.feed-wish-more .feed-wish-empty {
+  flex: 1 1 auto;
+  filter: blur(7px);
+  transform: scale(1.08);
+}
+
+.feed-wish-more strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 1.7rem;
+  font-weight: 800;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+}
+
+.manga-sheet {
+  max-height: min(86vh, 760px);
+  overflow: auto;
+}
+
+.manga-sheet-body {
+  display: grid;
+  gap: 6px;
+}
+
+.manga-sheet-body > img {
+  width: 120px;
+  border-radius: 8px;
+}
+
+.manga-sheet-body p {
+  margin: 0;
+}
+
+.manga-sheet-desc {
+  white-space: pre-wrap;
 }
 
 .account-privacy {

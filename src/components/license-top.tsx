@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import type { EventYear } from "@/data/event-years";
 import { publisherColor, publisherLogoInk } from "@/data/publishers";
 
@@ -54,44 +53,43 @@ export function LicenseTop({ year }: { year: EventYear }) {
   return (
     <section className="license-top" aria-label="Top 10">
       <h2>Top 10</h2>
-      <div className="account-actions">
-        <Button
+      <div className="license-chart-actions">
+        <button
           type="button"
-          variant={view === "requested" ? "default" : "outline"}
+          className="license-chart-action"
+          aria-pressed={view === "requested"}
           onClick={() => {
             setView("requested");
             setExpanded(false);
           }}
         >
           Más pedidas
-        </Button>
-        <Button
+        </button>
+        <button
           type="button"
-          variant={view === "hits" ? "default" : "outline"}
+          className="license-chart-action"
+          aria-pressed={view === "hits"}
           onClick={() => {
             setView("hits");
             setExpanded(false);
           }}
         >
           Más acertadas
-        </Button>
-        <Button
+        </button>
+        <button
           type="button"
-          variant={view === "lists" ? "default" : "outline"}
+          className="license-chart-action"
+          aria-pressed={view === "lists"}
           onClick={() => {
             setView("lists");
             setExpanded(false);
           }}
         >
           En más listas
-        </Button>
+        </button>
       </div>
-      {view === "hits" && hits.length === 0 ? (
-        <p>No se puede mostrar esta información.</p>
-      ) : view === "lists" && lists.length === 0 ? (
-        <p>No se puede mostrar esta información.</p>
-      ) : items.length === 0 ? (
-        <p>Todavía no hay licencias pedidas.</p>
+      {items.length === 0 ? (
+        <p className="license-top-empty">Aún no hay información suficiente como para mostrar datos aquí.</p>
       ) : (
         <>
           <ol className="license-top-list">
@@ -124,9 +122,9 @@ export function LicenseTop({ year }: { year: EventYear }) {
             ))}
           </ol>
           {items.length > 10 ? (
-            <Button type="button" variant="outline" onClick={() => setExpanded((value) => !value)}>
+            <button type="button" className="license-chart-action" onClick={() => setExpanded((value) => !value)}>
               {expanded ? "Ver menos" : "ver todo"}
-            </Button>
+            </button>
           ) : null}
         </>
       )}

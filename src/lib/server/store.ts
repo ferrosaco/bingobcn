@@ -41,6 +41,7 @@ export type WishlistPost = {
   year: number;
   kind: "created" | "added";
   title: string;
+  items: { title: string; editorial: string }[];
   updatedAt: string;
   likeCount: number;
   liked: boolean;
@@ -111,6 +112,10 @@ async function readFileStoreUnlocked(): Promise<StoreData> {
       likeCount: board.likeCount ?? 0,
       liked: false,
     }));
+    data.posts = (data.posts ?? []).map((post) => ({
+      ...post,
+      items: post.items ?? [],
+    }));
     return data;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return emptyStore();
@@ -162,6 +167,7 @@ async function ensureSchema(db: Pool): Promise<void> {
       UNIQUE (user_id, year)
     );
     ALTER TABLE boards ADD COLUMN IF NOT EXISTS sources JSONB NOT NULL DEFAULT '[]';
+    ALTER TABLE wishlist_posts ADD COLUMN IF NOT EXISTS items JSONB NOT NULL DEFAULT '[]';
     CREATE TABLE IF NOT EXISTS wishlist_posts (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
@@ -220,13 +226,28 @@ function foldUsername(username: string): string {
     .toLocaleLowerCase("es")
     .normalize("NFD")
     .replace(/\p{M}+/gu, "")
-    .replace(/[^a-z0-9]/g, "");
+    .replace(/[^a-z0-9.]/g, "")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^\.+|\.+$/g, "");
+}
+
+function socialUsername(username: string): string {
+  const clean = username
+    .trim()
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .replace(/[^a-z0-9.-]/g, "")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 64);
+  return clean || "jugador";
 }
 
 export async function createPasswordUser(username: string, password: string): Promise<PublicUser> {
   const clean = foldUsername(username);
-  if (!/^[a-z0-9]{3,24}$/.test(clean)) {
-    throw new Error("El usuario solo puede tener minúsculas sin tilde y números, entre 3 y 24 caracteres.");
+  if (!/^[a-z0-9]+(?:\.[a-z0-9]+)*$/.test(clean) || clean.length < 3 || clean.length > 24) {
+    throw new Error("El usuario solo puede tener minúsculas sin tilde, números y puntos, entre 3 y 24 caracteres.");
   }
   if (password.length < 8) throw new Error("La contraseña tiene que tener al menos 8 caracteres.");
   const user: UserRecord = {
@@ -282,7 +303,7 @@ export async function upsertSocialUser(input: {
   blueskyDid?: string;
 }): Promise<PublicUser> {
   const db = database();
-  const username = foldUsername(input.username).slice(0, 24) || "jugador";
+  const username = socialUsername(input.username);
   if (db) {
     await ensureSchema(db);
     const existing = input.googleId
@@ -290,13 +311,20 @@ export async function upsertSocialUser(input: {
       : await db.query("SELECT * FROM users WHERE bluesky_did = $1", [input.blueskyDid]);
     if (existing.rows[0]) {
       const row = existing.rows[0];
+      if (input.blueskyDid && username !== "jugador" && row.username !== username) {
+        const taken = await db.query("SELECT 1 FROM users WHERE username = $1 AND id <> $2", [username, row.id]);
+        if (taken.rowCount === 0) {
+          await db.query("UPDATE users SET username = $1 WHERE id = $2", [username, row.id]);
+          return { id: row.id, username, displayName: row.display_name };
+        }
+      }
       return { id: row.id, username: row.username, displayName: row.display_name };
     }
     let candidate = username;
     for (let i = 0; i < 20; i += 1) {
       const taken = await db.query("SELECT 1 FROM users WHERE username = $1", [candidate]);
       if (taken.rowCount === 0) break;
-      candidate = `${username.slice(0, 20)}${i + 1}`;
+      candidate = `${username.slice(0, 60)}${i + 1}`;
     }
     const id = randomBytes(12).toString("hex");
     await db.query(
@@ -309,11 +337,20 @@ export async function upsertSocialUser(input: {
   const found = data.users.find((user) =>
     input.googleId ? user.googleId === input.googleId : user.blueskyDid === input.blueskyDid,
   );
-  if (found) return publicUser(found);
+  if (found) {
+    if (input.blueskyDid && username !== "jugador" && found.username !== username) {
+      const taken = data.users.some((user) => user.username === username && user.id !== found.id);
+      if (!taken) {
+        found.username = username;
+        await writeFileStore(data);
+      }
+    }
+    return publicUser(found);
+  }
   let candidate = username;
   let n = 1;
   while (data.users.some((user) => user.username === candidate)) {
-    candidate = `${username.slice(0, 20)}${n}`;
+    candidate = `${username.slice(0, 60)}${n}`;
     n += 1;
   }
   const user: UserRecord = {
@@ -751,7 +788,12 @@ export async function publishWishlistPost(input: {
   year: number;
   kind: "created" | "added";
   title: string;
+  items?: { title: string; editorial: string }[];
 }): Promise<WishlistPost> {
+  const items = (input.items ?? [])
+    .map((item) => ({ title: item.title.trim(), editorial: item.editorial.trim() }))
+    .filter((item) => item.title)
+    .slice(0, 400);
   const post: WishlistPost = {
     id: randomBytes(12).toString("hex"),
     userId: input.user.id,
@@ -759,7 +801,8 @@ export async function publishWishlistPost(input: {
     displayName: input.user.displayName,
     year: input.year,
     kind: input.kind,
-    title: input.title,
+    title: input.title || items[0]?.title || "",
+    items,
     updatedAt: new Date().toISOString(),
     likeCount: 0,
     liked: false,
@@ -768,8 +811,8 @@ export async function publishWishlistPost(input: {
   if (db) {
     await ensureSchema(db);
     await db.query(
-      "INSERT INTO wishlist_posts (id, user_id, year, kind, title, updated_at) VALUES ($1, $2, $3, $4, $5, $6)",
-      [post.id, post.userId, post.year, post.kind, post.title, post.updatedAt],
+      "INSERT INTO wishlist_posts (id, user_id, year, kind, title, items, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+      [post.id, post.userId, post.year, post.kind, post.title, JSON.stringify(post.items), post.updatedAt],
     );
     return post;
   }
@@ -808,6 +851,7 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
       year: row.year,
       kind: row.kind,
       title: row.title,
+      items: Array.isArray(row.items) ? row.items : [],
       updatedAt: new Date(row.updated_at).toISOString(),
       likeCount: 0,
       liked: false,

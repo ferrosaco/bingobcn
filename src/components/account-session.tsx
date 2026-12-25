@@ -20,7 +20,8 @@ function foldUsername(value: string): string {
     .toLocaleLowerCase("es")
     .normalize("NFD")
     .replace(/\p{M}+/gu, "")
-    .replace(/[^a-z0-9]/g, "");
+    .replace(/[^a-z0-9.]/g, "")
+    .replace(/\.{2,}/g, ".");
 }
 
 function BlueskyLogo() {
