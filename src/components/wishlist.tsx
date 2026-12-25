@@ -380,7 +380,10 @@ export function Wishlist({ year }: { year: EventYear }) {
               <img className="wishlist-poster-mark" src="/manga-barcelona-logo.png" alt="Manga Barcelona" />
               <h2>
                 Mi lista de deseos
-                <span className="wishlist-tag">#wishlistBCN{String(year).slice(-2)} · Haz el tuyo en bingobcn.eu</span>
+                <span className="wishlist-tag">
+                  #wishlistBCN{String(year).slice(-2)}
+                  {user ? ` de @${user.username}` : ""} · Haz el tuyo en bingobcn.eu
+                </span>
               </h2>
             </header>
             <div className="wishlist-poster-rows">

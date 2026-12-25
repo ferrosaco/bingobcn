@@ -58,10 +58,14 @@ export type HitEvent = {
 
 export type NotificationItem = {
   id: string;
-  kind: "like" | "follow" | "hit" | "friend-hit" | "announce";
+  kind: "like" | "follow" | "announce";
   username: string;
   text: string;
   createdAt: string;
+  editorial?: string;
+  logoUrl?: string | null;
+  target?: "board" | "list";
+  followsBack?: boolean;
 };
 
 type UserRecord = PublicUser & {
@@ -1322,10 +1326,11 @@ export async function listNotifications(userId: string): Promise<NotificationIte
         id: `like:${row.user_id}:${row.target_type}:${row.target_id}`,
         kind: "like",
         username: row.username,
+        target: row.target_type === "board" ? "board" : "list",
         text:
           row.target_type === "board"
-            ? `@${row.username} le ha dado like a tu bingo.`
-            : `@${row.username} le ha dado like a tu lista de deseos.`,
+            ? `A @${row.username} le gusta tu bingo`
+            : `A @${row.username} le gusta tu lista`,
         createdAt: new Date(row.created_at).toISOString(),
       });
     }
@@ -1360,10 +1365,11 @@ export async function listNotifications(userId: string): Promise<NotificationIte
         id: `like:${like.userId}:${like.targetType}:${like.targetId}`,
         kind: "like",
         username: actor.username,
+        target: like.targetType === "board" ? "board" : "list",
         text:
           like.targetType === "board"
-            ? `@${actor.username} le ha dado like a tu bingo.`
-            : `@${actor.username} le ha dado like a tu lista de deseos.`,
+            ? `A @${actor.username} le gusta tu bingo`
+            : `A @${actor.username} le gusta tu lista`,
         createdAt: like.createdAt ?? new Date(0).toISOString(),
       });
     }
@@ -1379,30 +1385,13 @@ export async function listNotifications(userId: string): Promise<NotificationIte
       });
     }
   }
-  const hits = await listHitEvents();
-  const friendHits = await listHitEvents({ followerId: userId });
-  const friendIds = new Set(friendHits.map((item) => item.userId));
-  for (const hit of hits) {
-    if (hit.userId === userId) continue;
-    items.push({
-      id: `hit:${hit.id}`,
-      kind: "hit",
-      username: hit.username,
-      text: `@${hit.username} ha acertado ${hit.title}.`,
-      createdAt: hit.createdAt,
-    });
-    if (friendIds.has(hit.userId)) {
-      items.push({
-        id: `friend-hit:${hit.id}`,
-        kind: "friend-hit",
-        username: hit.username,
-        text: `Tu amigo @${hit.username} ha acertado ${hit.title}.`,
-        createdAt: hit.createdAt,
-      });
-    }
+  const following = new Set((await listFollowing(userId)).map((item) => item.username));
+  for (const item of items) {
+    if (item.kind === "follow") item.followsBack = following.has(item.username);
   }
   const { EVENT_YEARS, editionFor } = await import("@/data/event-years");
   const { licensesByPublisher } = await import("@/data/answers");
+  const { publisherLogo } = await import("@/data/publishers");
   for (const year of EVENT_YEARS) {
     const edition = editionFor(year);
     for (const group of licensesByPublisher(edition.licenses, [])) {
@@ -1412,6 +1401,8 @@ export async function listNotifications(userId: string): Promise<NotificationIte
         id: `announce:${year}:${group.editorial}`,
         kind: "announce",
         username: group.editorial,
+        editorial: group.editorial,
+        logoUrl: publisherLogo(group.editorial),
         text: `¡${group.editorial} ha anunciado ${count} ${count === 1 ? "licencia" : "licencias"}!`,
         createdAt: edition.announcedAt,
       });

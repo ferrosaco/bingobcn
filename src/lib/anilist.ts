@@ -214,12 +214,18 @@ export async function searchManga(text: string): Promise<AnilistWork[]> {
 }
 
 export async function searchWorks(text: string): Promise<AnilistWork[]> {
+  const manga = await searchManga(text);
+  if (manga.length > 0) return manga;
   const data = await ask<{ Page: { media: Media[] } }>(SEARCH_ANY_QUERY, { texto: text });
   const works = data.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null);
   const folded = foldTitle(text);
   if (works.length > 0 || folded === text.trim().toLocaleLowerCase("es")) return works;
   const retry = await ask<{ Page: { media: Media[] } }>(SEARCH_ANY_QUERY, { texto: folded });
   return retry.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null);
+}
+
+export function isAnimeFormat(format: string | null | undefined): boolean {
+  return format === "TV" || format === "TV_SHORT" || format === "MOVIE" || format === "SPECIAL" || format === "OVA" || format === "ONA" || format === "MUSIC";
 }
 
 export function foldTitle(value: string): string {

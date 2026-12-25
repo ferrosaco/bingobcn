@@ -1,32 +1,30 @@
 "use client";
 
+import { Heart, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { Button } from "@/components/ui/button";
+import { publisherColor, publisherLogoInk } from "@/data/publishers";
 import { relativeTime } from "@/lib/relative-time";
 
 type NotificationItem = {
   id: string;
-  kind: "like" | "follow" | "hit" | "friend-hit" | "announce";
+  kind: "like" | "follow" | "announce";
   username: string;
   text: string;
   createdAt: string;
+  editorial?: string;
+  logoUrl?: string | null;
+  followsBack?: boolean;
 };
-
-const GROUPS: { kind: NotificationItem["kind"]; title: string }[] = [
-  { kind: "like", title: "Likes" },
-  { kind: "follow", title: "Gente que te sigue" },
-  { kind: "announce", title: "Anuncios de licencias" },
-  { kind: "hit", title: "Anuncios de aciertos" },
-  { kind: "friend-hit", title: "Aciertos de tus amigos" },
-];
 
 export default function NotificationsPage() {
   const { user, openAccount, ready } = useAccount();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     if (!ready) return;
@@ -59,6 +57,29 @@ export default function NotificationsPage() {
       .finally(() => setLoading(false));
   }, [openAccount, ready, user]);
 
+  async function followBack(username: string) {
+    setBusy(username);
+    try {
+      const response = await fetch("/api/feed/follow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, follow: true }),
+      });
+      if (!response.ok) {
+        const data = (await response.json()) as { error?: string };
+        setNotice(data.error ?? "No se ha podido seguir.");
+        return;
+      }
+      setItems((current) =>
+        current.map((item) => (item.kind === "follow" && item.username === username ? { ...item, followsBack: true } : item)),
+      );
+    } catch {
+      setNotice("No se ha podido seguir.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <main className="bingo-page">
       <div className="page-column">
@@ -68,7 +89,7 @@ export default function NotificationsPage() {
         <section className="feed-panel" aria-label="Notificaciones">
           {!user ? (
             <div className="account-actions">
-              <p>Entra para ver tus likes, seguidores, anuncios de licencias y aciertos.</p>
+              <p>Entra para ver tus likes, seguidores y anuncios de licencias.</p>
               <Button type="button" onClick={() => openAccount("Entra para ver tus notificaciones.")}>
                 Entrar
               </Button>
@@ -80,28 +101,53 @@ export default function NotificationsPage() {
           ) : items.length === 0 ? (
             <p className="feed-status">Todavía no hay notificaciones.</p>
           ) : (
-            GROUPS.map((group) => {
-              const groupItems = items.filter((item) => item.kind === group.kind);
-              return (
-                <section className="notify-group" key={group.kind}>
-                  <h2>{group.title}</h2>
-                  {groupItems.length === 0 ? (
-                    <p>Nada por aquí todavía.</p>
-                  ) : (
-                    <ul className="feed-list">
-                      {groupItems.map((item) => (
-                        <li className="feed-card" key={item.id}>
-                          <div className="feed-card-head">
-                            <p>{item.text}</p>
-                            {item.createdAt ? <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time> : null}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              );
-            })
+            <ul className="feed-list">
+              {items.map((item) => (
+                <li className="feed-card notify-card" key={item.id}>
+                  <div className="notify-row">
+                    {item.kind === "announce" ? (
+                      <span
+                        className="feed-publisher-logo notify-logo"
+                        style={{ background: publisherColor(item.editorial ?? item.username) }}
+                      >
+                        {item.logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.logoUrl}
+                            alt={item.editorial ?? item.username}
+                            className={publisherLogoInk(item.editorial ?? item.username) === "black" ? "is-ink" : undefined}
+                          />
+                        ) : (
+                          <strong>{item.editorial ?? item.username}</strong>
+                        )}
+                      </span>
+                    ) : item.kind === "follow" ? (
+                      <span className="notify-icon" aria-hidden="true">
+                        <UserPlus />
+                      </span>
+                    ) : (
+                      <span className="notify-icon" aria-hidden="true">
+                        <Heart />
+                      </span>
+                    )}
+                    <div className="notify-copy">
+                      <p>{item.text}</p>
+                      {item.createdAt ? <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time> : null}
+                    </div>
+                    {item.kind === "follow" && !item.followsBack ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy === item.username}
+                        onClick={() => void followBack(item.username)}
+                      >
+                        Seguir también
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </div>

@@ -16,7 +16,7 @@ function catalogMatch(year: number, title: string) {
 }
 
 function coverKey(title: string) {
-  return `anilist-work-v2:${foldTitle(title)}`;
+  return `anilist-work-v3:${foldTitle(title)}`;
 }
 
 function cachedHit(cached: CoverHit | string | null | undefined, catalogCover: string | null): CoverHit | null {
@@ -122,9 +122,9 @@ export async function cachedAnilistId(title: string): Promise<number | null> {
 const DETAIL_TTL = 1000 * 60 * 60 * 24 * 7;
 
 export async function cachedMangaDetail<T>(id: number): Promise<T | null> {
-  return kvGet<T>(`anilist-detail-v1:${id}`);
+  return kvGet<T>(`anilist-detail-v2:${id}`);
 }
 
 export async function storeMangaDetail(id: number, detail: unknown): Promise<void> {
-  await kvSet(`anilist-detail-v1:${id}`, detail, Date.now() + DETAIL_TTL);
+  await kvSet(`anilist-detail-v2:${id}`, detail, Date.now() + DETAIL_TTL);
 }

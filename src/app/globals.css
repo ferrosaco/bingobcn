@@ -336,7 +336,7 @@
 }
 
 .board-layout.is-exporting.has-titles .sheet-header {
-  display: block;
+  display: none;
 }
 
 .board-layout.is-exporting.has-titles .grid5 {
@@ -578,6 +578,12 @@ select.editorial-input option {
   font-size: 1.05rem;
   font-weight: 800;
   line-height: 1.28;
+}
+
+.board-layout.is-exporting.has-titles .export-hash {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  padding-top: 0;
 }
 
 .export-legend p {
@@ -860,6 +866,11 @@ select.editorial-input option {
 
 .hash {
   align-self: end;
+}
+
+.hash,
+.export-hash {
+  white-space: nowrap;
 }
 
 .hash-invite {
@@ -1215,12 +1226,16 @@ select.editorial-input option {
 }
 
 .wishlist-actions .wishlist-add,
-.wishlist-actions .wishlist-clear,
+.wishlist-actions .wishlist-clear {
+  flex: 0 0 auto;
+  padding: 0 12px;
+}
+
 .wishlist-actions .wishlist-export,
 .wishlist-actions .wishlist-publish {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 10px;
 }
 
 .feed-scope {
@@ -2410,7 +2425,7 @@ select.editorial-input option {
   margin: 8px 0;
 }
 
-.feed-covers img,
+.feed-covers .feed-cover-button > img,
 .feed-covers .feed-cover-button > span,
 .feed-covers .cover-skeleton {
   display: block;
@@ -2433,7 +2448,13 @@ select.editorial-input option {
 }
 
 .feed-covers .feed-wish-band img {
+  width: auto;
   height: 12px;
+  max-width: 92%;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border-radius: 0;
+  background: transparent;
 }
 
 .cover-skeleton {
@@ -2714,12 +2735,9 @@ select.editorial-input option {
   color: inherit;
 }
 
-.feed-cover-row .feed-wish-more strong {
-  inset: 0;
-}
-
+.feed-cover-row .feed-wish-more strong,
 .feed-cover-row.has-count .feed-wish-more strong {
-  inset: 0 0 20px;
+  inset: 0;
 }
 
 .feed-wish-more .feed-hit-count {
@@ -3131,17 +3149,53 @@ select.editorial-input option {
   height: 20px;
 }
 
-.notify-group {
-  margin-top: 18px;
+.notify-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.notify-group h2 {
-  margin: 0 0 8px;
-  font-size: 1.05rem;
+.notify-logo {
+  flex: none;
 }
 
-.notify-group p {
+.notify-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 999px;
+  background: #e7f7fc;
+  color: #0e86ae;
+}
+
+.notify-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.notify-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.notify-copy p,
+.notify-copy time {
   margin: 0;
+}
+
+.notify-copy time {
+  display: block;
+  margin-top: 2px;
+  color: #3e6278;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.notify-row .inline-flex,
+.notify-row button {
+  flex: none;
 }
 
 .page-column {

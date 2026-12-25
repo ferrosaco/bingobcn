@@ -793,6 +793,7 @@ export function BingoApp() {
               </div>
               <p className="hash">
                 #BINGObcn{String(year).slice(2)}
+                {user ? ` de @${user.username}` : ""}
                 {exporting ? <span className="hash-invite"> · Haz el tuyo en bingobcn.eu</span> : null}
               </p>
               <label className="score-line">
@@ -919,10 +920,6 @@ export function BingoApp() {
               <p>PUNTOS</p>
               <p>ROJA (x3 con ed.)</p>
               <p>LÍNEA (puntos x2)</p>
-              <p className="export-hash">
-                #BINGObcn{String(year).slice(2)}
-                <span className="hash-invite"> · Haz el tuyo en bingobcn.eu</span>
-              </p>
             </div>
             <div className="export-legend-side">
               <p className="legend-mark">
@@ -935,6 +932,11 @@ export function BingoApp() {
               </p>
               <p className="export-score">Puntuación:{shownScore ? ` ${shownScore}` : ""}</p>
             </div>
+            <p className="export-hash">
+              #BINGObcn{String(year).slice(2)}
+              {user ? ` de @${user.username}` : ""}
+              <span className="hash-invite"> · Haz el tuyo en bingobcn.eu</span>
+            </p>
           </footer>
         </section>
         </div>

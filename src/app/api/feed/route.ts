@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { editionFor, EVENT_YEARS, isEventYear } from "@/data/event-years";
+import { editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { licensesByPublisher } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
 import { catalogWish } from "@/lib/server/covers";
@@ -23,34 +23,35 @@ export async function GET(request: Request) {
   if (scope === "friends" && !user) {
     return NextResponse.json({ error: "Entra para ver los bingos de tus amigos." }, { status: 401 });
   }
-  const items = await listFeed({
-    followerId: scope === "friends" ? user?.id : undefined,
-    viewerId: user?.id,
-  });
+  const items = (
+    await listFeed({
+      followerId: scope === "friends" ? user?.id : undefined,
+      viewerId: user?.id,
+    })
+  ).filter((item) => item.year === LATEST_EVENT_YEAR);
   const following = user ? await listFollowing(user.id) : [];
 
   const announcements = [];
-  for (const year of EVENT_YEARS) {
-    const edition = editionFor(year);
-    const counts = await titleBoardCounts(year);
-    for (const group of licensesByPublisher(edition.licenses, [])) {
-      if (group.items.length === 0) continue;
-      announcements.push({
-        feedKind: "announce" as const,
-        id: `announce:${year}:${group.editorial}`,
-        year,
+  const year = LATEST_EVENT_YEAR;
+  const edition = editionFor(year);
+  const counts = await titleBoardCounts(year);
+  for (const group of licensesByPublisher(edition.licenses, [])) {
+    if (group.items.length === 0) continue;
+    announcements.push({
+      feedKind: "announce" as const,
+      id: `announce:${year}:${group.editorial}`,
+      year,
+      editorial: group.editorial,
+      logoUrl: publisherLogo(group.editorial),
+      updatedAt: edition.announcedAt,
+      wishes: group.items.map((item) => ({
+        title: item.title,
         editorial: group.editorial,
-        logoUrl: publisherLogo(group.editorial),
-        updatedAt: edition.announcedAt,
-        wishes: group.items.map((item) => ({
-          title: item.title,
-          editorial: group.editorial,
-          coverUrl: item.coverUrl ?? null,
-          anilistId: null,
-          boardCount: counts.get(item.title.trim().toLocaleLowerCase("es")) ?? 0,
-        })),
-      });
-    }
+        coverUrl: item.coverUrl ?? null,
+        anilistId: null,
+        boardCount: counts.get(item.title.trim().toLocaleLowerCase("es")) ?? 0,
+      })),
+    });
   }
 
   const friendHits = [];
@@ -58,6 +59,7 @@ export async function GET(request: Request) {
     const hits = await listHitEvents({ followerId: user.id });
     const groups = new Map<string, typeof hits>();
     for (const hit of hits) {
+      if (hit.year !== LATEST_EVENT_YEAR) continue;
       const license = licenseFor(hit.year, hit.title);
       const editorial = license?.editorial?.trim() || "";
       if (!editorial) continue;
