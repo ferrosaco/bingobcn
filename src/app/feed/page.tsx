@@ -10,7 +10,7 @@ import { relativeTime } from "@/lib/relative-time";
 
 type CoverSource = "anilist" | "custom" | null;
 
-type WishCover = { title: string; editorial: string; coverUrl: string | null };
+type WishCover = { title: string; editorial: string; coverUrl: string | null; anilistId?: number | null };
 
 type FeedItem =
   | {
@@ -82,44 +82,60 @@ function CoverBoard({
   );
 }
 
-function WishGrid({ wishes }: { wishes: WishCover[] }) {
+function WishBand({ editorial }: { editorial: string }) {
+  const logo = editorial ? publisherLogo(editorial) : null;
+  const ink = publisherLogoInk(editorial);
+  return (
+    <header className="feed-wish-band" style={{ background: publisherColor(editorial) }}>
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} alt={editorial} className={ink === "black" ? "is-ink" : undefined} />
+      ) : (
+        <span>{editorial}</span>
+      )}
+    </header>
+  );
+}
+
+function WishGrid({
+  wishes,
+  onOpen,
+}: {
+  wishes: WishCover[];
+  onOpen: (title: string, anilistId: number | null, editorial: string) => void;
+}) {
   const overflow = wishes.length > 10;
   const visible = overflow ? wishes.slice(0, 9) : wishes;
   const hidden = overflow ? wishes.length - 10 : 0;
   const blurred = overflow ? wishes[9] : null;
   return (
     <div className="feed-wish-grid">
-      {visible.map((wish) => {
-        const logo = wish.editorial ? publisherLogo(wish.editorial) : null;
-        const ink = publisherLogoInk(wish.editorial);
-        return (
-          <article className="feed-wish-card" key={`${wish.editorial}-${wish.title}`}>
-            <header className="feed-wish-band" style={{ background: publisherColor(wish.editorial) }}>
-              {logo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={logo} alt={wish.editorial} className={ink === "black" ? "is-ink" : undefined} />
-              ) : (
-                <span>{wish.editorial}</span>
-              )}
-            </header>
+      {visible.map((wish) => (
+        <article className="feed-wish-card" key={`${wish.editorial}-${wish.title}`}>
+          <button
+            type="button"
+            className="feed-cover-button"
+            onClick={() => onOpen(wish.title, wish.anilistId ?? null, wish.editorial)}
+          >
             {wish.coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={coverSrc(wish.coverUrl)} alt={wish.title} />
             ) : (
               <span className="feed-wish-empty" />
             )}
-          </article>
-        );
-      })}
+          </button>
+          <WishBand editorial={wish.editorial} />
+        </article>
+      ))}
       {blurred ? (
         <article className="feed-wish-card feed-wish-more">
-          <header className="feed-wish-band" style={{ background: publisherColor(blurred.editorial) }} />
           {blurred.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={coverSrc(blurred.coverUrl)} alt="" />
           ) : (
             <span className="feed-wish-empty" />
           )}
+          <WishBand editorial={blurred.editorial} />
           <strong>+{hidden}</strong>
         </article>
       ) : null}
@@ -144,7 +160,11 @@ export default function FeedPage() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<User[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
-  const [openManga, setOpenManga] = useState<{ title: string; anilistId: number | null } | null>(null);
+  const [openManga, setOpenManga] = useState<{
+    title: string;
+    anilistId: number | null;
+    editorial?: string | null;
+  } | null>(null);
 
   const refresh = useCallback(
     async (nextScope = scope) => {
@@ -216,8 +236,10 @@ export default function FeedPage() {
       openAccount("Entra para dar like.");
       return;
     }
+    setNotice(null);
     const response = await fetch("/api/feed/like", {
       method: "POST",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         targetType: item.feedKind === "board" ? "board" : "post",
@@ -296,7 +318,10 @@ export default function FeedPage() {
                   ) : (
                     <>
                       <p>{item.kind === "created" ? "Ha creado una lista de deseos" : "Ha añadido a su lista de deseos"}</p>
-                      <WishGrid wishes={item.wishes ?? []} />
+                      <WishGrid
+                        wishes={item.wishes ?? []}
+                        onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
+                      />
                     </>
                   )}
                   {user?.id !== item.userId ? (
@@ -313,7 +338,12 @@ export default function FeedPage() {
         </section>
       </div>
       {openManga ? (
-        <MangaSheet title={openManga.title} anilistId={openManga.anilistId} onClose={() => setOpenManga(null)} />
+        <MangaSheet
+          title={openManga.title}
+          anilistId={openManga.anilistId}
+          editorial={openManga.editorial}
+          onClose={() => setOpenManga(null)}
+        />
       ) : null}
     </main>
   );

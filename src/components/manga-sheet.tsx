@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
 
 type MangaDetail = {
   title: string;
@@ -51,11 +52,11 @@ function coverSrc(url: string): string {
 }
 
 function statusWord(status: string | null): string | null {
-  if (status === "FINISHED") return "cerrada";
-  if (status === "RELEASING") return "abierta";
-  if (status === "NOT_YET_RELEASED") return "aún no publicada";
-  if (status === "CANCELLED") return "cancelada";
-  if (status === "HIATUS") return "en pausa";
+  if (status === "FINISHED") return "Cerrada";
+  if (status === "RELEASING") return "Abierta";
+  if (status === "NOT_YET_RELEASED") return "Aún no publicada";
+  if (status === "CANCELLED") return "Cancelada";
+  if (status === "HIATUS") return "En pausa";
   return null;
 }
 
@@ -92,16 +93,6 @@ function formatDate(value: string | null): { text: string; day: boolean } | null
   return { text: String(year), day: false };
 }
 
-function volumesLine(manga: MangaDetail): string | null {
-  const state = statusWord(manga.status);
-  if (manga.volumes && state) {
-    return `${manga.volumes} ${manga.volumes === 1 ? "tomo" : "tomos"} (${state}).`;
-  }
-  if (manga.volumes) return `${manga.volumes} ${manga.volumes === 1 ? "tomo" : "tomos"}.`;
-  if (state) return `Serie ${state}.`;
-  return null;
-}
-
 function publicationLine(manga: MangaDetail): string | null {
   const start = formatDate(manga.startDate);
   const end = formatDate(manga.endDate);
@@ -114,10 +105,12 @@ function publicationLine(manga: MangaDetail): string | null {
 export function MangaSheet({
   title,
   anilistId,
+  editorial,
   onClose,
 }: {
   title: string;
   anilistId: number | null;
+  editorial?: string | null;
   onClose: () => void;
 }) {
   const [manga, setManga] = useState<MangaDetail | null>(null);
@@ -146,24 +139,51 @@ export function MangaSheet({
 
   const heading = manga?.romaji || manga?.title || title;
   const original = manga?.native && manga.native !== heading ? manga.native : null;
-  const facts = manga ? [volumesLine(manga), publicationLine(manga)].filter(Boolean) : [];
+  const state = manga ? statusWord(manga.status) : null;
+  const published = manga ? publicationLine(manga) : null;
+  const logo = editorial ? publisherLogo(editorial) : null;
+  const ink = editorial ? publisherLogoInk(editorial) : "white";
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="manga-sheet">
-        <DialogHeader>
+        <DialogHeader className="manga-sheet-header">
           <DialogTitle className="manga-sheet-title">{heading}</DialogTitle>
+          {original ? <p className="manga-sheet-original">{original}</p> : null}
           <DialogDescription>Ficha de AniList</DialogDescription>
         </DialogHeader>
         {error ? <p>{error}</p> : null}
         {!manga && !error ? <p className="manga-sheet-loading">Cargando la ficha…</p> : null}
         {manga ? (
           <div className="manga-sheet-body">
-            {original ? <p className="manga-sheet-original">{original}</p> : null}
-            {manga.coverUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={coverSrc(manga.coverUrl)} alt="" />
-            ) : null}
+            <div className="manga-sheet-hero">
+              {manga.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={coverSrc(manga.coverUrl)} alt="" />
+              ) : (
+                <span className="manga-sheet-cover-empty" />
+              )}
+              <div className="manga-sheet-facts">
+                {logo ? (
+                  <span className="manga-sheet-publisher" style={{ background: publisherColor(editorial ?? "") }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={logo} alt={editorial ?? ""} className={ink === "black" ? "is-ink" : undefined} />
+                  </span>
+                ) : editorial ? (
+                  <span className="manga-sheet-publisher" style={{ background: publisherColor(editorial) }}>
+                    {editorial}
+                  </span>
+                ) : null}
+                {manga.volumes ? (
+                  <p className="manga-sheet-volumes">
+                    <strong>{manga.volumes}</strong>
+                    <span>{manga.volumes === 1 ? "tomo" : "tomos"}</span>
+                  </p>
+                ) : null}
+                {state ? <p className="manga-sheet-state">{state}</p> : null}
+                {published ? <p className="manga-sheet-dates">{published}</p> : null}
+              </div>
+            </div>
             {manga.genres.length > 0 ? (
               <section>
                 <h3>Géneros</h3>
@@ -179,13 +199,6 @@ export function MangaSheet({
                 <h3>Sinopsis</h3>
                 <p className="manga-sheet-desc">{manga.description}</p>
               </section>
-            ) : null}
-            {facts.length > 0 ? (
-              <div className="manga-sheet-facts">
-                {facts.map((fact) => (
-                  <p key={fact}>{fact}</p>
-                ))}
-              </div>
             ) : null}
           </div>
         ) : null}

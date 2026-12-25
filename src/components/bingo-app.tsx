@@ -8,6 +8,13 @@ import { useAccount } from "@/components/account-session";
 import { CellPicker } from "@/components/cell-picker";
 import { YearSwitch } from "@/components/year-switch";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { AnilistWork } from "@/lib/anilist";
 import { CELL_COUNT, cellDescription } from "@/lib/board";
 import { editionFor, LATEST_EVENT_YEAR, type EventYear } from "@/data/event-years";
@@ -122,7 +129,9 @@ export function BingoApp() {
   const [exporting, setExporting] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [publishState, setPublishState] = useState<"hidden" | "ready" | "done">("hidden");
+  const [publishState, setPublishState] = useState<"idle" | "done">("idle");
+  const [exportUrl, setExportUrl] = useState<string | null>(null);
+  const [exportView, setExportView] = useState(false);
   const { user, openAccount } = useAccount();
   const [showTop, setShowTop] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
@@ -365,7 +374,7 @@ export function BingoApp() {
   }
 
   useEffect(() => {
-    setPublishState("hidden");
+    setPublishState("idle");
   }, [slots, titles, editorials, sources, year]);
 
   async function publishFeed() {
@@ -433,15 +442,11 @@ export function BingoApp() {
         },
       });
       if (!blob) throw new Error("export vacía");
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "bingo-barcelona.png";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setPublishState("ready");
+      setExportUrl((current) => {
+        if (current) URL.revokeObjectURL(current);
+        return URL.createObjectURL(blob);
+      });
+      setExportView(false);
     } catch {
       setNotice("No se ha podido exportar el cartón. Prueba otra vez.");
     } finally {
@@ -464,9 +469,8 @@ export function BingoApp() {
         </header>
 
         <div className="toolbar">
-          <Button type="button" className="tool-btn tool-btn-primary" onClick={shuffle}>
+          <Button type="button" className="tool-btn tool-btn-primary tool-btn-dice" onClick={shuffle} aria-label="Aleatorizar">
             <Dices />
-            Aleatorizar
           </Button>
           <Button
             type="button"
@@ -477,23 +481,21 @@ export function BingoApp() {
             <Download />
             {exporting ? "Exportando…" : "Exportar"}
           </Button>
+          <Button
+            type="button"
+            className={publishState === "done" ? "tool-btn publish-feed is-done" : "tool-btn tool-btn-primary"}
+            onClick={() => {
+              if (publishState !== "done") void publishFeed();
+            }}
+          >
+            {publishState === "done" ? <Check /> : <Upload />}
+            {publishState === "done" ? "Subido" : "Subir"}
+          </Button>
           <Button type="button" variant="outline" className="tool-btn tool-btn-quiet" onClick={clearAll}>
             <Trash2 />
             Vaciar
           </Button>
         </div>
-        {publishState !== "hidden" ? (
-          <Button
-            type="button"
-            className={publishState === "done" ? "tool-btn publish-feed is-done" : "tool-btn publish-feed"}
-            onClick={() => {
-              if (publishState === "ready") void publishFeed();
-            }}
-          >
-            {publishState === "done" ? <Check /> : <Upload />}
-            {publishState === "done" ? "Bingo publicado" : "Publicar bingo en el feed"}
-          </Button>
-        ) : null}
 
         <div className="answers-bar">
           <label className="answers-switch">
@@ -762,6 +764,50 @@ export function BingoApp() {
           onPickFile={() => openGallery(picker)}
           onPickWork={(work) => applyAnilistWork(picker, work)}
         />
+      ) : null}
+
+      {exportUrl ? (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              URL.revokeObjectURL(exportUrl);
+              setExportUrl(null);
+              setExportView(false);
+            }
+          }}
+        >
+          <DialogContent className="export-choice">
+            <DialogHeader>
+              <DialogTitle>¿Ver o descargar?</DialogTitle>
+              <DialogDescription>El cartón ya está listo.</DialogDescription>
+            </DialogHeader>
+            {exportView ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={exportUrl} alt="Bingo exportado" />
+            ) : (
+              <div className="export-choice-actions">
+                <Button type="button" onClick={() => setExportView(true)}>
+                  Ver
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const link = document.createElement("a");
+                    link.href = exportUrl;
+                    link.download = "bingo-barcelona.png";
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                  }}
+                >
+                  Descargar
+                </Button>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       ) : null}
 
       {showTop ? (

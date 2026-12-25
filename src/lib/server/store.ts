@@ -690,29 +690,6 @@ export async function pushForUsers(userIds: string[] | "all") {
   return userIds === "all" ? data.push : data.push.filter((item) => userIds.includes(item.userId));
 }
 
-async function friendIds(userId: string): Promise<Set<string>> {
-  const db = database();
-  if (db) {
-    await ensureSchema(db);
-    const result = await db.query(
-      "SELECT follower_id, followee_id FROM follows WHERE follower_id = $1 OR followee_id = $1",
-      [userId],
-    );
-    const ids = new Set<string>();
-    for (const row of result.rows) {
-      ids.add(row.follower_id === userId ? row.followee_id : row.follower_id);
-    }
-    return ids;
-  }
-  const data = await readFileStore();
-  const ids = new Set<string>();
-  for (const item of data.follows) {
-    if (item.followerId === userId) ids.add(item.followeeId);
-    if (item.followeeId === userId) ids.add(item.followerId);
-  }
-  return ids;
-}
-
 export async function searchUsers(query: string, exceptId?: string): Promise<PublicUser[]> {
   const clean = query.trim().toLocaleLowerCase("es");
   if (clean.length < 2) return [];
@@ -758,8 +735,6 @@ export async function setLike(
   }
   if (!ownerId) throw new Error("Esa publicación ya no está.");
   if (ownerId === userId) throw new Error("No puedes dar like a lo tuyo.");
-  const friends = await friendIds(userId);
-  if (!friends.has(ownerId)) throw new Error("Solo puedes dar like a tus amigos.");
   if (db) {
     if (like) {
       await db.query(
@@ -896,7 +871,116 @@ export async function publishWishlistPost(input: {
   return post;
 }
 
+async function coalesceWishlistPosts(): Promise<void> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query(
+      `SELECT id, user_id, year, kind, title, items, updated_at
+       FROM wishlist_posts
+       ORDER BY user_id, year, updated_at ASC`,
+    );
+    const posts = result.rows.map((row) => ({
+      id: row.id as string,
+      userId: row.user_id as string,
+      year: row.year as number,
+      kind: row.kind as "created" | "added",
+      title: row.title as string,
+      items: Array.isArray(row.items) ? row.items : [],
+      updatedAt: new Date(row.updated_at).toISOString(),
+    }));
+    const clusters = clusterWishlistPosts(posts);
+    for (const cluster of clusters) {
+      if (cluster.length < 2) continue;
+      const survivor = cluster[0];
+      const merged = cluster.reduce(
+        (items, post) => mergeWishItems(items, wishItemsOf(post)),
+        [] as { title: string; editorial: string }[],
+      );
+      const kind = cluster.some((post) => post.kind === "created") ? "created" : "added";
+      const updatedAt = cluster[cluster.length - 1].updatedAt;
+      const extras = cluster.slice(1).map((post) => post.id);
+      await db.query("UPDATE wishlist_posts SET kind = $1, title = $2, items = $3, updated_at = $4 WHERE id = $5", [
+        kind,
+        merged[0]?.title || survivor.title,
+        JSON.stringify(merged),
+        updatedAt,
+        survivor.id,
+      ]);
+      await db.query(
+        `DELETE FROM likes
+         WHERE target_type = 'post' AND target_id = ANY($2::text[])
+           AND user_id IN (SELECT user_id FROM likes WHERE target_type = 'post' AND target_id = $1)`,
+        [survivor.id, extras],
+      );
+      await db.query("UPDATE likes SET target_id = $1 WHERE target_type = 'post' AND target_id = ANY($2::text[])", [
+        survivor.id,
+        extras,
+      ]);
+      await db.query("DELETE FROM wishlist_posts WHERE id = ANY($1::text[])", [extras]);
+    }
+    return;
+  }
+  const data = await readFileStore();
+  const clusters = clusterWishlistPosts(
+    [...data.posts].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt) || a.id.localeCompare(b.id)),
+  );
+  let changed = false;
+  for (const cluster of clusters) {
+    if (cluster.length < 2) continue;
+    changed = true;
+    const survivor = data.posts.find((post) => post.id === cluster[0].id);
+    if (!survivor) continue;
+    survivor.items = cluster.reduce(
+      (items, post) => mergeWishItems(items, wishItemsOf(post)),
+      [] as { title: string; editorial: string }[],
+    );
+    survivor.title = survivor.items[0]?.title || survivor.title;
+    survivor.kind = cluster.some((post) => post.kind === "created") ? "created" : "added";
+    survivor.updatedAt = cluster[cluster.length - 1].updatedAt;
+    const drop = new Set(cluster.slice(1).map((post) => post.id));
+    const remapped = data.likes.map((like) =>
+      like.targetType === "post" && drop.has(like.targetId) ? { ...like, targetId: survivor.id } : like,
+    );
+    const seen = new Set<string>();
+    data.likes = remapped.filter((like) => {
+      const key = `${like.userId}:${like.targetType}:${like.targetId}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    data.posts = data.posts.filter((post) => !drop.has(post.id));
+  }
+  if (changed) await writeFileStore(data);
+}
+
+function clusterWishlistPosts<T extends { userId: string; year: number; updatedAt: string }>(posts: T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const post of posts) {
+    const key = `${post.userId}:${post.year}`;
+    const list = groups.get(key) ?? [];
+    list.push(post);
+    groups.set(key, list);
+  }
+  const clusters: T[][] = [];
+  for (const list of groups.values()) {
+    list.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
+    let current: T[] = [];
+    for (const post of list) {
+      const previous = current[current.length - 1];
+      if (previous && Date.parse(post.updatedAt) - Date.parse(previous.updatedAt) >= WISH_MERGE_MS) {
+        clusters.push(current);
+        current = [];
+      }
+      current.push(post);
+    }
+    if (current.length > 0) clusters.push(current);
+  }
+  return clusters;
+}
+
 export async function listFeed(options: { followerId?: string; viewerId?: string }) {
+  await coalesceWishlistPosts();
   const boards = await listBoards({ followerId: options.followerId });
   const db = database();
   let posts: WishlistPost[] = [];

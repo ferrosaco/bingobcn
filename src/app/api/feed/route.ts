@@ -35,11 +35,12 @@ export async function GET(request: Request) {
       const wishes = await Promise.all(
         source.map(async (entry) => {
           const catalog = catalogWish(item.year, entry.title, entry.editorial);
-          const work = catalog.coverUrl ? null : await workForTitle(item.year, entry.title);
+          const work = await workForTitle(item.year, entry.title);
           return {
             title: catalog.title,
             editorial: catalog.editorial,
-            coverUrl: catalog.coverUrl ?? work?.coverUrl ?? null,
+            coverUrl: catalog.coverUrl ?? work.coverUrl ?? null,
+            anilistId: work.anilistId,
           };
         }),
       );
