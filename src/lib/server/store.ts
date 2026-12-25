@@ -47,6 +47,23 @@ export type WishlistPost = {
   liked: boolean;
 };
 
+export type HitEvent = {
+  id: string;
+  userId: string;
+  username: string;
+  year: number;
+  title: string;
+  createdAt: string;
+};
+
+export type NotificationItem = {
+  id: string;
+  kind: "like" | "follow" | "hit" | "friend-hit";
+  username: string;
+  text: string;
+  createdAt: string;
+};
+
 type UserRecord = PublicUser & {
   passwordHash: string | null;
   googleId: string | null;
@@ -56,10 +73,11 @@ type UserRecord = PublicUser & {
 type StoreData = {
   users: UserRecord[];
   sessions: { token: string; userId: string; expiresAt: number }[];
-  follows: { followerId: string; followeeId: string }[];
+  follows: { followerId: string; followeeId: string; createdAt?: string }[];
   boards: PublishedBoard[];
   posts: WishlistPost[];
-  likes: { userId: string; targetType: "board" | "post"; targetId: string }[];
+  likes: { userId: string; targetType: "board" | "post"; targetId: string; createdAt?: string }[];
+  hits: HitEvent[];
   wishlists: { userId: string; year: number; ids: string[] }[];
   push: { userId: string; endpoint: string; keys: { p256dh: string; auth: string } }[];
   kv: { key: string; value: unknown; expiresAt: number }[];
@@ -91,7 +109,7 @@ export function accountsReady(): boolean {
 }
 
 function emptyStore(): StoreData {
-  return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], wishlists: [], push: [], kv: [] };
+  return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], hits: [], wishlists: [], push: [], kv: [] };
 }
 
 async function readFileStore(): Promise<StoreData> {
@@ -104,8 +122,19 @@ async function readFileStoreUnlocked(): Promise<StoreData> {
     const data = JSON.parse(raw) as StoreData;
     data.posts ??= [];
     data.likes ??= [];
+    data.hits ??= [];
     data.wishlists ??= [];
     data.kv ??= [];
+    let dirty = false;
+    for (const user of data.users) {
+      if (user.blueskyDid && user.displayName !== user.username) {
+        user.displayName = user.username;
+        dirty = true;
+      }
+    }
+    const hitsBefore = data.hits.length;
+    backfillFileHits(data);
+    if (data.hits.length !== hitsBefore) dirty = true;
     data.boards = (data.boards ?? []).map((board) => ({
       ...board,
       sources: board.sources ?? [],
@@ -116,6 +145,7 @@ async function readFileStoreUnlocked(): Promise<StoreData> {
       ...post,
       items: post.items ?? [],
     }));
+    if (dirty) await writeFileStoreUnlocked(data);
     return data;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return emptyStore();
@@ -188,6 +218,16 @@ async function ensureSchema(db: Pool): Promise<void> {
       target_id TEXT NOT NULL,
       PRIMARY KEY (user_id, target_type, target_id)
     );
+    ALTER TABLE likes ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    ALTER TABLE follows ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    CREATE TABLE IF NOT EXISTS hit_events (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      year INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL,
+      UNIQUE (user_id, year, title)
+    );
     CREATE TABLE IF NOT EXISTS push_subscriptions (
       endpoint TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
@@ -200,6 +240,37 @@ async function ensureSchema(db: Pool): Promise<void> {
       expires_at BIGINT NOT NULL
     );
   `);
+  await db.query("UPDATE users SET display_name = username WHERE bluesky_did IS NOT NULL AND display_name IS DISTINCT FROM username");
+  await db.query(`
+    INSERT INTO hit_events (id, user_id, year, title, created_at)
+    SELECT md5(boards.id || ':' || hit.title), boards.user_id, boards.year, hit.title, boards.updated_at
+    FROM boards
+    CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(boards.hits, '[]'::jsonb)) AS hit(title)
+    WHERE btrim(hit.title) <> ''
+    ON CONFLICT (user_id, year, title) DO NOTHING
+  `);
+}
+
+function backfillFileHits(data: StoreData): void {
+  data.hits ??= [];
+  const seen = new Set(data.hits.map((item) => `${item.userId}:${item.year}:${item.title}`));
+  for (const board of data.boards) {
+    for (const title of board.hits ?? []) {
+      const clean = title.trim();
+      if (!clean) continue;
+      const key = `${board.userId}:${board.year}:${clean}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      data.hits.push({
+        id: `${board.id}:${clean}`,
+        userId: board.userId,
+        username: board.username,
+        year: board.year,
+        title: clean,
+        createdAt: board.updatedAt,
+      });
+    }
+  }
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -314,11 +385,15 @@ export async function upsertSocialUser(input: {
       if (input.blueskyDid && username !== "jugador" && row.username !== username) {
         const taken = await db.query("SELECT 1 FROM users WHERE username = $1 AND id <> $2", [username, row.id]);
         if (taken.rowCount === 0) {
-          await db.query("UPDATE users SET username = $1 WHERE id = $2", [username, row.id]);
-          return { id: row.id, username, displayName: row.display_name };
+          await db.query("UPDATE users SET username = $1, display_name = $1 WHERE id = $2", [username, row.id]);
+          return { id: row.id, username, displayName: username };
         }
       }
-      return { id: row.id, username: row.username, displayName: row.display_name };
+      if (input.blueskyDid && row.display_name !== row.username) {
+        await db.query("UPDATE users SET display_name = username WHERE id = $1", [row.id]);
+        return { id: row.id, username: row.username, displayName: row.username };
+      }
+      return { id: row.id, username: row.username, displayName: input.blueskyDid ? row.username : row.display_name };
     }
     let candidate = username;
     for (let i = 0; i < 20; i += 1) {
@@ -327,11 +402,12 @@ export async function upsertSocialUser(input: {
       candidate = `${username.slice(0, 60)}${i + 1}`;
     }
     const id = randomBytes(12).toString("hex");
+    const displayName = input.blueskyDid ? candidate : input.displayName;
     await db.query(
       "INSERT INTO users (id, username, display_name, google_id, bluesky_did) VALUES ($1, $2, $3, $4, $5)",
-      [id, candidate, input.displayName, input.googleId ?? null, input.blueskyDid ?? null],
+      [id, candidate, displayName, input.googleId ?? null, input.blueskyDid ?? null],
     );
-    return { id, username: candidate, displayName: input.displayName };
+    return { id, username: candidate, displayName };
   }
   const data = await readFileStore();
   const found = data.users.find((user) =>
@@ -342,9 +418,10 @@ export async function upsertSocialUser(input: {
       const taken = data.users.some((user) => user.username === username && user.id !== found.id);
       if (!taken) {
         found.username = username;
-        await writeFileStore(data);
       }
     }
+    if (input.blueskyDid) found.displayName = found.username;
+    await writeFileStore(data);
     return publicUser(found);
   }
   let candidate = username;
@@ -356,7 +433,7 @@ export async function upsertSocialUser(input: {
   const user: UserRecord = {
     id: randomBytes(12).toString("hex"),
     username: candidate,
-    displayName: input.displayName,
+    displayName: input.blueskyDid ? candidate : input.displayName,
     passwordHash: null,
     googleId: input.googleId ?? null,
     blueskyDid: input.blueskyDid ?? null,
@@ -485,7 +562,82 @@ export async function publishBoard(input: {
   const board = (await listBoards({ year: input.year })).find((item) => item.userId === input.user.id);
   if (!board) throw new Error("No se ha podido publicar el cartón.");
   const newHits = input.hits.filter((hit) => !previousHits.includes(hit));
+  await recordHitEvents(board, newHits, now);
   return { board, newHits };
+}
+
+async function recordHitEvents(board: PublishedBoard, titles: string[], createdAt: string): Promise<void> {
+  const clean = titles.map((title) => title.trim()).filter(Boolean);
+  if (clean.length === 0) return;
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    for (const title of clean) {
+      await db.query(
+        `INSERT INTO hit_events (id, user_id, year, title, created_at)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (user_id, year, title) DO NOTHING`,
+        [randomBytes(12).toString("hex"), board.userId, board.year, title, createdAt],
+      );
+    }
+    return;
+  }
+  const data = await readFileStore();
+  const seen = new Set(data.hits.map((item) => `${item.userId}:${item.year}:${item.title}`));
+  for (const title of clean) {
+    const key = `${board.userId}:${board.year}:${title}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    data.hits.push({
+      id: randomBytes(12).toString("hex"),
+      userId: board.userId,
+      username: board.username,
+      year: board.year,
+      title,
+      createdAt,
+    });
+  }
+  await writeFileStore(data);
+}
+
+export async function listHitEvents(options: { followerId?: string } = {}): Promise<HitEvent[]> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = options.followerId
+      ? await db.query(
+          `SELECT hit_events.*, users.username
+           FROM hit_events JOIN users ON users.id = hit_events.user_id
+           JOIN follows ON follows.followee_id = hit_events.user_id
+           WHERE follows.follower_id = $1
+           ORDER BY hit_events.created_at DESC`,
+          [options.followerId],
+        )
+      : await db.query(
+          `SELECT hit_events.*, users.username
+           FROM hit_events JOIN users ON users.id = hit_events.user_id
+           ORDER BY hit_events.created_at DESC`,
+        );
+    return result.rows.map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      username: row.username,
+      year: row.year,
+      title: row.title,
+      createdAt: new Date(row.created_at).toISOString(),
+    }));
+  }
+  const data = await readFileStore();
+  const allowed = options.followerId
+    ? new Set(data.follows.filter((item) => item.followerId === options.followerId).map((item) => item.followeeId))
+    : null;
+  return data.hits
+    .filter((item) => !allowed || allowed.has(item.userId))
+    .map((item) => ({
+      ...item,
+      username: data.users.find((user) => user.id === item.userId)?.username ?? item.username,
+    }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function listBoards(options: { year?: number; followerId?: string }): Promise<PublishedBoard[]> {
@@ -559,7 +711,7 @@ export async function setFollow(followerId: string, username: string, follow: bo
     if (followeeId === followerId) throw new Error("No puedes seguirte a ti.");
     if (follow) {
       await db.query(
-        "INSERT INTO follows (follower_id, followee_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        "INSERT INTO follows (follower_id, followee_id, created_at) VALUES ($1, $2, NOW()) ON CONFLICT DO NOTHING",
         [followerId, followeeId],
       );
     } else {
@@ -574,7 +726,7 @@ export async function setFollow(followerId: string, username: string, follow: bo
   data.follows = data.follows.filter(
     (item) => !(item.followerId === followerId && item.followeeId === target.id),
   );
-  if (follow) data.follows.push({ followerId, followeeId: target.id });
+  if (follow) data.follows.push({ followerId, followeeId: target.id, createdAt: new Date().toISOString() });
   await writeFileStore(data);
 }
 
@@ -738,7 +890,7 @@ export async function setLike(
   if (db) {
     if (like) {
       await db.query(
-        "INSERT INTO likes (user_id, target_type, target_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+        "INSERT INTO likes (user_id, target_type, target_id, created_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT DO NOTHING",
         [userId, targetType, targetId],
       );
     } else {
@@ -754,7 +906,7 @@ export async function setLike(
   data.likes = data.likes.filter(
     (item) => !(item.userId === userId && item.targetType === targetType && item.targetId === targetId),
   );
-  if (like) data.likes.push({ userId, targetType, targetId });
+  if (like) data.likes.push({ userId, targetType, targetId, createdAt: new Date().toISOString() });
   await writeFileStore(data);
 }
 
@@ -1039,11 +1191,125 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
       liked: Boolean(options.viewerId && matching.some((like) => like.userId === options.viewerId)),
     };
   };
+  const hits = await listHitEvents({ followerId: options.followerId });
   const items = [
     ...boards.map((board) => ({ ...decorate(board, "board"), feedKind: "board" as const })),
     ...posts.map((post) => ({ ...decorate(post, "post"), feedKind: "wishlist" as const })),
+    ...hits.map((hit) => ({
+      feedKind: "hit" as const,
+      id: hit.id,
+      userId: hit.userId,
+      username: hit.username,
+      year: hit.year,
+      title: hit.title,
+      updatedAt: hit.createdAt,
+    })),
   ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return items;
+}
+
+export async function listNotifications(userId: string): Promise<NotificationItem[]> {
+  const db = database();
+  const items: NotificationItem[] = [];
+  if (db) {
+    await ensureSchema(db);
+    const likes = await db.query(
+      `SELECT likes.user_id, likes.target_type, likes.target_id, likes.created_at, users.username,
+              COALESCE(boards.id, wishlist_posts.id) AS target
+       FROM likes
+       JOIN users ON users.id = likes.user_id
+       LEFT JOIN boards ON likes.target_type = 'board' AND boards.id = likes.target_id
+       LEFT JOIN wishlist_posts ON likes.target_type = 'post' AND wishlist_posts.id = likes.target_id
+       WHERE (likes.target_type = 'board' AND boards.user_id = $1)
+          OR (likes.target_type = 'post' AND wishlist_posts.user_id = $1)
+       ORDER BY likes.created_at DESC`,
+      [userId],
+    );
+    for (const row of likes.rows) {
+      items.push({
+        id: `like:${row.user_id}:${row.target_type}:${row.target_id}`,
+        kind: "like",
+        username: row.username,
+        text:
+          row.target_type === "board"
+            ? `@${row.username} le ha dado like a tu bingo.`
+            : `@${row.username} le ha dado like a tu lista de deseos.`,
+        createdAt: new Date(row.created_at).toISOString(),
+      });
+    }
+    const follows = await db.query(
+      `SELECT follows.follower_id, follows.created_at, users.username
+       FROM follows JOIN users ON users.id = follows.follower_id
+       WHERE follows.followee_id = $1
+       ORDER BY follows.created_at DESC`,
+      [userId],
+    );
+    for (const row of follows.rows) {
+      items.push({
+        id: `follow:${row.follower_id}`,
+        kind: "follow",
+        username: row.username,
+        text: `@${row.username} te sigue.`,
+        createdAt: new Date(row.created_at).toISOString(),
+      });
+    }
+  } else {
+    const data = await readFileStore();
+    const boardIds = new Set(data.boards.filter((board) => board.userId === userId).map((board) => board.id));
+    const postIds = new Set(data.posts.filter((post) => post.userId === userId).map((post) => post.id));
+    for (const like of data.likes) {
+      const mine =
+        (like.targetType === "board" && boardIds.has(like.targetId)) ||
+        (like.targetType === "post" && postIds.has(like.targetId));
+      if (!mine) continue;
+      const actor = data.users.find((user) => user.id === like.userId);
+      if (!actor) continue;
+      items.push({
+        id: `like:${like.userId}:${like.targetType}:${like.targetId}`,
+        kind: "like",
+        username: actor.username,
+        text:
+          like.targetType === "board"
+            ? `@${actor.username} le ha dado like a tu bingo.`
+            : `@${actor.username} le ha dado like a tu lista de deseos.`,
+        createdAt: like.createdAt ?? new Date(0).toISOString(),
+      });
+    }
+    for (const follow of data.follows.filter((item) => item.followeeId === userId)) {
+      const actor = data.users.find((user) => user.id === follow.followerId);
+      if (!actor) continue;
+      items.push({
+        id: `follow:${follow.followerId}`,
+        kind: "follow",
+        username: actor.username,
+        text: `@${actor.username} te sigue.`,
+        createdAt: follow.createdAt ?? new Date(0).toISOString(),
+      });
+    }
+  }
+  const hits = await listHitEvents();
+  const friendHits = await listHitEvents({ followerId: userId });
+  const friendIds = new Set(friendHits.map((item) => item.userId));
+  for (const hit of hits) {
+    if (hit.userId === userId) continue;
+    items.push({
+      id: `hit:${hit.id}`,
+      kind: "hit",
+      username: hit.username,
+      text: `@${hit.username} ha acertado ${hit.title}.`,
+      createdAt: hit.createdAt,
+    });
+    if (friendIds.has(hit.userId)) {
+      items.push({
+        id: `friend-hit:${hit.id}`,
+        kind: "friend-hit",
+        username: hit.username,
+        text: `Tu amigo @${hit.username} ha acertado ${hit.title}.`,
+        createdAt: hit.createdAt,
+      });
+    }
+  }
+  return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 function rankCounts(counts: Map<string, number>) {
@@ -1141,12 +1407,14 @@ export async function deletePublishedBoards(userId: string): Promise<void> {
     await db.query("DELETE FROM likes WHERE target_type = 'board' AND target_id IN (SELECT id FROM boards WHERE user_id = $1)", [
       userId,
     ]);
+    await db.query("DELETE FROM hit_events WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM boards WHERE user_id = $1", [userId]);
     return;
   }
   const data = await readFileStore();
   const ids = new Set(data.boards.filter((board) => board.userId === userId).map((board) => board.id));
   data.boards = data.boards.filter((board) => board.userId !== userId);
+  data.hits = data.hits.filter((item) => item.userId !== userId);
   data.likes = data.likes.filter((like) => !(like.targetType === "board" && ids.has(like.targetId)));
   await writeFileStore(data);
 }
@@ -1156,6 +1424,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   if (db) {
     await ensureSchema(db);
     await db.query("DELETE FROM likes WHERE user_id = $1 OR (target_type = 'board' AND target_id IN (SELECT id FROM boards WHERE user_id = $2)) OR (target_type = 'post' AND target_id IN (SELECT id FROM wishlist_posts WHERE user_id = $2))", [userId, userId]);
+    await db.query("DELETE FROM hit_events WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM boards WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM wishlist_posts WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM wishlists WHERE user_id = $1", [userId]);
@@ -1172,6 +1441,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   data.sessions = data.sessions.filter((session) => session.userId !== userId);
   data.follows = data.follows.filter((item) => item.followerId !== userId && item.followeeId !== userId);
   data.boards = data.boards.filter((board) => board.userId !== userId);
+  data.hits = data.hits.filter((item) => item.userId !== userId);
   data.posts = data.posts.filter((post) => post.userId !== userId);
   data.wishlists = data.wishlists.filter((item) => item.userId !== userId);
   data.push = data.push.filter((item) => item.userId !== userId);

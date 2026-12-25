@@ -18,6 +18,7 @@ export async function GET(request: Request) {
   const following = user ? await listFollowing(user.id) : [];
   const withCovers = await Promise.all(
     items.map(async (item) => {
+      if (item.feedKind === "hit") return item;
       if (item.feedKind === "board") {
         const works = await worksForTitles(item.year, item.titles);
         return {

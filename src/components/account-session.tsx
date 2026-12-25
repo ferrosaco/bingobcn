@@ -10,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { User } from "lucide-react";
+import { Bell, User } from "lucide-react";
+import Link from "next/link";
 
 import { LATEST_EVENT_YEAR } from "@/data/event-years";
 import { loadBoard } from "@/lib/storage";
@@ -174,10 +175,13 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   return (
     <AccountContext.Provider value={value}>
       {children}
+      <Link href="/notificaciones" className="notify-button" aria-label="Notificaciones">
+        <Bell aria-hidden="true" />
+      </Link>
       <button
         type="button"
         className="profile-button"
-        aria-label={user ? `Cuenta de ${user.displayName}` : "Entrar"}
+        aria-label={user ? `Cuenta de ${user.username}` : "Entrar"}
         onClick={() => openAccount()}
       >
         <User aria-hidden="true" />
@@ -185,7 +189,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="account-dialog">
           <DialogHeader>
-            <DialogTitle>{user ? user.displayName : "Tu cuenta"}</DialogTitle>
+            <DialogTitle>{user ? user.username : "Tu cuenta"}</DialogTitle>
             <DialogDescription className={reason ? undefined : "sr-only"}>
               {reason ?? "Cuenta"}
             </DialogDescription>

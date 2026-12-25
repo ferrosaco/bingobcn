@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     const followers = await followerIds(user.id);
     await sendPush(followers, {
       title: "Bingo Barcelona",
-      body: `${user.displayName} ha acertado ${newHits[0]}${newHits.length > 1 ? ` y ${newHits.length - 1} más` : ""}.`,
+      body: `@${user.username} ha acertado ${newHits[0]}${newHits.length > 1 ? ` y ${newHits.length - 1} más` : ""}.`,
     });
   }
   return NextResponse.json({ board });

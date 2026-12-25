@@ -17,7 +17,7 @@ Generador de cartones de bingo para el Manga BCN. La web publicada está en [htt
 - El cartón se almacena en el navegador. La pestaña Bingo muestra el año más reciente.
 - Aciertos, Stats y Mi lista tienen botones para ver años anteriores. El bingo también deja cambiar de año, pero solo se publica el del año más reciente. En Stats de 2027 hay tres tops: más pedidas, más acertadas y en más listas. Cada uno enseña diez títulos y un botón para ver el listado completo.
 - El feed no filtra por año. Las fotos propias no se publican. En el feed salen las portadas de AniList de todas las casillas con título. Entre amigos se puede dar like, y la lista se anuncia en el feed.
-- La cuenta es opcional y se abre desde la foto de perfil. El usuario solo admite minúsculas sin tilde, números y puntos. Las cuentas de Bluesky conservan el mango, incluido `.bsky.social`. Con la cuenta se puede publicar o borrar el bingo, borrar la cuenta, ver el feed de amigos y seguir a otros jugadores.
+- La cuenta es opcional y se abre desde la foto de perfil. A su izquierda está Notificaciones: likes, gente que te sigue, anuncios de aciertos y aciertos de tus amigos. El usuario solo admite minúsculas sin tilde, números y puntos. Las cuentas de Bluesky conservan el mango, incluido `.bsky.social`, y no guardan el nombre visible. Con la cuenta se puede publicar o borrar el bingo, borrar la cuenta, ver el feed de amigos y seguir a otros jugadores.
 - Las apps de Android e iOS abren la misma web.
 
 ## Arrancar en local

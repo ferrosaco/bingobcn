@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     const profile = await blueskyProfile(session.did);
     const user = await upsertSocialUser({
       username: profile.handle || session.did,
-      displayName: profile.name || profile.handle || "Bluesky",
+      displayName: profile.handle || session.did,
       blueskyDid: session.did,
     });
     const token = await createSession(user.id);

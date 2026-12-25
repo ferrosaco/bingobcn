@@ -2299,6 +2299,10 @@ select.editorial-input option {
   list-style: none;
 }
 
+.feed-status {
+  margin: 28px 0 0;
+}
+
 .feed-card-head {
   display: flex;
   align-items: baseline;
@@ -2435,8 +2439,13 @@ select.editorial-input option {
 
 .feed-wish-card {
   overflow: hidden;
-  border-radius: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px 6px 4px 4px;
   background: #e7f7fc;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
 
 .feed-wish-band {
@@ -2472,6 +2481,7 @@ select.editorial-input option {
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
+  border-radius: 4px 4px 0 0;
 }
 
 .feed-wish-more {
@@ -2479,6 +2489,13 @@ select.editorial-input option {
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  width: 100%;
+  cursor: pointer;
+}
+
+.feed-card .feed-wish-grid + button,
+.feed-card > button + button {
+  margin-top: 8px;
 }
 
 .feed-wish-more img,
@@ -2760,10 +2777,10 @@ select.editorial-input option {
   height: 22px;
 }
 
-.profile-button {
+.profile-button,
+.notify-button {
   position: fixed;
   top: 10px;
-  right: 12px;
   z-index: 30;
   display: grid;
   place-items: center;
@@ -2776,9 +2793,32 @@ select.editorial-input option {
   cursor: pointer;
 }
 
-.profile-button svg {
+.profile-button {
+  right: 12px;
+}
+
+.notify-button {
+  right: 60px;
+  text-decoration: none;
+}
+
+.profile-button svg,
+.notify-button svg {
   width: 20px;
   height: 20px;
+}
+
+.notify-group {
+  margin-top: 18px;
+}
+
+.notify-group h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.notify-group p {
+  margin: 0;
 }
 
 .page-column {

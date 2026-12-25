@@ -39,6 +39,15 @@ type FeedItem =
       updatedAt: string;
       likeCount: number;
       liked: boolean;
+    }
+  | {
+      feedKind: "hit";
+      id: string;
+      userId: string;
+      username: string;
+      year: number;
+      title: string;
+      updatedAt: string;
     };
 
 type User = { id: string; username: string; displayName: string };
@@ -99,12 +108,16 @@ function WishBand({ editorial }: { editorial: string }) {
 
 function WishGrid({
   wishes,
+  expanded,
+  onExpand,
   onOpen,
 }: {
   wishes: WishCover[];
+  expanded: boolean;
+  onExpand: () => void;
   onOpen: (title: string, anilistId: number | null, editorial: string) => void;
 }) {
-  const overflow = wishes.length > 10;
+  const overflow = wishes.length > 10 && !expanded;
   const visible = overflow ? wishes.slice(0, 9) : wishes;
   const hidden = overflow ? wishes.length - 10 : 0;
   const blurred = overflow ? wishes[9] : null;
@@ -128,7 +141,7 @@ function WishGrid({
         </article>
       ))}
       {blurred ? (
-        <article className="feed-wish-card feed-wish-more">
+        <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={`Ver ${hidden} más`}>
           {blurred.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={coverSrc(blurred.coverUrl)} alt="" />
@@ -137,7 +150,7 @@ function WishGrid({
           )}
           <WishBand editorial={blurred.editorial} />
           <strong>+{hidden}</strong>
-        </article>
+        </button>
       ) : null}
     </div>
   );
@@ -157,6 +170,8 @@ export default function FeedPage() {
   const [scope, setScope] = useState<"all" | "friends">("all");
   const [items, setItems] = useState<FeedItem[]>([]);
   const [following, setFollowing] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<User[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -168,21 +183,25 @@ export default function FeedPage() {
 
   const refresh = useCallback(
     async (nextScope = scope) => {
+      setLoading(true);
       const response = await fetch(`/api/feed?scope=${nextScope}`);
       const data = (await response.json()) as { items?: FeedItem[]; following?: User[]; error?: string };
       if (response.status === 401) {
         openAccount(data.error ?? "Entra para ver los bingos de tus amigos.");
         setScope("all");
+        setLoading(false);
         return;
       }
       if (!response.ok) {
         setNotice(data.error ?? "No se ha podido leer el feed.");
         setItems([]);
+        setLoading(false);
         return;
       }
       setNotice(null);
       setItems(data.items ?? []);
       setFollowing(data.following ?? []);
+      setLoading(false);
     },
     [openAccount, scope],
   );
@@ -231,7 +250,7 @@ export default function FeedPage() {
     await refresh();
   }
 
-  async function like(item: FeedItem) {
+  async function like(item: Extract<FeedItem, { feedKind: "board" | "wishlist" }>) {
     if (!user) {
       openAccount("Entra para dar like.");
       return;
@@ -281,7 +300,7 @@ export default function FeedPage() {
                 setScope("friends");
               }}
             >
-              Amigos
+              Amigos ({following.length})
             </Button>
           </div>
           <div className="account-form">
@@ -292,17 +311,18 @@ export default function FeedPage() {
             />
             {results.map((item) => (
               <div className="friend-row" key={item.id}>
-                <span>{item.displayName}</span>
+                <span>@{item.username}</span>
                 <Button type="button" variant="outline" onClick={() => void follow(item.username)}>
                   Añadir
                 </Button>
               </div>
             ))}
-            {following.length > 0 ? <p>Sigues a {following.map((item) => item.username).join(", ")}.</p> : null}
           </div>
           {notice ? <p>{notice}</p> : null}
-          {items.length === 0 ? (
-            <p>Todavía no hay nada publicado.</p>
+          {loading ? (
+            <p className="feed-status">Cargando posts… Espera un momento.</p>
+          ) : items.length === 0 ? (
+            <p className="feed-status">Cargando posts… Espera un momento.</p>
           ) : (
             <ul className="feed-list">
               {items.map((item) => (
@@ -315,22 +335,37 @@ export default function FeedPage() {
                       anilistIds={item.anilistIds ?? []}
                       onOpen={(title, anilistId) => setOpenManga({ title, anilistId })}
                     />
+                  ) : item.feedKind === "hit" ? (
+                    <p>Ha acertado {item.title}</p>
                   ) : (
                     <>
                       <p>{item.kind === "created" ? "Ha creado una lista de deseos" : "Ha añadido a su lista de deseos"}</p>
                       <WishGrid
                         wishes={item.wishes ?? []}
+                        expanded={Boolean(expanded[item.id])}
+                        onExpand={() => setExpanded((current) => ({ ...current, [item.id]: true }))}
                         onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
                       />
                     </>
                   )}
-                  {user?.id !== item.userId ? (
-                    <Button type="button" variant={item.liked ? "default" : "outline"} onClick={() => void like(item)}>
-                      {item.liked ? "Te gusta" : "Me gusta"} · {item.likeCount}
+                  {item.feedKind === "board" || item.feedKind === "wishlist" ? (
+                    user?.id !== item.userId ? (
+                      <Button type="button" variant={item.liked ? "default" : "outline"} onClick={() => void like(item)}>
+                        {item.liked ? "Te gusta" : "Me gusta"} · {item.likeCount}
+                      </Button>
+                    ) : (
+                      <p>{item.likeCount} likes</p>
+                    )
+                  ) : null}
+                  {item.feedKind === "wishlist" && expanded[item.id] && (item.wishes?.length ?? 0) > 10 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setExpanded((current) => ({ ...current, [item.id]: false }))}
+                    >
+                      Contraer
                     </Button>
-                  ) : (
-                    <p>{item.likeCount} likes</p>
-                  )}
+                  ) : null}
                 </li>
               ))}
             </ul>

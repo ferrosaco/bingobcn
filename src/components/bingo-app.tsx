@@ -463,9 +463,6 @@ export function BingoApp() {
         <header className="intro">
           <h1>Bingo de licencias</h1>
           <YearSwitch year={year} onChange={setYear} label="Año del bingo" />
-          {year !== LATEST_EVENT_YEAR ? (
-            <p>El bingo de {year} se puede jugar. Solo se publica el de {LATEST_EVENT_YEAR}.</p>
-          ) : null}
         </header>
 
         <div className="toolbar">
