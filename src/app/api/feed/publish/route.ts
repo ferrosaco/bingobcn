@@ -27,6 +27,9 @@ export async function POST(request: Request) {
   const sources = Array.isArray(body.sources)
     ? body.sources.map((item) => (item === "anilist" || item === "custom" ? item : null))
     : [];
+  if (sources.some((item) => item === "custom")) {
+    return NextResponse.json({ error: "Los bingos con fotos propias no se pueden publicar." }, { status: 400 });
+  }
   const edition = editionFor(year);
   const verdict = scoreBoard(titles, editorials, edition.licenses, edition.rules);
   const hits = titles.filter((title, index) => verdict.cells[index]?.hit && title.trim());

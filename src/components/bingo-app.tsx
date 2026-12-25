@@ -4,6 +4,7 @@ import { ArrowUp, Dices, Download, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { useAccount } from "@/components/account-session";
 import { CellPicker } from "@/components/cell-picker";
 import { YearSwitch } from "@/components/year-switch";
 import { Button } from "@/components/ui/button";
@@ -121,7 +122,8 @@ export function BingoApp() {
   const [exporting, setExporting] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [offerPublish, setOfferPublish] = useState(false);
+  const { user, openAccount } = useAccount();
   const [showTop, setShowTop] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
@@ -362,6 +364,37 @@ export function BingoApp() {
     });
   }
 
+  useEffect(() => {
+    setOfferPublish(false);
+  }, [slots, titles, editorials, sources, year]);
+
+  async function publishFeed() {
+    if (year !== LATEST_EVENT_YEAR) {
+      setNotice(`Solo se puede publicar el bingo de ${LATEST_EVENT_YEAR}.`);
+      return;
+    }
+    if (sources.some((source) => source === "custom")) {
+      setNotice("Los bingos con fotos propias no se pueden publicar.");
+      return;
+    }
+    if (!user) {
+      openAccount("Entra para publicar tu bingo.");
+      return;
+    }
+    setNotice(null);
+    const response = await fetch("/api/feed/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ year, titles, editorials, sources }),
+    });
+    const data = (await response.json()) as { error?: string };
+    if (response.status === 401) {
+      openAccount("Entra para publicar tu bingo.");
+      return;
+    }
+    setNotice(response.ok ? "Tu bingo ya está en el feed." : (data.error ?? "No se ha podido publicar."));
+  }
+
   async function exportCard() {
     const includeTitles = titles.some((title) => title.trim() !== "");
     flushSync(() => setExporting(true));
@@ -397,16 +430,14 @@ export function BingoApp() {
       });
       if (!blob) throw new Error("export vacía");
       const url = URL.createObjectURL(blob);
-      setPreviewUrl((previous) => {
-        if (previous) URL.revokeObjectURL(previous);
-        return url;
-      });
       const link = document.createElement("a");
       link.href = url;
       link.download = "bingo-barcelona.png";
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setOfferPublish(true);
     } catch {
       setNotice("No se ha podido exportar el cartón. Prueba otra vez.");
     } finally {
@@ -431,7 +462,7 @@ export function BingoApp() {
         <div className="toolbar">
           <Button type="button" className="tool-btn tool-btn-primary" onClick={shuffle}>
             <Dices />
-            Aleatorizar orden
+            Aleatorizar
           </Button>
           <Button
             type="button"
@@ -440,13 +471,18 @@ export function BingoApp() {
             disabled={exporting}
           >
             <Download />
-            {exporting ? "Exportando…" : "Exportar imagen"}
+            {exporting ? "Exportando…" : "Exportar"}
           </Button>
           <Button type="button" variant="outline" className="tool-btn tool-btn-quiet" onClick={clearAll}>
             <Trash2 />
-            Vaciar bingo
+            Vaciar
           </Button>
         </div>
+        {offerPublish ? (
+          <Button type="button" className="tool-btn publish-feed" onClick={() => void publishFeed()}>
+            Publicar bingo en el feed
+          </Button>
+        ) : null}
 
         <div className="answers-bar">
           <label className="answers-switch">
@@ -705,18 +741,6 @@ export function BingoApp() {
           </footer>
         </section>
         </div>
-
-        {previewUrl ? (
-          <section className="preview" aria-label="Imagen exportada">
-            <h2>Cartón exportado</h2>
-            <p>En el móvil, mantén pulsada la imagen para guardarla en la galería.</p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={previewUrl} alt="Cartón de bingo exportado" />
-            <a href={previewUrl} download="bingo-barcelona.png">
-              Descargar PNG
-            </a>
-          </section>
-        ) : null}
 
       </div>
 
