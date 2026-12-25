@@ -3169,6 +3169,7 @@ select.editorial-input option {
 .notify-logo-wash {
   position: absolute;
   inset: -12px;
+  opacity: 0.22;
   filter: blur(14px);
 }
 
@@ -3187,10 +3188,7 @@ select.editorial-input option {
 
 .notify-card:has(.notify-logo-bg) .notify-copy p,
 .notify-card:has(.notify-logo-bg) .notify-copy time {
-  text-shadow:
-    0 0 4px #f4fbfe,
-    0 0 8px #f4fbfe,
-    0 1px 0 #f4fbfe;
+  text-shadow: 0 0 6px #f4fbfe;
 }
 
 .notify-logo-bg img.is-ink {
