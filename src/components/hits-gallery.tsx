@@ -43,14 +43,13 @@ export function HitsGallery({ year }: { year: EventYear }) {
 
   return (
     <section className="hits" id="aciertos" aria-label="Aciertos">
-      <h2>Aciertos</h2>
       {announced === 0 && groups.length === 0 ? (
         <p className="hits-note">
           En el Manga Barcelona {year} todavía no se ha anunciado ninguna licencia.
         </p>
       ) : (
       <p className="hits-note">
-        Comprueba aquí las licencias anunciadas durante el evento. En el Manga Barcelona {year} se han anunciado{" "}
+        En el Manga Barcelona {year} se han anunciado{" "}
         <strong>{announced}</strong> {announced === 1 ? "licencia" : "licencias"}.{" "}
         {delta === 0 ? (
           "Eso son las mismas que el año pasado."

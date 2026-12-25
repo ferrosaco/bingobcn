@@ -13,8 +13,7 @@ export default function StatsPage() {
     <main className="bingo-page">
       <div className="page-column">
         <header className="intro">
-          <h1>Stats</h1>
-          <p>Licencias por editorial. El gráfico junta todos los años.</p>
+          <h1>Estadísticas</h1>
           <YearSwitch year={year} onChange={setYear} label="Año del treemap" />
         </header>
         <div className="license-panel">

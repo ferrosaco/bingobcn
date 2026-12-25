@@ -7,10 +7,10 @@ import { BarChart3, Check, Dices, List, Rss } from "lucide-react";
 import { AccountProvider } from "@/components/account-session";
 
 const TABS = [
-  { href: "/", label: "Bingo", icon: Dices },
-  { href: "/aciertos", label: "Aciertos", icon: Check },
   { href: "/feed", label: "Feed", icon: Rss },
   { href: "/stats", label: "Stats", icon: BarChart3 },
+  { href: "/", label: "Bingo", icon: Dices },
+  { href: "/aciertos", label: "Aciertos", icon: Check },
   { href: "/lista", label: "Mi lista", icon: List },
 ] as const;
 
@@ -63,9 +63,20 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           {TABS.map((tab) => {
             const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
             const Icon = tab.icon;
+            const bingo = tab.href === "/";
             return (
-              <Link key={tab.href} href={tab.href} className={active ? "site-tab is-active" : "site-tab"}>
-                <Icon aria-hidden="true" />
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className={[ "site-tab", bingo ? "site-tab-bingo" : "", active ? "is-active" : "" ].filter(Boolean).join(" ")}
+              >
+                {bingo ? (
+                  <span className="site-tab-mark">
+                    <Icon aria-hidden="true" />
+                  </span>
+                ) : (
+                  <Icon aria-hidden="true" />
+                )}
                 <span>{tab.label}</span>
               </Link>
             );

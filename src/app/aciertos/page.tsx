@@ -13,7 +13,6 @@ export default function AciertosPage() {
       <div className="page-column">
         <header className="intro">
           <h1>Aciertos</h1>
-          <p>Licencias anunciadas. Por defecto se muestra el año más reciente.</p>
           <YearSwitch year={year} onChange={setYear} label="Año de los aciertos" />
         </header>
         <HitsGallery year={year} />

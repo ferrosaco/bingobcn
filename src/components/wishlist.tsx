@@ -88,7 +88,10 @@ export function Wishlist({ year }: { year: EventYear }) {
   if (groups.length === 0) {
     return (
       <section className="wishlist" id="deseos" aria-label="Tu lista de deseos">
-        <h2>Mi lista</h2>
+        <h2>
+          Tu lista de deseos
+          <span className="wishlist-tag">#wishlistBCN{String(year).slice(-2)}</span>
+        </h2>
         <p>Todavía no hay licencias de {year} para la lista de deseos.</p>
       </section>
     );
@@ -155,7 +158,7 @@ export function Wishlist({ year }: { year: EventYear }) {
     <section className="wishlist" id="deseos" aria-label="Tu lista de deseos">
       <h2>
         Tu lista de deseos
-        <span className="wishlist-tag">#wishlistBCN26</span>
+        <span className="wishlist-tag">#wishlistBCN{String(year).slice(-2)}</span>
       </h2>
       <div className="wishlist-card">
         <div className="wishlist-actions">
@@ -272,7 +275,7 @@ export function Wishlist({ year }: { year: EventYear }) {
               <img className="wishlist-poster-mark" src="/manga-barcelona-logo.png" alt="Manga Barcelona" />
               <h2>
                 Mi lista de deseos
-                <span className="wishlist-tag">#wishlistBCN26 · Haz el tuyo en bingobcn.vercel.app</span>
+                <span className="wishlist-tag">#wishlistBCN{String(year).slice(-2)} · Haz el tuyo en bingobcn.vercel.app</span>
               </h2>
             </header>
             <div className="wishlist-poster-rows">

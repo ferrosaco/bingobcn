@@ -13,7 +13,6 @@ export default function ListaPage() {
       <div className="page-column">
         <header className="intro">
           <h1>Mi lista</h1>
-          <p>Marca las licencias que quieres. Si has entrado, la lista se comparte en el feed.</p>
           <YearSwitch year={year} onChange={setYear} label="Año de mi lista" />
         </header>
         <Wishlist year={year} />

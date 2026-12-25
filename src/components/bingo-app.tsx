@@ -423,7 +423,6 @@ export function BingoApp() {
       <div className="bingo-column">
         <header className="intro">
           <h1>Bingo de licencias</h1>
-          <p>Toca una casilla, busca la portada en AniList o elige una foto de tu galería.</p>
           <YearSwitch year={year} onChange={setYear} label="Año del bingo" />
           {year !== LATEST_EVENT_YEAR ? (
             <p>El bingo de {year} se puede jugar. Solo se publica el de {LATEST_EVENT_YEAR}.</p>

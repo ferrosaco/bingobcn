@@ -151,7 +151,6 @@ export default function FeedPage() {
       <div className="page-column">
         <header className="intro">
           <h1>Feed</h1>
-          <p>Bingos y listas, sin filtrar por año. Las fotos propias no se comparten.</p>
         </header>
         <section className="feed-panel" aria-label="Feed">
           <div className="account-actions">
