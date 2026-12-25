@@ -8,6 +8,7 @@ import { MangaSheet } from "@/components/manga-sheet";
 import { QueuedCover } from "@/components/queued-cover";
 import { Button } from "@/components/ui/button";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
+import { isAnimeCoverUrl } from "@/lib/anilist";
 import { relativeTime } from "@/lib/relative-time";
 
 type CoverSource = "anilist" | "custom" | null;
@@ -98,11 +99,11 @@ async function fillFeedCovers(
   for (const item of items) {
     if (item.feedKind === "board") {
       item.titles.forEach((title, index) => {
-        if (!item.covers?.[index]) remember(item.year, title);
+        if (!item.covers?.[index] || isAnimeCoverUrl(item.covers[index])) remember(item.year, title);
       });
     } else if (item.feedKind === "wishlist" || item.feedKind === "announce" || item.feedKind === "friend-hit") {
       for (const wish of item.wishes ?? []) {
-        if (!wish.coverUrl) remember(item.year, wish.title);
+        if (!wish.coverUrl || isAnimeCoverUrl(wish.coverUrl)) remember(item.year, wish.title);
       }
     }
   }
@@ -134,7 +135,11 @@ async function fillFeedCovers(
         current.map((item) => {
           if (item.year !== year) return item;
           if (item.feedKind === "board") {
-            const covers = item.titles.map((title, titleIndex) => item.covers?.[titleIndex] ?? works.get(titleKey(title))?.coverUrl ?? null);
+            const covers = item.titles.map((title, titleIndex) => {
+              const current = item.covers?.[titleIndex];
+              if (current && !isAnimeCoverUrl(current)) return current;
+              return works.get(titleKey(title))?.coverUrl ?? null;
+            });
             const anilistIds = item.titles.map(
               (title, titleIndex) => item.anilistIds?.[titleIndex] ?? works.get(titleKey(title))?.anilistId ?? null,
             );
@@ -148,7 +153,7 @@ async function fillFeedCovers(
                 if (!work) return wish;
                 return {
                   ...wish,
-                  coverUrl: wish.coverUrl ?? work.coverUrl,
+                  coverUrl: wish.coverUrl && !isAnimeCoverUrl(wish.coverUrl) ? wish.coverUrl : work.coverUrl,
                   anilistId: wish.anilistId ?? work.anilistId,
                 };
               }),

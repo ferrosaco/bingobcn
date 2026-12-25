@@ -13,7 +13,7 @@ function cleanCoverUrl(value: unknown): string {
     if (
       cover.protocol === "https:" &&
       cover.hostname === "s4.anilist.co" &&
-      cover.pathname.startsWith("/file/anilistcdn/media/")
+      cover.pathname.startsWith("/file/anilistcdn/media/manga/")
     ) {
       return cover.toString();
     }

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { licensesByPublisher } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
-import { catalogWish } from "@/lib/server/covers";
+import { catalogWish, repairBoardCovers } from "@/lib/server/covers";
 import { currentUser } from "@/lib/server/session";
 import { listFeed, listFollowing, listHitEvents, titleBoardCounts } from "@/lib/server/store";
 
@@ -94,12 +94,13 @@ export async function GET(request: Request) {
     }
   }
 
-  const withCatalog = items.map((item) => {
+  const withCatalog = await Promise.all(items.map(async (item) => {
     if (item.feedKind === "board") {
+      const repaired = await repairBoardCovers(item.year, item.titles, item.coverUrls, item.anilistIds);
       return {
         ...item,
-        covers: item.titles.map((title, index) => item.coverUrls[index] || null),
-        anilistIds: item.titles.map((_, index) => item.anilistIds[index] ?? null),
+        covers: item.titles.map((_, index) => repaired.coverUrls[index] || null),
+        anilistIds: item.titles.map((_, index) => repaired.anilistIds[index] ?? null),
       };
     }
     const source =
@@ -120,7 +121,7 @@ export async function GET(request: Request) {
         };
       }),
     };
-  });
+  }));
 
   const merged = [...withCatalog, ...announcements, ...friendHits].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return NextResponse.json({ items: merged, following });

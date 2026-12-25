@@ -1,5 +1,5 @@
 import { editionFor, EVENT_YEARS, isEventYear } from "@/data/event-years";
-import { anilistIdFromCover, foldTitle, mangaFormatRank, searchWorks } from "@/lib/anilist";
+import { anilistIdFromCover, foldTitle, isAnimeCoverUrl, mangaFormatRank, searchWorks } from "@/lib/anilist";
 import { kvGet, kvGetMany, kvGetStale, kvSet } from "@/lib/server/store";
 
 type CoverHit = { coverUrl: string | null; anilistId: number | null };
@@ -30,15 +30,24 @@ function coverKey(title: string) {
   return `anilist-work-v3:${foldTitle(title)}`;
 }
 
+function usableCover(url: string | null | undefined): string | null {
+  if (!url || isAnimeCoverUrl(url)) return null;
+  return url;
+}
+
 function cachedHit(cached: CoverHit | string | null | undefined, catalogCover: string | null): CoverHit | null {
   if (cached && typeof cached === "object" && "coverUrl" in cached) {
+    const coverUrl = usableCover(cached.coverUrl) ?? catalogCover;
+    if (!coverUrl && !cached.anilistId) return null;
+    if (isAnimeCoverUrl(cached.coverUrl)) return null;
     return {
-      coverUrl: cached.coverUrl ?? catalogCover,
+      coverUrl,
       anilistId: cached.anilistId,
     };
   }
   if (typeof cached === "string" && cached) {
-    return { coverUrl: cached || catalogCover, anilistId: null };
+    const coverUrl = usableCover(cached) ?? catalogCover;
+    return coverUrl ? { coverUrl, anilistId: null } : null;
   }
   return null;
 }
@@ -52,7 +61,7 @@ async function lookupTitle(title: string, catalogCover: string | null): Promise<
         .sort((a, b) => mangaFormatRank(b.format) - mangaFormatRank(a.format) || (b.popularity ?? 0) - (a.popularity ?? 0))[0] ?? null;
     let match = pick(await searchWorks(title));
     if (!match && needle !== title.trim().toLocaleLowerCase("es")) match = pick(await searchWorks(needle));
-    const hit = { coverUrl: match?.coverUrl ?? null, anilistId: match?.id ?? null };
+    const hit = { coverUrl: usableCover(match?.coverUrl), anilistId: match?.id ?? null };
     if (hit.coverUrl || hit.anilistId) await kvSet(coverKey(title), hit, Date.now() + 1000 * 60 * 60 * 24 * 30);
     return { coverUrl: hit.coverUrl ?? catalogCover, anilistId: hit.anilistId };
   } catch {
@@ -88,6 +97,39 @@ export async function coversForTitles(year: number, titles: string[]): Promise<(
   return works.map((work) => work.coverUrl);
 }
 
+export async function repairBoardCovers(
+  year: number,
+  titles: string[],
+  coverUrls: string[],
+  anilistIds: (number | null)[],
+): Promise<{ coverUrls: string[]; anilistIds: (number | null)[] }> {
+  const nextUrls = titles.map((title, index) => {
+    const stored = usableCover(coverUrls[index]);
+    if (stored) return stored;
+    return usableCover(catalogMatch(year, title)?.coverUrl) ?? "";
+  });
+  const nextIds = titles.map((title, index) => {
+    if (nextUrls[index] && nextUrls[index] === usableCover(coverUrls[index])) return anilistIds[index] ?? null;
+    return anilistIdFromCover(nextUrls[index]) ?? catalogAnilistId(title);
+  });
+  const missing = titles
+    .map((title, index) => ({ title: title.trim(), index }))
+    .filter((item) => item.title && !nextUrls[item.index]);
+  if (missing.length === 0) return { coverUrls: nextUrls, anilistIds: nextIds };
+  const works = await worksForTitles(
+    year,
+    missing.map((item) => item.title),
+  );
+  missing.forEach((item, workIndex) => {
+    const work = works[workIndex];
+    const coverUrl = usableCover(work?.coverUrl);
+    if (!coverUrl) return;
+    nextUrls[item.index] = coverUrl;
+    nextIds[item.index] = work?.anilistId ?? anilistIdFromCover(coverUrl);
+  });
+  return { coverUrls: nextUrls, anilistIds: nextIds };
+}
+
 export async function worksForTitles(year: number, titles: string[]): Promise<CoverHit[]> {
   const unique = [...new Set(titles.map((title) => title.trim()).filter(Boolean))];
   const found = new Map<string, CoverHit>();
@@ -98,9 +140,10 @@ export async function worksForTitles(year: number, titles: string[]): Promise<Co
     const catalog = catalogMatch(year, title);
     const catalogId = anilistIdFromCover(catalog?.coverUrl);
     const hit = cachedHit(cached.get(coverKey(title)), catalog?.coverUrl ?? null);
-    if (catalog?.coverUrl) {
+    const catalogCoverUrl = usableCover(catalog?.coverUrl);
+    if (catalogCoverUrl) {
       found.set(title.toLocaleLowerCase("es"), {
-        coverUrl: catalog.coverUrl,
+        coverUrl: catalogCoverUrl,
         anilistId: catalogId ?? hit?.anilistId ?? null,
       });
     } else if (hit) found.set(title.toLocaleLowerCase("es"), hit);

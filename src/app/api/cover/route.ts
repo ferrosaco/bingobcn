@@ -1,5 +1,5 @@
 const ALLOWED_HOST = "s4.anilist.co";
-const ALLOWED_PATH = "/file/anilistcdn/media/";
+const ALLOWED_PATH = "/file/anilistcdn/media/manga/";
 
 export async function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get("url");

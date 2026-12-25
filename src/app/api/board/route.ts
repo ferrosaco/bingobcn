@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { isEventYear } from "@/data/event-years";
+import { repairBoardCovers } from "@/lib/server/covers";
 import { currentUser } from "@/lib/server/session";
 import { accountsReady, readAccountBoard, saveAccountBoard, type CoverSource } from "@/lib/server/store";
 
@@ -16,7 +17,7 @@ function cleanCoverUrl(value: unknown): string {
     if (
       cover.protocol === "https:" &&
       cover.hostname === "s4.anilist.co" &&
-      cover.pathname.startsWith("/file/anilistcdn/media/")
+      cover.pathname.startsWith("/file/anilistcdn/media/manga/")
     ) {
       return cover.toString();
     }
@@ -32,7 +33,9 @@ export async function GET(request: Request) {
   const year = Number(new URL(request.url).searchParams.get("year"));
   if (!isEventYear(year)) return NextResponse.json({ error: "Ese año no está abierto." }, { status: 400 });
   const board = await readAccountBoard(user.id, year);
-  return NextResponse.json({ board });
+  if (!board) return NextResponse.json({ board });
+  const repaired = await repairBoardCovers(year, board.titles, board.coverUrls, board.anilistIds);
+  return NextResponse.json({ board: { ...board, coverUrls: repaired.coverUrls, anilistIds: repaired.anilistIds } });
 }
 
 export async function PUT(request: Request) {

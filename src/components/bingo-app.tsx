@@ -8,7 +8,7 @@ import { useAccount } from "@/components/account-session";
 import { CellPicker } from "@/components/cell-picker";
 import { YearSwitch } from "@/components/year-switch";
 import { Button } from "@/components/ui/button";
-import type { AnilistWork } from "@/lib/anilist";
+import { isAnimeCoverUrl, type AnilistWork } from "@/lib/anilist";
 import { CELL_COUNT, cellDescription } from "@/lib/board";
 import { editionFor, LATEST_EVENT_YEAR, type EventYear } from "@/data/event-years";
 import { OTHER_EDITORIAL, PUBLISHERS, isPublisher, publisherLogo } from "@/data/publishers";
@@ -199,7 +199,7 @@ export function BingoApp() {
                   continue;
                 }
                 const coverUrl = remote.coverUrls[index] || record?.coverUrls?.[index] || "";
-                if (coverUrl) {
+                if (coverUrl && !isAnimeCoverUrl(coverUrl)) {
                   const downloaded = await coverBlob(coverUrl);
                   if (downloaded) {
                     images[index] = downloaded;
@@ -208,7 +208,7 @@ export function BingoApp() {
                     continue;
                   }
                 }
-                if (localImage) {
+                if (localImage && !isAnimeCoverUrl(record?.coverUrls?.[index])) {
                   images[index] = localImage;
                   sources[index] = record?.sources?.[index] === "anilist" ? "anilist" : "custom";
                   coverUrls[index] = record?.coverUrls?.[index] || "";
@@ -230,6 +230,14 @@ export function BingoApp() {
         }
         if (cancelled) return;
         if (nextRecord) {
+          const images = nextRecord.images.slice();
+          const coverUrls = (nextRecord.coverUrls ?? emptyTitles()).slice();
+          nextRecord.titles?.forEach((title, index) => {
+            if (!title.trim() || !isAnimeCoverUrl(coverUrls[index])) return;
+            images[index] = null;
+            coverUrls[index] = "";
+          });
+          nextRecord = { ...nextRecord, images, coverUrls };
           const missing = nextRecord.titles
             ?.map((title, index) => ({ title: title.trim(), index }))
             .filter((item) => item.title && !nextRecord?.images[item.index]) ?? [];

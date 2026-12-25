@@ -207,6 +207,10 @@ export function anilistIdFromCover(url: string | null | undefined): number | nul
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
+export function isAnimeCoverUrl(url: string | null | undefined): boolean {
+  return Boolean(url && /\/media\/anime\//i.test(url));
+}
+
 export async function searchManga(text: string): Promise<AnilistWork[]> {
   const data = await ask<{ Page: { media: Media[] } }>(SEARCH_QUERY, { texto: text });
   return data.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null && !isAnimeFormat(work.format));
