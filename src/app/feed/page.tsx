@@ -278,6 +278,31 @@ export default function FeedPage() {
     await refresh();
   }
 
+  async function remove(item: Extract<FeedItem, { feedKind: "board" | "wishlist" }>) {
+    if (!user) {
+      openAccount("Entra para borrar tu publicación.");
+      return;
+    }
+    if (!window.confirm("Se borrará esta publicación del feed.")) return;
+    setNotice(null);
+    const response = await fetch("/api/feed/post", {
+      method: "DELETE",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ feedKind: item.feedKind, id: item.id }),
+    });
+    const data = (await response.json()) as { error?: string };
+    if (response.status === 401) {
+      openAccount("Entra para borrar tu publicación.");
+      return;
+    }
+    if (!response.ok) {
+      setNotice(data.error ?? "No se ha podido borrar.");
+      return;
+    }
+    await refresh();
+  }
+
   return (
     <main className="bingo-page">
       <div className="page-column">
@@ -354,7 +379,12 @@ export default function FeedPage() {
                         {item.liked ? "Te gusta" : "Me gusta"} · {item.likeCount}
                       </Button>
                     ) : (
-                      <p>{item.likeCount} likes</p>
+                      <div className="feed-own-actions">
+                        <p>{item.likeCount} likes</p>
+                        <Button type="button" variant="outline" onClick={() => void remove(item)}>
+                          Borrar
+                        </Button>
+                      </div>
                     )
                   ) : null}
                   {item.feedKind === "wishlist" && expanded[item.id] && (item.wishes?.length ?? 0) > 10 ? (

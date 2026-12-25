@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { PublisherFavorites } from "@/components/publisher-favorites";
 import type { EventYear } from "@/data/event-years";
 import { publisherColor, publisherLogoInk } from "@/data/publishers";
 
@@ -16,6 +17,12 @@ type TopItem = {
 
 type TopView = "requested" | "hits" | "lists";
 
+type PublisherCount = {
+  editorial: string;
+  count: number;
+  logoUrl?: string | null;
+};
+
 function coverSrc(url: string): string {
   if (url.startsWith("/")) return url;
   return `/api/cover?url=${encodeURIComponent(url)}`;
@@ -26,6 +33,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
   const [requested, setRequested] = useState<TopItem[]>([]);
   const [hits, setHits] = useState<TopItem[]>([]);
   const [lists, setLists] = useState<TopItem[]>([]);
+  const [publishers, setPublishers] = useState<PublisherCount[]>([]);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
@@ -33,11 +41,12 @@ export function LicenseTop({ year }: { year: EventYear }) {
     setExpanded(false);
     fetch(`/api/stats/top?year=${year}`)
       .then((response) => response.json())
-      .then((data: { requested?: TopItem[]; hits?: TopItem[]; lists?: TopItem[] }) => {
+      .then((data: { requested?: TopItem[]; hits?: TopItem[]; lists?: TopItem[]; publishers?: PublisherCount[] }) => {
         if (cancelled) return;
         setRequested(data.requested ?? []);
         setHits(data.hits ?? []);
         setLists(data.lists ?? []);
+        setPublishers(data.publishers ?? []);
       })
       .catch(() => undefined);
     return () => {
@@ -51,6 +60,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
     Boolean(item.logoUrl && item.editorial && (view !== "requested" || item.hit));
 
   return (
+    <>
     <section className="license-top" aria-label="Top 10">
       <h2>Top 10</h2>
       <div className="license-chart-actions">
@@ -129,5 +139,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
         </>
       )}
     </section>
+    <PublisherFavorites items={publishers} />
+    </>
   );
 }

@@ -150,7 +150,7 @@ export function MangaSheet({
         <DialogHeader className="manga-sheet-header">
           <DialogTitle className="manga-sheet-title">{heading}</DialogTitle>
           {original ? <p className="manga-sheet-original">{original}</p> : null}
-          <DialogDescription>Ficha de AniList</DialogDescription>
+          <DialogDescription>Ficha cortesía de AniList</DialogDescription>
         </DialogHeader>
         {error ? <p>{error}</p> : null}
         {!manga && !error ? <p className="manga-sheet-loading">Cargando la ficha…</p> : null}
@@ -196,7 +196,7 @@ export function MangaSheet({
             ) : null}
             {manga.description ? (
               <section>
-                <h3>Sinopsis</h3>
+                <h3>Sinopsis (inglés)</h3>
                 <p className="manga-sheet-desc">{manga.description}</p>
               </section>
             ) : null}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { flushSync } from "react-dom";
-import { Download, LayoutGrid, List, Pencil } from "lucide-react";
+import { Check, Download, LayoutGrid, List, Pencil, Upload } from "lucide-react";
 
 import { CoverFrame } from "@/components/cover-frame";
 import { licensesByPublisher, type LicenseAnswer } from "@/data/answers";
@@ -26,14 +26,15 @@ export function Wishlist({ year }: { year: EventYear }) {
   const groups = licensesByPublisher(edition.licenses, edition.quietPublishers).filter(
     (group) => !group.quiet && group.items.length > 0,
   );
-  const { user } = useAccount();
+  const { user, openAccount } = useAccount();
   const [selected, setSelected] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
-  const shared = useRef<string[] | null>(null);
   const [picking, setPicking] = useState(false);
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [exporting, setExporting] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [publishState, setPublishState] = useState<"idle" | "done">("idle");
+  const [notice, setNotice] = useState<string | null>(null);
   const posterRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -75,6 +76,25 @@ export function Wishlist({ year }: { year: EventYear }) {
   }, [year, user]);
 
   useEffect(() => {
+    function reload() {
+      if (document.visibilityState !== "visible" || !user || picking) return;
+      void fetch(`/api/wishlist?year=${year}`)
+        .then(async (response) => {
+          if (!response.ok) return;
+          const data = (await response.json()) as { ids?: string[] | null };
+          if (Array.isArray(data.ids)) setSelected(data.ids);
+        })
+        .catch(() => undefined);
+    }
+    document.addEventListener("visibilitychange", reload);
+    window.addEventListener("focus", reload);
+    return () => {
+      document.removeEventListener("visibilitychange", reload);
+      window.removeEventListener("focus", reload);
+    };
+  }, [year, user, picking]);
+
+  useEffect(() => {
     if (!ready) return;
     saveWishlist(selected, year).catch(() => undefined);
     if (!user) return;
@@ -89,34 +109,8 @@ export function Wishlist({ year }: { year: EventYear }) {
   }, [ready, selected, year, user]);
 
   useEffect(() => {
-    shared.current = null;
-  }, [year]);
-
-  useEffect(() => {
-    if (!ready) return;
-    if (shared.current == null) {
-      shared.current = selected;
-      return;
-    }
-    if (!user) {
-      shared.current = selected;
-      return;
-    }
-    const previous = new Set(shared.current);
-    const added = selected.filter((item) => !previous.has(item));
-    shared.current = selected;
-    if (added.length === 0) return;
-    const kind = previous.size === 0 ? "created" : "added";
-    const items = added.map((id) => {
-      const [editorial, title] = id.split("\u0000");
-      return { editorial: editorial ?? "", title: title ?? "" };
-    });
-    void fetch("/api/feed/wishlist", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ year, kind, title: items[0]?.title ?? "", items }),
-    });
-  }, [ready, selected, user, year]);
+    setPublishState("idle");
+  }, [selected, year]);
 
   if (groups.length === 0) {
     return (
@@ -145,6 +139,34 @@ export function Wishlist({ year }: { year: EventYear }) {
     .filter((group) => group.items.length > 0);
   const posterBands = packPoster(mosaic);
   const poster = posterMetrics(posterBands);
+
+  async function publishList() {
+    if (selected.length === 0) return;
+    if (!user) {
+      openAccount("Entra para publicar tu lista.");
+      return;
+    }
+    setNotice(null);
+    const items = selected.map((id) => {
+      const [editorial, title] = id.split("\u0000");
+      return { editorial: editorial ?? "", title: title ?? "" };
+    });
+    const response = await fetch("/api/feed/wishlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ year, items }),
+    });
+    const data = (await response.json()) as { error?: string };
+    if (response.status === 401) {
+      openAccount("Entra para publicar tu lista.");
+      return;
+    }
+    if (!response.ok) {
+      setNotice(data.error ?? "No se ha podido publicar.");
+      return;
+    }
+    setPublishState("done");
+  }
 
   async function exportImage() {
     if (mosaic.length === 0) return;
@@ -216,7 +238,18 @@ export function Wishlist({ year }: { year: EventYear }) {
             disabled={mosaic.length === 0 || exporting}
           >
             <Download />
-            {exporting ? "Exportando…" : "Exportar imagen"}
+            {exporting ? "Exportando…" : "Exportar"}
+          </button>
+          <button
+            type="button"
+            className={publishState === "done" ? "wishlist-publish is-done" : "wishlist-publish"}
+            onClick={() => {
+              if (publishState !== "done") void publishList();
+            }}
+            disabled={selected.length === 0}
+          >
+            {publishState === "done" ? <Check /> : <Upload />}
+            {publishState === "done" ? "Publicado" : "Publicar"}
           </button>
           <button
             type="button"
@@ -227,6 +260,7 @@ export function Wishlist({ year }: { year: EventYear }) {
             {layout === "grid" ? <List /> : <LayoutGrid />}
           </button>
         </div>
+        {notice ? <p className="wishlist-empty">{notice}</p> : null}
         {picking ? (
           <div className="wishlist-picker">
             {groups.map((group) => (

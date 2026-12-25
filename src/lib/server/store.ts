@@ -608,8 +608,8 @@ export async function listHitEvents(options: { followerId?: string } = {}): Prom
       ? await db.query(
           `SELECT hit_events.*, users.username
            FROM hit_events JOIN users ON users.id = hit_events.user_id
-           JOIN follows ON follows.followee_id = hit_events.user_id
-           WHERE follows.follower_id = $1
+           WHERE hit_events.user_id = $1
+              OR hit_events.user_id IN (SELECT followee_id FROM follows WHERE follower_id = $1)
            ORDER BY hit_events.created_at DESC`,
           [options.followerId],
         )
@@ -629,7 +629,10 @@ export async function listHitEvents(options: { followerId?: string } = {}): Prom
   }
   const data = await readFileStore();
   const allowed = options.followerId
-    ? new Set(data.follows.filter((item) => item.followerId === options.followerId).map((item) => item.followeeId))
+    ? new Set([
+        options.followerId,
+        ...data.follows.filter((item) => item.followerId === options.followerId).map((item) => item.followeeId),
+      ])
     : null;
   return data.hits
     .filter((item) => !allowed || allowed.has(item.userId))
@@ -649,16 +652,16 @@ export async function listBoards(options: { year?: number; followerId?: string }
         ? await db.query(
             `SELECT boards.*, users.username, users.display_name
              FROM boards JOIN users ON users.id = boards.user_id
-             JOIN follows ON follows.followee_id = boards.user_id
-             WHERE boards.year = $1 AND follows.follower_id = $2
+             WHERE boards.year = $1
+               AND (boards.user_id = $2 OR boards.user_id IN (SELECT followee_id FROM follows WHERE follower_id = $2))
              ORDER BY boards.updated_at DESC`,
             [options.year, options.followerId],
           )
         : await db.query(
             `SELECT boards.*, users.username, users.display_name
              FROM boards JOIN users ON users.id = boards.user_id
-             JOIN follows ON follows.followee_id = boards.user_id
-             WHERE follows.follower_id = $1
+             WHERE boards.user_id = $1
+                OR boards.user_id IN (SELECT followee_id FROM follows WHERE follower_id = $1)
              ORDER BY boards.updated_at DESC`,
             [options.followerId],
           )
@@ -693,7 +696,10 @@ export async function listBoards(options: { year?: number; followerId?: string }
   }
   const data = await readFileStore();
   const allowed = options.followerId
-    ? new Set(data.follows.filter((item) => item.followerId === options.followerId).map((item) => item.followeeId))
+    ? new Set([
+        options.followerId,
+        ...data.follows.filter((item) => item.followerId === options.followerId).map((item) => item.followeeId),
+      ])
     : null;
   return data.boards
     .filter((board) => (options.year == null || board.year === options.year) && (!allowed || allowed.has(board.userId)))
@@ -943,10 +949,6 @@ function mergeWishItems(
   return merged.slice(0, 400);
 }
 
-function wishPostIsRecent(updatedAt: string): boolean {
-  return Date.now() - new Date(updatedAt).getTime() < WISH_MERGE_MS;
-}
-
 export async function publishWishlistPost(input: {
   user: PublicUser;
   year: number;
@@ -971,34 +973,14 @@ export async function publishWishlistPost(input: {
   const db = database();
   if (db) {
     await ensureSchema(db);
-    const latest = await db.query(
-      `SELECT id, kind, title, items, updated_at
-       FROM wishlist_posts
-       WHERE user_id = $1 AND year = $2
-       ORDER BY updated_at DESC
-       LIMIT 1`,
-      [input.user.id, input.year],
-    );
-    const row = latest.rows[0] as
-      | { id: string; kind: "created" | "added"; title: string; items: { title: string; editorial: string }[] | null; updated_at: string | Date }
-      | undefined;
-    if (row && wishPostIsRecent(new Date(row.updated_at).toISOString())) {
-      const merged = mergeWishItems(wishItemsOf({ title: row.title, items: Array.isArray(row.items) ? row.items : [] }), items);
-      const updatedAt = post.updatedAt;
-      await db.query("UPDATE wishlist_posts SET items = $1, title = $2, updated_at = $3 WHERE id = $4", [
-        JSON.stringify(merged),
-        merged[0]?.title || row.title,
-        updatedAt,
-        row.id,
-      ]);
-      return {
-        ...post,
-        id: row.id,
-        kind: row.kind,
-        title: merged[0]?.title || row.title,
-        items: merged,
-        updatedAt,
-      };
+    const previous = await db.query("SELECT id FROM wishlist_posts WHERE user_id = $1 AND year = $2", [
+      input.user.id,
+      input.year,
+    ]);
+    const previousIds = previous.rows.map((row) => row.id as string);
+    if (previousIds.length > 0) {
+      await db.query("DELETE FROM likes WHERE target_type = 'post' AND target_id = ANY($1::text[])", [previousIds]);
+      await db.query("DELETE FROM wishlist_posts WHERE id = ANY($1::text[])", [previousIds]);
     }
     await db.query(
       "INSERT INTO wishlist_posts (id, user_id, year, kind, title, items, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
@@ -1007,17 +989,11 @@ export async function publishWishlistPost(input: {
     return post;
   }
   const data = await readFileStore();
-  const latest = data.posts
-    .filter((item) => item.userId === input.user.id && item.year === input.year)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  if (latest && wishPostIsRecent(latest.updatedAt)) {
-    latest.items = mergeWishItems(wishItemsOf(latest), items);
-    latest.title = latest.items[0]?.title || latest.title;
-    latest.updatedAt = post.updatedAt;
-    data.posts = [latest, ...data.posts.filter((item) => item.id !== latest.id)];
-    await writeFileStore(data);
-    return { ...latest, username: input.user.username, displayName: input.user.displayName };
-  }
+  const previousIds = new Set(
+    data.posts.filter((item) => item.userId === input.user.id && item.year === input.year).map((item) => item.id),
+  );
+  data.posts = data.posts.filter((item) => !previousIds.has(item.id));
+  data.likes = data.likes.filter((like) => !(like.targetType === "post" && previousIds.has(like.targetId)));
   data.posts.unshift(post);
   await writeFileStore(data);
   return post;
@@ -1143,8 +1119,8 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
       ? await db.query(
           `SELECT wishlist_posts.*, users.username, users.display_name
            FROM wishlist_posts JOIN users ON users.id = wishlist_posts.user_id
-           JOIN follows ON follows.followee_id = wishlist_posts.user_id
-           WHERE follows.follower_id = $1
+           WHERE wishlist_posts.user_id = $1
+              OR wishlist_posts.user_id IN (SELECT followee_id FROM follows WHERE follower_id = $1)
            ORDER BY wishlist_posts.updated_at DESC`,
           [options.followerId],
         )
@@ -1175,7 +1151,10 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
   } else {
     const data = await readFileStore();
     const allowed = options.followerId
-      ? new Set(data.follows.filter((item) => item.followerId === options.followerId).map((item) => item.followeeId))
+      ? new Set([
+          options.followerId,
+          ...data.follows.filter((item) => item.followerId === options.followerId).map((item) => item.followeeId),
+        ])
       : null;
     posts = data.posts.filter((post) => !allowed || allowed.has(post.userId));
     likes = data.likes;
@@ -1398,6 +1377,76 @@ export async function licenseTops(year: number): Promise<{
     }
   }
   return { requested: rankCounts(requested), hits: rankCounts(hits), lists: rankCounts(lists) };
+}
+
+export async function deleteFeedItem(
+  userId: string,
+  feedKind: "board" | "wishlist",
+  targetId: string,
+): Promise<void> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    if (feedKind === "board") {
+      const board = await db.query("SELECT id, year FROM boards WHERE id = $1 AND user_id = $2", [targetId, userId]);
+      if (!board.rows[0]) throw new Error("Esa publicación ya no está.");
+      await db.query("DELETE FROM likes WHERE target_type = 'board' AND target_id = $1", [targetId]);
+      await db.query("DELETE FROM hit_events WHERE user_id = $1 AND year = $2", [userId, board.rows[0].year]);
+      await db.query("DELETE FROM boards WHERE id = $1 AND user_id = $2", [targetId, userId]);
+      return;
+    }
+    const post = await db.query("SELECT id FROM wishlist_posts WHERE id = $1 AND user_id = $2", [targetId, userId]);
+    if (!post.rows[0]) throw new Error("Esa publicación ya no está.");
+    await db.query("DELETE FROM likes WHERE target_type = 'post' AND target_id = $1", [targetId]);
+    await db.query("DELETE FROM wishlist_posts WHERE id = $1 AND user_id = $2", [targetId, userId]);
+    return;
+  }
+  const data = await readFileStore();
+  if (feedKind === "board") {
+    const board = data.boards.find((item) => item.id === targetId && item.userId === userId);
+    if (!board) throw new Error("Esa publicación ya no está.");
+    data.boards = data.boards.filter((item) => item.id !== targetId);
+    data.hits = data.hits.filter((item) => !(item.userId === userId && item.year === board.year));
+    data.likes = data.likes.filter((like) => !(like.targetType === "board" && like.targetId === targetId));
+    await writeFileStore(data);
+    return;
+  }
+  const post = data.posts.find((item) => item.id === targetId && item.userId === userId);
+  if (!post) throw new Error("Esa publicación ya no está.");
+  data.posts = data.posts.filter((item) => item.id !== targetId);
+  data.likes = data.likes.filter((like) => !(like.targetType === "post" && like.targetId === targetId));
+  await writeFileStore(data);
+}
+
+export async function publicWishlistPublishers(year: number): Promise<{ editorial: string; count: number }[]> {
+  const counts = new Map<string, number>();
+  const add = (editorial: string) => {
+    const clean = editorial.trim();
+    if (!clean) return;
+    counts.set(clean, (counts.get(clean) ?? 0) + 1);
+  };
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query("SELECT items, title FROM wishlist_posts WHERE year = $1", [year]);
+    for (const row of result.rows) {
+      const items = Array.isArray(row.items) ? row.items : [];
+      if (items.length === 0 && typeof row.title === "string") {
+        continue;
+      }
+      for (const item of items) {
+        if (item && typeof item.editorial === "string") add(item.editorial);
+      }
+    }
+  } else {
+    const data = await readFileStore();
+    for (const post of data.posts.filter((item) => item.year === year)) {
+      for (const item of post.items ?? []) add(item.editorial);
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
+    .map(([editorial, count]) => ({ editorial, count }));
 }
 
 export async function deletePublishedBoards(userId: string): Promise<void> {

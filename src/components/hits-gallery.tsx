@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { CoverFrame } from "@/components/cover-frame";
+import { MangaSheet } from "@/components/manga-sheet";
 import { NO_NEWS, licensesByPublisher } from "@/data/answers";
 import { editionFor, type EventYear } from "@/data/event-years";
 import { licensesInPastYear, type PastYear } from "@/data/license-history";
@@ -16,21 +17,7 @@ function coverSrc(url: string): string {
 export function HitsGallery({ year }: { year: EventYear }) {
   const edition = editionFor(year);
   const groups = licensesByPublisher(edition.licenses, edition.quietPublishers);
-  const [open, setOpen] = useState<{ src: string; title: string } | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(null);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const [open, setOpen] = useState<{ title: string; editorial: string } | null>(null);
 
   const announced = groups.reduce((total, group) => total + group.items.length, 0);
   const previousYear = (year - 1) as PastYear | 2026;
@@ -80,19 +67,19 @@ export function HitsGallery({ year }: { year: EventYear }) {
               <ul className="hits-covers">
                 {group.items.map((item) => (
                   <li key={`${group.editorial}-${item.title}`}>
-                    {item.coverUrl ? (
-                      <button
-                        type="button"
-                        className="hits-cover"
-                        aria-label={`Ver ${item.title} en grande`}
-                        onClick={() => setOpen({ src: coverSrc(item.coverUrl!), title: item.title })}
-                      >
+                    <button
+                      type="button"
+                      className="hits-cover"
+                      aria-label={`Ver ficha de ${item.title}`}
+                      onClick={() => setOpen({ title: item.title, editorial: group.editorial })}
+                    >
+                      {item.coverUrl ? (
                         <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} />
-                      </button>
-                    ) : (
-                      <span className="hits-missing" aria-hidden="true" />
-                    )}
-                    <p>{item.title}</p>
+                      ) : (
+                        <span className="hits-missing" aria-hidden="true" />
+                      )}
+                      <p>{item.title}</p>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -101,19 +88,7 @@ export function HitsGallery({ year }: { year: EventYear }) {
         );
       })}
       {open ? (
-        <div
-          className="hits-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={open.title}
-          onClick={() => setOpen(null)}
-        >
-          <button type="button" className="hits-lightbox-close" aria-label="Cerrar" onClick={() => setOpen(null)}>
-            ×
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={open.src} alt={open.title} onClick={(event) => event.stopPropagation()} />
-        </div>
+        <MangaSheet title={open.title} anilistId={null} editorial={open.editorial} onClose={() => setOpen(null)} />
       ) : null}
     </section>
   );
