@@ -1630,6 +1630,19 @@ export async function deleteAccount(userId: string): Promise<void> {
   await writeFileStore(data);
 }
 
+const WISH_DB_SEP = "\u001f";
+
+function encodeWishIds(ids: string[]): string[] {
+  return ids.map((id) => id.replaceAll("\u0000", WISH_DB_SEP));
+}
+
+function decodeWishIds(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  return ids
+    .filter((item): item is string => typeof item === "string")
+    .map((id) => id.replaceAll(WISH_DB_SEP, "\u0000"));
+}
+
 export async function readAccountWishlist(
   userId: string,
   year: number,
@@ -1640,7 +1653,7 @@ export async function readAccountWishlist(
     const result = await db.query("SELECT ids, updated_at FROM wishlists WHERE user_id = $1 AND year = $2", [userId, year]);
     if (!result.rows[0]) return null;
     return {
-      ids: Array.isArray(result.rows[0].ids) ? result.rows[0].ids.filter((item: unknown) => typeof item === "string") : [],
+      ids: decodeWishIds(result.rows[0].ids),
       updatedAt: result.rows[0].updated_at ? new Date(result.rows[0].updated_at).toISOString() : "",
     };
   }
@@ -1657,7 +1670,7 @@ export async function saveAccountWishlist(userId: string, year: number, ids: str
     await db.query(
       `INSERT INTO wishlists (user_id, year, ids, updated_at) VALUES ($1, $2, $3, $4)
        ON CONFLICT (user_id, year) DO UPDATE SET ids = EXCLUDED.ids, updated_at = EXCLUDED.updated_at`,
-      [userId, year, JSON.stringify(clean), updatedAt],
+      [userId, year, JSON.stringify(encodeWishIds(clean)), updatedAt],
     );
     return;
   }
