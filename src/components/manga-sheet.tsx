@@ -117,9 +117,11 @@ export function MangaSheet({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const query = anilistId ? `id=${anilistId}` : `title=${encodeURIComponent(title)}`;
+    const params = new URLSearchParams({ v: "3" });
+    if (anilistId) params.set("id", String(anilistId));
+    if (title) params.set("title", title);
     let cancelled = false;
-    fetch(`/api/manga?${query}`)
+    fetch(`/api/manga?${params}`)
       .then(async (response) => {
         const data = (await response.json()) as { manga?: MangaDetail; error?: string };
         if (cancelled) return;

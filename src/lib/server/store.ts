@@ -863,6 +863,17 @@ export async function kvGet<T>(key: string): Promise<T | null> {
   return found.get(key) ?? null;
 }
 
+export async function kvGetStale<T>(key: string): Promise<T | null> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query("SELECT value FROM kv WHERE key = $1", [key]);
+    return (result.rows[0]?.value as T | undefined) ?? null;
+  }
+  const data = await readFileStore();
+  return ((data.kv ?? []).find((entry) => entry.key === key)?.value as T | undefined) ?? null;
+}
+
 export async function kvGetMany<T>(keys: string[]): Promise<Map<string, T>> {
   const found = new Map<string, T>();
   const unique = [...new Set(keys.filter(Boolean))];

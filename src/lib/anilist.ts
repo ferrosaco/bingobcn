@@ -40,15 +40,7 @@ const DETAIL_FIELDS = `
 const SEARCH_QUERY = `
   query ($texto: String) {
     Page(perPage: 8) {
-      media(search: $texto, type: MANGA, sort: SEARCH_MATCH) { ${MEDIA_FIELDS} }
-    }
-  }
-`;
-
-const SEARCH_ANY_QUERY = `
-  query ($texto: String) {
-    Page(perPage: 20) {
-      media(search: $texto, sort: SEARCH_MATCH) { ${MEDIA_FIELDS} popularity }
+      media(search: $texto, type: MANGA, sort: SEARCH_MATCH) { ${MEDIA_FIELDS} popularity }
     }
   }
 `;
@@ -112,7 +104,7 @@ export type AnilistDetail = {
   favourites: number | null;
   tags: { name: string; rank: number | null }[];
   staff: { role: string; name: string }[];
-  relations: { relation: string; title: string; format: string | null }[];
+  relations: { id: number; relation: string; title: string; format: string | null; type: string | null }[];
   links: { site: string; url: string }[];
 };
 
@@ -151,12 +143,18 @@ function dateText(value: { year: number | null; month: number | null; day: numbe
 
 let anilistQueue = Promise.resolve();
 let lastAnilistAt = 0;
+let blockedUntil = 0;
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function rateLimitError() {
+  return new Error("AniList pide un respiro. Espera un minuto y vuelve a probar.");
+}
+
 async function askOnce<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  if (Date.now() < blockedUntil) throw rateLimitError();
   let response: Response;
   try {
     response = await fetch(ENDPOINT, {
@@ -169,16 +167,9 @@ async function askOnce<T>(query: string, variables: Record<string, unknown>): Pr
   }
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after"));
-    const pause = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 8) * 1000 : 1600;
-    await wait(pause);
-    response = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ query, variables }),
-    });
-  }
-  if (response.status === 429) {
-    throw new Error("AniList pide un respiro. Espera un minuto y vuelve a probar.");
+    const pause = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 60) * 1000 : 60_000;
+    blockedUntil = Date.now() + pause;
+    throw rateLimitError();
   }
   if (!response.ok) {
     throw new Error("AniList no responde ahora mismo.");
@@ -190,7 +181,8 @@ async function askOnce<T>(query: string, variables: Record<string, unknown>): Pr
 
 async function ask<T>(query: string, variables: Record<string, unknown>): Promise<T> {
   const run = anilistQueue.then(async () => {
-    const gap = 220 - (Date.now() - lastAnilistAt);
+    if (Date.now() < blockedUntil) throw rateLimitError();
+    const gap = 700 - (Date.now() - lastAnilistAt);
     if (gap > 0) await wait(gap);
     lastAnilistAt = Date.now();
     return askOnce<T>(query, variables);
@@ -210,22 +202,25 @@ export function anilistIdFromText(text: string): number | null {
 
 export async function searchManga(text: string): Promise<AnilistWork[]> {
   const data = await ask<{ Page: { media: Media[] } }>(SEARCH_QUERY, { texto: text });
-  return data.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null);
+  return data.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null && !isAnimeFormat(work.format));
 }
 
 export async function searchWorks(text: string): Promise<AnilistWork[]> {
   const manga = await searchManga(text);
   if (manga.length > 0) return manga;
-  const data = await ask<{ Page: { media: Media[] } }>(SEARCH_ANY_QUERY, { texto: text });
-  const works = data.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null);
   const folded = foldTitle(text);
-  if (works.length > 0 || folded === text.trim().toLocaleLowerCase("es")) return works;
-  const retry = await ask<{ Page: { media: Media[] } }>(SEARCH_ANY_QUERY, { texto: folded });
-  return retry.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null);
+  if (folded === text.trim().toLocaleLowerCase("es")) return [];
+  return searchManga(folded);
 }
 
 export function isAnimeFormat(format: string | null | undefined): boolean {
   return format === "TV" || format === "TV_SHORT" || format === "MOVIE" || format === "SPECIAL" || format === "OVA" || format === "ONA" || format === "MUSIC";
+}
+
+export function mangaFormatRank(format: string | null | undefined): number {
+  if (format === "MANGA" || format === "ONE_SHOT") return 2;
+  if (format === "NOVEL") return 1;
+  return isAnimeFormat(format) ? 0 : 1;
 }
 
 export function foldTitle(value: string): string {
@@ -240,7 +235,17 @@ export function foldTitle(value: string): string {
 
 export async function mangaById(id: number): Promise<AnilistWork | null> {
   const data = await ask<{ Media: Media | null }>(BY_ID_QUERY, { id });
-  return data.Media ? toWork(data.Media) : null;
+  const work = data.Media ? toWork(data.Media) : null;
+  if (!work || !isAnimeFormat(work.format)) return work;
+  const matches = await searchManga(work.title || work.romaji);
+  const needle = foldTitle(work.title || work.romaji);
+  return (
+    matches
+      .filter((item) => foldTitle(item.title) === needle || foldTitle(item.romaji) === needle)
+      .sort((a, b) => mangaFormatRank(b.format) - mangaFormatRank(a.format) || (b.popularity ?? 0) - (a.popularity ?? 0))[0] ??
+    matches[0] ??
+    null
+  );
 }
 
 export async function mangaDetail(id: number): Promise<AnilistDetail | null> {
@@ -271,7 +276,10 @@ export async function mangaDetail(id: number): Promise<AnilistDetail | null> {
       tags: { name: string; rank: number | null; isMediaSpoiler: boolean | null }[] | null;
       staff: { edges: { role: string | null; node: { name: { full: string | null } | null } | null }[] | null } | null;
       relations: {
-        edges: { relationType: string | null; node: { title: { romaji: string | null; english: string | null } | null; format: string | null } | null }[] | null;
+        edges: {
+          relationType: string | null;
+          node: { id: number; type: string | null; title: { romaji: string | null; english: string | null } | null; format: string | null } | null;
+        }[] | null;
       } | null;
       externalLinks: { site: string | null; url: string | null }[] | null;
     } | null;
@@ -314,11 +322,13 @@ export async function mangaDetail(id: number): Promise<AnilistDetail | null> {
       .filter((edge) => edge.name),
     relations: (media.relations?.edges ?? [])
       .map((edge) => ({
+        id: edge.node?.id ?? 0,
         relation: edge.relationType?.trim() || "",
         title: edge.node?.title?.english?.trim() || edge.node?.title?.romaji?.trim() || "",
         format: edge.node?.format ?? null,
+        type: edge.node?.type ?? null,
       }))
-      .filter((edge) => edge.title),
+      .filter((edge) => edge.id && edge.title),
     links: (media.externalLinks ?? [])
       .map((link) => ({ site: link.site?.trim() || "", url: link.url?.trim() || "" }))
       .filter((link) => link.url),

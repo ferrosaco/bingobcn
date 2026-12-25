@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { Button } from "@/components/ui/button";
-import { publisherColor, publisherLogoInk } from "@/data/publishers";
+import { publisherLogo } from "@/data/publishers";
 import { relativeTime } from "@/lib/relative-time";
 
 type NotificationItem = {
@@ -104,24 +104,14 @@ export default function NotificationsPage() {
             <ul className="feed-list">
               {items.map((item) => (
                 <li className="feed-card notify-card" key={item.id}>
+                  {item.kind === "announce" && (item.logoUrl || publisherLogo(item.editorial ?? item.username)) ? (
+                    <span className="notify-logo-bg" aria-hidden="true">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={item.logoUrl || publisherLogo(item.editorial ?? item.username) || ""} alt="" />
+                    </span>
+                  ) : null}
                   <div className="notify-row">
-                    {item.kind === "announce" ? (
-                      <span
-                        className="feed-publisher-logo notify-logo"
-                        style={{ background: publisherColor(item.editorial ?? item.username) }}
-                      >
-                        {item.logoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.logoUrl}
-                            alt={item.editorial ?? item.username}
-                            className={publisherLogoInk(item.editorial ?? item.username) === "black" ? "is-ink" : undefined}
-                          />
-                        ) : (
-                          <strong>{item.editorial ?? item.username}</strong>
-                        )}
-                      </span>
-                    ) : item.kind === "follow" ? (
+                    {item.kind === "announce" ? null : item.kind === "follow" ? (
                       <span className="notify-icon" aria-hidden="true">
                         <UserPlus />
                       </span>

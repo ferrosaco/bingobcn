@@ -1,6 +1,6 @@
 import { editionFor, isEventYear } from "@/data/event-years";
-import { foldTitle, searchWorks } from "@/lib/anilist";
-import { kvGet, kvGetMany, kvSet } from "@/lib/server/store";
+import { foldTitle, mangaFormatRank, searchWorks } from "@/lib/anilist";
+import { kvGet, kvGetMany, kvGetStale, kvSet } from "@/lib/server/store";
 
 type CoverHit = { coverUrl: string | null; anilistId: number | null };
 
@@ -38,7 +38,7 @@ async function lookupTitle(title: string, catalogCover: string | null): Promise<
     const pick = (works: Awaited<ReturnType<typeof searchWorks>>) =>
       works
         .filter((work) => foldTitle(work.title) === needle || foldTitle(work.romaji) === needle)
-        .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))[0] ?? null;
+        .sort((a, b) => mangaFormatRank(b.format) - mangaFormatRank(a.format) || (b.popularity ?? 0) - (a.popularity ?? 0))[0] ?? null;
     let match = pick(await searchWorks(title));
     if (!match && needle !== title.trim().toLocaleLowerCase("es")) match = pick(await searchWorks(needle));
     const hit = { coverUrl: match?.coverUrl ?? null, anilistId: match?.id ?? null };
@@ -122,9 +122,13 @@ export async function cachedAnilistId(title: string): Promise<number | null> {
 const DETAIL_TTL = 1000 * 60 * 60 * 24 * 7;
 
 export async function cachedMangaDetail<T>(id: number): Promise<T | null> {
-  return kvGet<T>(`anilist-detail-v2:${id}`);
+  return kvGet<T>(`anilist-detail-v3:${id}`);
+}
+
+export async function staleMangaDetail<T>(id: number): Promise<T | null> {
+  return kvGetStale<T>(`anilist-detail-v3:${id}`);
 }
 
 export async function storeMangaDetail(id: number, detail: unknown): Promise<void> {
-  await kvSet(`anilist-detail-v2:${id}`, detail, Date.now() + DETAIL_TTL);
+  await kvSet(`anilist-detail-v3:${id}`, detail, Date.now() + DETAIL_TTL);
 }
