@@ -411,24 +411,24 @@ export default function FeedPage() {
     return () => window.clearTimeout(timeout);
   }, [query]);
 
-  async function follow(username: string) {
+  async function follow(username: string, nextFollow: boolean) {
     if (!user) {
-      openAccount("Entra para añadir a un amigo.");
+      openAccount(nextFollow ? "Entra para añadir a un amigo." : "Entra para quitar a un amigo.");
       return;
     }
     setNotice(null);
     const response = await fetch("/api/feed/follow", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, follow: true }),
+      body: JSON.stringify({ username, follow: nextFollow }),
     });
     const data = (await response.json()) as { error?: string };
     if (response.status === 401) {
-      openAccount("Entra para añadir a un amigo.");
+      openAccount(nextFollow ? "Entra para añadir a un amigo." : "Entra para quitar a un amigo.");
       return;
     }
     if (!response.ok) {
-      setNotice(data.error ?? "No se ha podido añadir.");
+      setNotice(data.error ?? (nextFollow ? "No se ha podido añadir." : "No se ha podido quitar."));
       return;
     }
     setQuery("");
@@ -520,14 +520,17 @@ export default function FeedPage() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar amigos"
             />
-            {results.map((item) => (
-              <div className="friend-row" key={item.id}>
-                <span>@{item.username}</span>
-                <Button type="button" variant="outline" onClick={() => void follow(item.username)}>
-                  Añadir
-                </Button>
-              </div>
-            ))}
+            {results.map((item) => {
+              const added = following.some((friend) => friend.username === item.username);
+              return (
+                <div className="friend-row" key={item.id}>
+                  <span>@{item.username}</span>
+                  <Button type="button" variant="outline" onClick={() => void follow(item.username, !added)}>
+                    {added ? "Eliminar" : "Añadir"}
+                  </Button>
+                </div>
+              );
+            })}
           </div>
           {notice ? <p>{notice}</p> : null}
           {loading ? (
@@ -562,7 +565,7 @@ export default function FeedPage() {
                   )}
                   {item.feedKind === "board" ? (
                     <>
-                      <p>Ha publicado un bingo</p>
+                      <p>Ha publicado un bingo.</p>
                       <CoverBoard
                         year={item.year}
                         titles={item.titles}
@@ -605,7 +608,7 @@ export default function FeedPage() {
                     </>
                   ) : item.feedKind === "wishlist" ? (
                     <>
-                      <p>{item.kind === "created" ? "Ha editado su lista de deseos" : "Ha añadido a su lista de deseos"}</p>
+                      <p>{item.kind === "created" ? "Ha editado su lista de deseos." : "Ha añadido a su lista de deseos"}</p>
                       <WishGrid
                         year={item.year}
                         wishes={item.wishes ?? []}

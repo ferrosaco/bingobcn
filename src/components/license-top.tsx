@@ -166,6 +166,8 @@ export function LicenseTop({ year }: { year: EventYear }) {
                 )}
                 <span className="license-top-title">
                   <span>{item.title}</span>
+                </span>
+                <span className="license-top-meta">
                   {showLogo(item) ? (
                     <span
                       className="license-top-publisher"
@@ -179,8 +181,8 @@ export function LicenseTop({ year }: { year: EventYear }) {
                       />
                     </span>
                   ) : null}
+                  <strong>{item.count}</strong>
                 </span>
-                <strong>{item.count}</strong>
               </li>
             ))}
           </ol>

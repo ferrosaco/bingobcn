@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { Button } from "@/components/ui/button";
-import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
+import { publisherColor, publisherLogo } from "@/data/publishers";
 import { relativeTime } from "@/lib/relative-time";
 
 type NotificationItem = {
@@ -111,11 +111,7 @@ export default function NotificationsPage() {
                         style={{ background: publisherColor(item.editorial ?? item.username) }}
                       />
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.logoUrl || publisherLogo(item.editorial ?? item.username) || ""}
-                        alt=""
-                        className={publisherLogoInk(item.editorial ?? item.username) === "black" ? "is-ink" : undefined}
-                      />
+                      <img src={item.logoUrl || publisherLogo(item.editorial ?? item.username) || ""} alt="" />
                     </span>
                   ) : null}
                   <div className="notify-row">

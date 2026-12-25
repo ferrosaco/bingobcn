@@ -13,9 +13,6 @@ import {
 import { Bell, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { LATEST_EVENT_YEAR } from "@/data/event-years";
-import { loadBoard } from "@/lib/storage";
-
 function foldUsername(value: string): string {
   return value
     .toLocaleLowerCase("es")
@@ -129,25 +126,6 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     setOpen(false);
   }
 
-  async function publish() {
-    setNotice(null);
-    const { record } = await loadBoard(LATEST_EVENT_YEAR);
-    const response = await fetch("/api/feed/publish", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        year: LATEST_EVENT_YEAR,
-        titles: record?.titles ?? [],
-        editorials: record?.editorials ?? [],
-        sources: record?.sources ?? [],
-        coverUrls: record?.coverUrls ?? [],
-        anilistIds: record?.anilistIds ?? [],
-      }),
-    });
-    const data = (await response.json()) as { error?: string };
-    setNotice(response.ok ? "Tu bingo ya está en el feed." : (data.error ?? "No se ha podido publicar."));
-  }
-
   async function enablePush() {
     if (!vapid || !("serviceWorker" in navigator) || !("PushManager" in window)) {
       setNotice("Este navegador no puede recibir avisos.");
@@ -207,21 +185,20 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         <DialogContent className="account-dialog">
           <DialogHeader>
             <DialogTitle>{user ? `@${user.username}` : creating ? "Crear cuenta" : "Mi cuenta"}</DialogTitle>
-            <DialogDescription>
-              {reason ??
-                (user
-                  ? "Tu bingo y tu lista se guardan en esta cuenta, también en otro dispositivo. Las fotos propias se quedan solo aquí."
-                  : creating
+            {reason || !user ? (
+              <DialogDescription>
+                {reason ??
+                  (creating
                     ? "Elige un usuario y una contraseña. No pedimos correo."
                     : "Entra para guardar tu bingo y tu lista, publicar y ver a tus amigos.")}
-            </DialogDescription>
+              </DialogDescription>
+            ) : (
+              <DialogDescription className="sr-only">Cuenta de @{user.username}</DialogDescription>
+            )}
           </DialogHeader>
           {user ? (
             <div className="account-panel-body">
               <div className="account-actions">
-                <Button type="button" onClick={() => void publish()}>
-                  Publicar mi bingo de {LATEST_EVENT_YEAR}
-                </Button>
                 {pushReady ? (
                   <Button type="button" variant="outline" onClick={() => void enablePush()}>
                     Activar avisos

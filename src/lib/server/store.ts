@@ -1340,8 +1340,8 @@ export async function listNotifications(userId: string): Promise<NotificationIte
         target: row.target_type === "board" ? "board" : "list",
         text:
           row.target_type === "board"
-            ? `A @${row.username} le gusta tu bingo`
-            : `A @${row.username} le gusta tu lista`,
+            ? `¡A @${row.username} le gusta tu bingo!`
+            : `¡A @${row.username} le gusta tu lista!`,
         createdAt: new Date(row.created_at).toISOString(),
       });
     }
@@ -1379,8 +1379,8 @@ export async function listNotifications(userId: string): Promise<NotificationIte
         target: like.targetType === "board" ? "board" : "list",
         text:
           like.targetType === "board"
-            ? `A @${actor.username} le gusta tu bingo`
-            : `A @${actor.username} le gusta tu lista`,
+            ? `¡A @${actor.username} le gusta tu bingo!`
+            : `¡A @${actor.username} le gusta tu lista!`,
         createdAt: like.createdAt ?? new Date(0).toISOString(),
       });
     }
