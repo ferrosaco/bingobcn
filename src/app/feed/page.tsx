@@ -62,6 +62,7 @@ function titleKey(title: string) {
 async function fillFeedCovers(
   items: FeedItem[],
   setItems: (update: (current: FeedItem[]) => FeedItem[]) => void,
+  setResolved: (update: (current: Record<string, true>) => Record<string, true>) => void,
 ) {
   const needed = new Map<number, string[]>();
   const seen = new Map<number, Set<string>>();
@@ -96,9 +97,21 @@ async function fillFeedCovers(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ year, titles: batch }),
       });
-      if (!response.ok) continue;
+      if (!response.ok) {
+        setResolved((current) => {
+          const next = { ...current };
+          for (const title of batch) next[`${year}:${titleKey(title)}`] = true;
+          return next;
+        });
+        continue;
+      }
       const data = (await response.json()) as { works?: CoverWork[] };
       const works = new Map((data.works ?? []).map((work) => [titleKey(work.title), work]));
+      setResolved((current) => {
+        const next = { ...current };
+        for (const title of batch) next[`${year}:${titleKey(title)}`] = true;
+        return next;
+      });
       setItems((current) =>
         current.map((item) => {
           if (item.year !== year) return item;
@@ -131,14 +144,18 @@ async function fillFeedCovers(
 }
 
 function CoverBoard({
+  year,
   titles,
   covers,
   anilistIds,
+  resolved,
   onOpen,
 }: {
+  year: number;
   titles: string[];
   covers: (string | null)[];
   anilistIds: (number | null)[];
+  resolved: Record<string, true>;
   onOpen: (title: string, anilistId: number | null) => void;
 }) {
   return (
@@ -147,6 +164,7 @@ function CoverBoard({
         const cover = covers[index] ?? null;
         const title = titles[index]?.trim() ?? "";
         if (!title) return <span key={index} />;
+        const pending = !cover && !resolved[`${year}:${titleKey(title)}`];
         return (
           <button
             key={index}
@@ -154,7 +172,7 @@ function CoverBoard({
             className="feed-cover-button"
             onClick={() => onOpen(title, anilistIds[index] ?? null)}
           >
-            <QueuedCover src={cover} alt={title} />
+            {pending || cover ? <QueuedCover src={cover} alt={title} /> : <span />}
           </button>
         );
       })}
@@ -178,13 +196,17 @@ function WishBand({ editorial }: { editorial: string }) {
 }
 
 function WishGrid({
+  year,
   wishes,
   expanded,
+  resolved,
   onExpand,
   onOpen,
 }: {
+  year: number;
   wishes: WishCover[];
   expanded: boolean;
+  resolved: Record<string, true>;
   onExpand: () => void;
   onOpen: (title: string, anilistId: number | null, editorial: string) => void;
 }) {
@@ -201,14 +223,22 @@ function WishGrid({
             className="feed-cover-button"
             onClick={() => onOpen(wish.title, wish.anilistId ?? null, wish.editorial)}
           >
-            <QueuedCover src={wish.coverUrl} alt={wish.title} />
+            {wish.coverUrl || !resolved[`${year}:${titleKey(wish.title)}`] ? (
+              <QueuedCover src={wish.coverUrl} alt={wish.title} />
+            ) : (
+              <span className="feed-wish-empty" />
+            )}
           </button>
           <WishBand editorial={wish.editorial} />
         </article>
       ))}
       {blurred ? (
         <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={`Ver ${hidden} más`}>
-          <QueuedCover src={blurred.coverUrl} alt="" />
+          {blurred.coverUrl || !resolved[`${year}:${titleKey(blurred.title)}`] ? (
+            <QueuedCover src={blurred.coverUrl} alt="" />
+          ) : (
+            <span className="feed-wish-empty" />
+          )}
           <WishBand editorial={blurred.editorial} />
           <strong>+{hidden}</strong>
         </button>
@@ -241,6 +271,7 @@ export default function FeedPage() {
     anilistId: number | null;
     editorial?: string | null;
   } | null>(null);
+  const [resolvedCovers, setResolvedCovers] = useState<Record<string, true>>({});
 
   const refresh = useCallback(
     async (nextScope = scope) => {
@@ -262,9 +293,10 @@ export default function FeedPage() {
       setNotice(null);
       const nextItems = data.items ?? [];
       setItems(nextItems);
+      setResolvedCovers({});
       setFollowing(data.following ?? []);
       setLoading(false);
-      void fillFeedCovers(nextItems, setItems);
+      void fillFeedCovers(nextItems, setItems, setResolvedCovers);
     },
     [openAccount, scope],
   );
@@ -418,9 +450,11 @@ export default function FeedPage() {
                   <FeedHead username={item.username} updatedAt={item.updatedAt} />
                   {item.feedKind === "board" ? (
                     <CoverBoard
+                      year={item.year}
                       titles={item.titles}
                       covers={item.covers ?? []}
                       anilistIds={item.anilistIds ?? []}
+                      resolved={resolvedCovers}
                       onOpen={(title, anilistId) => setOpenManga({ title, anilistId })}
                     />
                   ) : item.feedKind === "hit" ? (
@@ -429,8 +463,10 @@ export default function FeedPage() {
                     <>
                       <p>{item.kind === "created" ? "Ha creado una lista de deseos" : "Ha añadido a su lista de deseos"}</p>
                       <WishGrid
+                        year={item.year}
                         wishes={item.wishes ?? []}
                         expanded={Boolean(expanded[item.id])}
+                        resolved={resolvedCovers}
                         onExpand={() => setExpanded((current) => ({ ...current, [item.id]: true }))}
                         onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
                       />

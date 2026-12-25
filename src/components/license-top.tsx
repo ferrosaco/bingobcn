@@ -32,6 +32,7 @@ async function fillTopCovers(
     setRequested: (update: (current: TopItem[]) => TopItem[]) => void;
     setHits: (update: (current: TopItem[]) => TopItem[]) => void;
     setLists: (update: (current: TopItem[]) => TopItem[]) => void;
+    setResolved: (update: (current: Record<string, true>) => Record<string, true>) => void;
   },
 ) {
   const unique = [...new Set(titles.map((title) => title.trim()).filter(Boolean))];
@@ -43,9 +44,22 @@ async function fillTopCovers(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ year, titles: batch }),
     });
-    if (!response.ok || cancelled()) continue;
+    if (cancelled()) return;
+    if (!response.ok) {
+      setters.setResolved((current) => {
+        const next = { ...current };
+        for (const title of batch) next[title.trim().toLocaleLowerCase("es")] = true;
+        return next;
+      });
+      continue;
+    }
     const data = (await response.json()) as { works?: { title: string; coverUrl: string | null }[] };
     const covers = new Map((data.works ?? []).map((work) => [work.title.trim().toLocaleLowerCase("es"), work.coverUrl]));
+    setters.setResolved((current) => {
+      const next = { ...current };
+      for (const title of batch) next[title.trim().toLocaleLowerCase("es")] = true;
+      return next;
+    });
     const apply = (items: TopItem[]) =>
       items.map((item) => ({
         ...item,
@@ -64,10 +78,12 @@ export function LicenseTop({ year }: { year: EventYear }) {
   const [lists, setLists] = useState<TopItem[]>([]);
   const [publishers, setPublishers] = useState<PublisherCount[]>([]);
   const [expanded, setExpanded] = useState(false);
+  const [resolved, setResolved] = useState<Record<string, true>>({});
 
   useEffect(() => {
     let cancelled = false;
     setExpanded(false);
+    setResolved({});
     fetch(`/api/stats/top?year=${year}`)
       .then((response) => response.json())
       .then((data: { requested?: TopItem[]; hits?: TopItem[]; lists?: TopItem[]; publishers?: PublisherCount[] }) => {
@@ -83,6 +99,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
           setRequested,
           setHits,
           setLists,
+          setResolved,
         });
       })
       .catch(() => undefined);
@@ -142,7 +159,11 @@ export function LicenseTop({ year }: { year: EventYear }) {
           <ol className="license-top-list">
             {visible.map((item) => (
               <li key={item.title}>
-                <QueuedCover src={item.coverUrl} alt="" />
+                {item.coverUrl || !resolved[item.title.trim().toLocaleLowerCase("es")] ? (
+                  <QueuedCover src={item.coverUrl} alt="" />
+                ) : (
+                  <span className="license-top-cover" />
+                )}
                 <span className="license-top-title">
                   <span>{item.title}</span>
                   {showLogo(item) ? (
