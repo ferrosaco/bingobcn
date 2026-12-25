@@ -783,6 +783,43 @@ export async function setLike(
   await writeFileStore(data);
 }
 
+const WISH_MERGE_MS = 5 * 60 * 1000;
+
+function cleanWishItems(items: { title: string; editorial: string }[] | undefined): { title: string; editorial: string }[] {
+  return (items ?? [])
+    .map((item) => ({ title: item.title.trim(), editorial: item.editorial.trim() }))
+    .filter((item) => item.title)
+    .slice(0, 400);
+}
+
+function wishItemsOf(post: { title: string; items?: { title: string; editorial: string }[] }): {
+  title: string;
+  editorial: string;
+}[] {
+  const items = cleanWishItems(post.items);
+  if (items.length > 0) return items;
+  return post.title.trim() ? [{ title: post.title.trim(), editorial: "" }] : [];
+}
+
+function mergeWishItems(
+  current: { title: string; editorial: string }[],
+  added: { title: string; editorial: string }[],
+): { title: string; editorial: string }[] {
+  const seen = new Set<string>();
+  const merged: { title: string; editorial: string }[] = [];
+  for (const item of [...current, ...added]) {
+    const key = `${item.editorial}\u0000${item.title}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+  }
+  return merged.slice(0, 400);
+}
+
+function wishPostIsRecent(updatedAt: string): boolean {
+  return Date.now() - new Date(updatedAt).getTime() < WISH_MERGE_MS;
+}
+
 export async function publishWishlistPost(input: {
   user: PublicUser;
   year: number;
@@ -790,10 +827,7 @@ export async function publishWishlistPost(input: {
   title: string;
   items?: { title: string; editorial: string }[];
 }): Promise<WishlistPost> {
-  const items = (input.items ?? [])
-    .map((item) => ({ title: item.title.trim(), editorial: item.editorial.trim() }))
-    .filter((item) => item.title)
-    .slice(0, 400);
+  const items = cleanWishItems(input.items);
   const post: WishlistPost = {
     id: randomBytes(12).toString("hex"),
     userId: input.user.id,
@@ -810,6 +844,35 @@ export async function publishWishlistPost(input: {
   const db = database();
   if (db) {
     await ensureSchema(db);
+    const latest = await db.query(
+      `SELECT id, kind, title, items, updated_at
+       FROM wishlist_posts
+       WHERE user_id = $1 AND year = $2
+       ORDER BY updated_at DESC
+       LIMIT 1`,
+      [input.user.id, input.year],
+    );
+    const row = latest.rows[0] as
+      | { id: string; kind: "created" | "added"; title: string; items: { title: string; editorial: string }[] | null; updated_at: string | Date }
+      | undefined;
+    if (row && wishPostIsRecent(new Date(row.updated_at).toISOString())) {
+      const merged = mergeWishItems(wishItemsOf({ title: row.title, items: Array.isArray(row.items) ? row.items : [] }), items);
+      const updatedAt = post.updatedAt;
+      await db.query("UPDATE wishlist_posts SET items = $1, title = $2, updated_at = $3 WHERE id = $4", [
+        JSON.stringify(merged),
+        merged[0]?.title || row.title,
+        updatedAt,
+        row.id,
+      ]);
+      return {
+        ...post,
+        id: row.id,
+        kind: row.kind,
+        title: merged[0]?.title || row.title,
+        items: merged,
+        updatedAt,
+      };
+    }
     await db.query(
       "INSERT INTO wishlist_posts (id, user_id, year, kind, title, items, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
       [post.id, post.userId, post.year, post.kind, post.title, JSON.stringify(post.items), post.updatedAt],
@@ -817,6 +880,17 @@ export async function publishWishlistPost(input: {
     return post;
   }
   const data = await readFileStore();
+  const latest = data.posts
+    .filter((item) => item.userId === input.user.id && item.year === input.year)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+  if (latest && wishPostIsRecent(latest.updatedAt)) {
+    latest.items = mergeWishItems(wishItemsOf(latest), items);
+    latest.title = latest.items[0]?.title || latest.title;
+    latest.updatedAt = post.updatedAt;
+    data.posts = [latest, ...data.posts.filter((item) => item.id !== latest.id)];
+    await writeFileStore(data);
+    return { ...latest, username: input.user.username, displayName: input.user.displayName };
+  }
   data.posts.unshift(post);
   await writeFileStore(data);
   return post;

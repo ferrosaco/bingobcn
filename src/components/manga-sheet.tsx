@@ -11,35 +11,38 @@ import {
 } from "@/components/ui/dialog";
 
 type MangaDetail = {
-  id: number;
-  idMal: number | null;
-  siteUrl: string | null;
   title: string;
   romaji: string;
-  english: string;
   native: string;
-  format: string | null;
   status: string | null;
   description: string;
   startDate: string | null;
   endDate: string | null;
-  chapters: number | null;
   volumes: number | null;
   countryOfOrigin: string | null;
-  source: string | null;
-  isLicensed: boolean | null;
   coverUrl: string | null;
-  bannerUrl: string | null;
   genres: string[];
-  synonyms: string[];
-  averageScore: number | null;
-  meanScore: number | null;
-  popularity: number | null;
-  favourites: number | null;
-  tags: { name: string; rank: number | null }[];
-  staff: { role: string; name: string }[];
-  relations: { relation: string; title: string; format: string | null }[];
-  links: { site: string; url: string }[];
+};
+
+const GENRES: Record<string, string> = {
+  Action: "Acción",
+  Adventure: "Aventura",
+  Comedy: "Comedia",
+  Drama: "Drama",
+  Ecchi: "Ecchi",
+  Fantasy: "Fantasía",
+  Horror: "Terror",
+  "Mahou Shoujo": "Mahou shoujo",
+  Mecha: "Mecha",
+  Music: "Música",
+  Mystery: "Misterio",
+  Psychological: "Psicológico",
+  Romance: "Romance",
+  "Sci-Fi": "Ciencia ficción",
+  "Slice of Life": "Vida cotidiana",
+  Sports: "Deportes",
+  Supernatural: "Sobrenatural",
+  Thriller: "Thriller",
 };
 
 function coverSrc(url: string): string {
@@ -47,13 +50,65 @@ function coverSrc(url: string): string {
   return `/api/cover?url=${encodeURIComponent(url)}`;
 }
 
-function line(label: string, value: string | number | null | undefined) {
-  if (value === null || value === undefined || value === "") return null;
-  return (
-    <p>
-      <strong>{label}:</strong> {value}
-    </p>
-  );
+function statusWord(status: string | null): string | null {
+  if (status === "FINISHED") return "cerrada";
+  if (status === "RELEASING") return "abierta";
+  if (status === "NOT_YET_RELEASED") return "aún no publicada";
+  if (status === "CANCELLED") return "cancelada";
+  if (status === "HIATUS") return "en pausa";
+  return null;
+}
+
+function countryName(code: string | null): string {
+  if (code === "KR") return "Corea";
+  if (code === "CN") return "China";
+  if (code === "TW") return "Taiwán";
+  return "Japón";
+}
+
+function formatDate(value: string | null): { text: string; day: boolean } | null {
+  if (!value) return null;
+  const [yearText, monthText, dayText] = value.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  if (!year) return null;
+  if (month && day) {
+    return {
+      text: new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+        new Date(Date.UTC(year, month - 1, day)),
+      ),
+      day: true,
+    };
+  }
+  if (month) {
+    return {
+      text: new Intl.DateTimeFormat("es", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+        new Date(Date.UTC(year, month - 1, 1)),
+      ),
+      day: false,
+    };
+  }
+  return { text: String(year), day: false };
+}
+
+function volumesLine(manga: MangaDetail): string | null {
+  const state = statusWord(manga.status);
+  if (manga.volumes && state) {
+    return `${manga.volumes} ${manga.volumes === 1 ? "tomo" : "tomos"} (${state}).`;
+  }
+  if (manga.volumes) return `${manga.volumes} ${manga.volumes === 1 ? "tomo" : "tomos"}.`;
+  if (state) return `Serie ${state}.`;
+  return null;
+}
+
+function publicationLine(manga: MangaDetail): string | null {
+  const start = formatDate(manga.startDate);
+  const end = formatDate(manga.endDate);
+  const place = countryName(manga.countryOfOrigin);
+  if (start && end) return `Se publicó en ${place} del ${start.text} al ${end.text}`;
+  if (start) return `Se publica en ${place} desde ${start.day ? "el " : ""}${start.text}`;
+  return null;
 }
 
 export function MangaSheet({
@@ -89,79 +144,49 @@ export function MangaSheet({
     };
   }, [anilistId, title]);
 
+  const heading = manga?.romaji || manga?.title || title;
+  const original = manga?.native && manga.native !== heading ? manga.native : null;
+  const facts = manga ? [volumesLine(manga), publicationLine(manga)].filter(Boolean) : [];
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="manga-sheet">
         <DialogHeader>
-          <DialogTitle>{manga?.title ?? title}</DialogTitle>
-          <DialogDescription>{manga ? "Ficha de AniList" : "Cargando la ficha…"}</DialogDescription>
+          <DialogTitle className="manga-sheet-title">{heading}</DialogTitle>
+          <DialogDescription>Ficha de AniList</DialogDescription>
         </DialogHeader>
         {error ? <p>{error}</p> : null}
+        {!manga && !error ? <p className="manga-sheet-loading">Cargando la ficha…</p> : null}
         {manga ? (
           <div className="manga-sheet-body">
+            {original ? <p className="manga-sheet-original">{original}</p> : null}
             {manga.coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={coverSrc(manga.coverUrl)} alt="" />
             ) : null}
-            {line("Romaji", manga.romaji !== manga.title ? manga.romaji : null)}
-            {line("Inglés", manga.english !== manga.title ? manga.english : null)}
-            {line("Original", manga.native)}
-            {line("Formato", manga.format)}
-            {line("Estado", manga.status)}
-            {line("Inicio", manga.startDate)}
-            {line("Final", manga.endDate)}
-            {line("Capítulos", manga.chapters)}
-            {line("Tomos", manga.volumes)}
-            {line("País", manga.countryOfOrigin)}
-            {line("Origen", manga.source)}
-            {line("Licenciado", manga.isLicensed == null ? null : manga.isLicensed ? "Sí" : "No")}
-            {line("Nota media", manga.averageScore)}
-            {line("Nota", manga.meanScore)}
-            {line("Popularidad", manga.popularity)}
-            {line("Favoritos", manga.favourites)}
-            {line("AniList", manga.id)}
-            {line("MyAnimeList", manga.idMal)}
-            {manga.genres.length > 0 ? line("Géneros", manga.genres.join(", ")) : null}
-            {manga.synonyms.length > 0 ? line("Otros títulos", manga.synonyms.join(", ")) : null}
-            {manga.tags.length > 0
-              ? line(
-                  "Etiquetas",
-                  manga.tags
-                    .slice(0, 12)
-                    .map((tag) => (tag.rank ? `${tag.name} (${tag.rank}%)` : tag.name))
-                    .join(", "),
-                )
-              : null}
-            {manga.staff.length > 0
-              ? line("Autoría", manga.staff.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join(", "))
-              : null}
-            {manga.relations.length > 0
-              ? line(
-                  "Relacionados",
-                  manga.relations.map((item) => `${item.title}${item.relation ? ` (${item.relation})` : ""}`).join(", "),
-                )
-              : null}
-            {manga.links.length > 0 ? (
-              <p>
-                <strong>Enlaces:</strong>{" "}
-                {manga.links.map((link, index) => (
-                  <span key={link.url}>
-                    {index > 0 ? " · " : ""}
-                    <a href={link.url} target="_blank" rel="noreferrer">
-                      {link.site || link.url}
-                    </a>
-                  </span>
+            {manga.genres.length > 0 ? (
+              <section>
+                <h3>Géneros</h3>
+                <ul className="manga-sheet-genres">
+                  {manga.genres.map((genre) => (
+                    <li key={genre}>{GENRES[genre] ?? genre}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {manga.description ? (
+              <section>
+                <h3>Sinopsis</h3>
+                <p className="manga-sheet-desc">{manga.description}</p>
+              </section>
+            ) : null}
+            {facts.length > 0 ? (
+              <div className="manga-sheet-facts">
+                {facts.map((fact) => (
+                  <p key={fact}>{fact}</p>
                 ))}
-              </p>
+              </div>
             ) : null}
-            {manga.siteUrl ? (
-              <p>
-                <a href={manga.siteUrl} target="_blank" rel="noreferrer">
-                  Ver en AniList
-                </a>
-              </p>
-            ) : null}
-            {manga.description ? <p className="manga-sheet-desc">{manga.description}</p> : null}
           </div>
         ) : null}
       </DialogContent>
