@@ -186,7 +186,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
           </ol>
           {items.length > 10 ? (
             <button type="button" className="license-chart-action" onClick={() => setExpanded((value) => !value)}>
-              {expanded ? "Ver menos" : "ver todo"}
+              {expanded ? "Ver menos" : "Ver todo"}
             </button>
           ) : null}
         </>

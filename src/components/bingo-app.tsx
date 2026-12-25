@@ -38,6 +38,17 @@ function emptySources(): CoverSource[] {
   return Array.from({ length: CELL_COUNT }, () => null);
 }
 
+async function coverBlob(coverUrl: string): Promise<Blob | null> {
+  try {
+    const response = await fetch(`/api/cover?url=${encodeURIComponent(coverUrl)}`);
+    if (!response.ok) return null;
+    const downloaded = await response.blob();
+    return fileToCover(new File([downloaded], "anilist.jpg", { type: downloaded.type || "image/jpeg" }));
+  } catch {
+    return null;
+  }
+}
+
 function customEditorialFlags(values: string[]): boolean[] {
   return values.map((value) => value !== "" && !isPublisher(value));
 }
@@ -178,25 +189,29 @@ export function BingoApp() {
             if (remote && (remoteNewer || !localHasCells)) {
               const images = emptySlots().map(() => null as Blob | null);
               const sources = emptySources();
+              const coverUrls = emptyTitles();
               for (let index = 0; index < CELL_COUNT; index += 1) {
-                const localCustom = record?.sources?.[index] === "custom" && record.images[index];
-                if (localCustom) {
-                  images[index] = record.images[index];
+                const localImage = record?.images[index] ?? null;
+                const localCustom = Boolean(localImage && record?.sources?.[index] !== "anilist");
+                if (localCustom && localImage) {
+                  images[index] = localImage;
                   sources[index] = "custom";
                   continue;
                 }
-                const coverUrl = remote.coverUrls[index];
-                if (!coverUrl) continue;
-                try {
-                  const coverResponse = await fetch(`/api/cover?url=${encodeURIComponent(coverUrl)}`);
-                  if (!coverResponse.ok) continue;
-                  const downloaded = await coverResponse.blob();
-                  images[index] = await fileToCover(
-                    new File([downloaded], "anilist.jpg", { type: downloaded.type || "image/jpeg" }),
-                  );
-                  sources[index] = "anilist";
-                } catch {
-                  sources[index] = remote.sources[index] === "anilist" ? "anilist" : null;
+                const coverUrl = remote.coverUrls[index] || record?.coverUrls?.[index] || "";
+                if (coverUrl) {
+                  const downloaded = await coverBlob(coverUrl);
+                  if (downloaded) {
+                    images[index] = downloaded;
+                    sources[index] = "anilist";
+                    coverUrls[index] = coverUrl;
+                    continue;
+                  }
+                }
+                if (localImage) {
+                  images[index] = localImage;
+                  sources[index] = record?.sources?.[index] === "anilist" ? "anilist" : "custom";
+                  coverUrls[index] = record?.coverUrls?.[index] || "";
                 }
               }
               nextRecord = {
@@ -205,11 +220,51 @@ export function BingoApp() {
                 titles: remote.titles,
                 editorials: remote.editorials,
                 sources,
-                coverUrls: remote.coverUrls,
+                coverUrls,
                 anilistIds: remote.anilistIds,
                 updatedAt: remote.updatedAt,
               };
               nextUnreadable = emptyFlags();
+            }
+          }
+        }
+        if (cancelled) return;
+        if (nextRecord) {
+          const missing = nextRecord.titles
+            ?.map((title, index) => ({ title: title.trim(), index }))
+            .filter((item) => item.title && !nextRecord?.images[item.index]) ?? [];
+          if (missing.length > 0) {
+            try {
+              const response = await fetch("/api/covers", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ year, titles: missing.map((item) => item.title) }),
+              });
+              if (response.ok) {
+                const data = (await response.json()) as {
+                  works?: { title: string; coverUrl: string | null; anilistId: number | null }[];
+                };
+                const works = new Map(
+                  (data.works ?? []).map((work) => [work.title.trim().toLocaleLowerCase("es"), work]),
+                );
+                const images = nextRecord.images.slice();
+                const sources = (nextRecord.sources ?? emptySources()).slice();
+                const coverUrls = (nextRecord.coverUrls ?? emptyTitles()).slice();
+                const anilistIds = (nextRecord.anilistIds ?? Array.from({ length: CELL_COUNT }, () => null)).slice();
+                for (const item of missing) {
+                  const work = works.get(item.title.toLocaleLowerCase("es"));
+                  if (!work?.coverUrl) continue;
+                  const downloaded = await coverBlob(work.coverUrl);
+                  if (!downloaded) continue;
+                  images[item.index] = downloaded;
+                  sources[item.index] = "anilist";
+                  coverUrls[item.index] = work.coverUrl;
+                  anilistIds[item.index] = work.anilistId;
+                }
+                nextRecord = { ...nextRecord, images, sources, coverUrls, anilistIds };
+              }
+            } catch {
+              // Las portadas se pueden volver a buscar al abrir el cartón otra vez.
             }
           }
         }

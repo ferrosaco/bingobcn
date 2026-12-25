@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     ? body.titles.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)
     : [];
   if (titles.length === 0) return NextResponse.json({ works: [] });
-  if (titles.length > 24) return NextResponse.json({ error: "Demasiados títulos." }, { status: 400 });
+  if (titles.length > 30) return NextResponse.json({ error: "Demasiados títulos." }, { status: 400 });
   const works = await worksForTitles(year, titles);
   return NextResponse.json({
     works: titles.map((title, index) => ({

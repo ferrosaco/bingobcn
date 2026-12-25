@@ -33,7 +33,7 @@ export async function GET(request: Request) {
   return new Response(upstream.body, {
     headers: {
       "Content-Type": upstream.headers.get("content-type") || "image/jpeg",
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400",
     },
   });
 }

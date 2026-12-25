@@ -98,11 +98,11 @@ async function fillFeedCovers(
   for (const item of items) {
     if (item.feedKind === "board") {
       item.titles.forEach((title, index) => {
-        if (!item.covers?.[index] || item.anilistIds?.[index] == null) remember(item.year, title);
+        if (!item.covers?.[index]) remember(item.year, title);
       });
     } else if (item.feedKind === "wishlist" || item.feedKind === "announce" || item.feedKind === "friend-hit") {
       for (const wish of item.wishes ?? []) {
-        if (!wish.coverUrl || wish.anilistId == null) remember(item.year, wish.title);
+        if (!wish.coverUrl) remember(item.year, wish.title);
       }
     }
   }
@@ -496,7 +496,7 @@ export default function FeedPage() {
           <h1>Feed</h1>
         </header>
         <section className="feed-panel" aria-label="Feed">
-          <div className="account-actions">
+          <div className="feed-scope">
             <Button type="button" variant={scope === "all" ? "default" : "outline"} onClick={() => setScope("all")}>
               Todos
             </Button>
@@ -561,15 +561,18 @@ export default function FeedPage() {
                     <FeedHead username={item.username} updatedAt={item.updatedAt} />
                   )}
                   {item.feedKind === "board" ? (
-                    <CoverBoard
-                      year={item.year}
-                      titles={item.titles}
-                      editorials={item.editorials ?? []}
-                      covers={item.covers ?? []}
-                      anilistIds={item.anilistIds ?? []}
-                      resolved={resolvedCovers}
-                      onOpen={(title, anilistId) => setOpenManga({ title, anilistId })}
-                    />
+                    <>
+                      <p>Ha publicado un bingo</p>
+                      <CoverBoard
+                        year={item.year}
+                        titles={item.titles}
+                        editorials={item.editorials ?? []}
+                        covers={item.covers ?? []}
+                        anilistIds={item.anilistIds ?? []}
+                        resolved={resolvedCovers}
+                        onOpen={(title, anilistId) => setOpenManga({ title, anilistId })}
+                      />
+                    </>
                   ) : item.feedKind === "announce" ? (
                     <>
                       <p>¡{item.editorial} ha anunciado licencias!</p>
@@ -602,7 +605,7 @@ export default function FeedPage() {
                     </>
                   ) : item.feedKind === "wishlist" ? (
                     <>
-                      <p>{item.kind === "created" ? "Ha creado una lista de deseos" : "Ha añadido a su lista de deseos"}</p>
+                      <p>{item.kind === "created" ? "Ha editado su lista de deseos" : "Ha añadido a su lista de deseos"}</p>
                       <WishGrid
                         year={item.year}
                         wishes={item.wishes ?? []}

@@ -149,7 +149,14 @@ function dateText(value: { year: number | null; month: number | null; day: numbe
   return [value.year, month, day].filter(Boolean).join("-");
 }
 
-async function ask<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+let anilistQueue = Promise.resolve();
+let lastAnilistAt = 0;
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function askOnce<T>(query: string, variables: Record<string, unknown>): Promise<T> {
   let response: Response;
   try {
     response = await fetch(ENDPOINT, {
@@ -161,6 +168,16 @@ async function ask<T>(query: string, variables: Record<string, unknown>): Promis
     throw new Error("No hay conexión con AniList.");
   }
   if (response.status === 429) {
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const pause = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 8) * 1000 : 1600;
+    await wait(pause);
+    response = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query, variables }),
+    });
+  }
+  if (response.status === 429) {
     throw new Error("AniList pide un respiro. Espera un minuto y vuelve a probar.");
   }
   if (!response.ok) {
@@ -169,6 +186,20 @@ async function ask<T>(query: string, variables: Record<string, unknown>): Promis
   const payload = (await response.json()) as { data?: T; errors?: unknown[] };
   if (!payload.data) throw new Error("AniList no ha devuelto resultados.");
   return payload.data;
+}
+
+async function ask<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  const run = anilistQueue.then(async () => {
+    const gap = 220 - (Date.now() - lastAnilistAt);
+    if (gap > 0) await wait(gap);
+    lastAnilistAt = Date.now();
+    return askOnce<T>(query, variables);
+  });
+  anilistQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
 }
 
 export function anilistIdFromText(text: string): number | null {
