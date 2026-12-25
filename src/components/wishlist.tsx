@@ -40,9 +40,30 @@ export function Wishlist({ year }: { year: EventYear }) {
     let cancelled = false;
     setReady(false);
     setSelected([]);
-    loadWishlist(year)
-      .then((ids) => {
-        if (!cancelled) setSelected(ids);
+    Promise.all([
+      loadWishlist(year),
+      user
+        ? fetch(`/api/wishlist?year=${year}`).then(async (response) => {
+            if (!response.ok) return null;
+            const data = (await response.json()) as { ids?: string[] | null };
+            return Array.isArray(data.ids) ? data.ids : null;
+          })
+        : Promise.resolve(null),
+    ])
+      .then(([local, remote]) => {
+        if (cancelled) return;
+        if (remote) {
+          setSelected(remote);
+          return;
+        }
+        setSelected(local);
+        if (user && local.length > 0) {
+          void fetch("/api/wishlist", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ year, ids: local }),
+          });
+        }
       })
       .catch(() => undefined)
       .finally(() => {
@@ -51,12 +72,21 @@ export function Wishlist({ year }: { year: EventYear }) {
     return () => {
       cancelled = true;
     };
-  }, [year]);
+  }, [year, user]);
 
   useEffect(() => {
     if (!ready) return;
     saveWishlist(selected, year).catch(() => undefined);
-  }, [ready, selected, year]);
+    if (!user) return;
+    const timeout = window.setTimeout(() => {
+      void fetch("/api/wishlist", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ year, ids: selected }),
+      });
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [ready, selected, year, user]);
 
   useEffect(() => {
     shared.current = null;
@@ -92,7 +122,7 @@ export function Wishlist({ year }: { year: EventYear }) {
           Tu lista de deseos
           <span className="wishlist-tag">#wishlistBCN{String(year).slice(-2)}</span>
         </h2>
-        <p>Todavía no hay licencias de {year} para la lista de deseos.</p>
+        <p>Todavía no hay licencias anunciadas.</p>
       </section>
     );
   }

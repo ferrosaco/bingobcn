@@ -8,8 +8,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Las cuentas todavía no están abiertas en este servidor." }, { status: 503 });
   }
   const url = new URL(request.url);
-  const handle = url.searchParams.get("handle")?.trim();
-  if (!handle) return NextResponse.json({ error: "Escribe tu usuario de Bluesky." }, { status: 400 });
+  const handle = url.searchParams.get("handle")?.trim() || "https://bsky.social";
   try {
     const redirect = await blueskyClient(url.origin).authorize(handle, { scope: "atproto" });
     return NextResponse.redirect(redirect);

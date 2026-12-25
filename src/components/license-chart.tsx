@@ -7,7 +7,7 @@ import { editionFor } from "@/data/event-years";
 import { LICENSE_HISTORY } from "@/data/license-history";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
 
-const YEARS = [2022, 2023, 2024, 2025, 2026, 2027] as const;
+const YEARS = [2022, 2023, 2024, 2025, 2026] as const;
 const TOTAL_KEY = "Total";
 const TOTAL_COLOR = "#ff2438";
 const MISSING_COLOR = "#8b97a3";
@@ -141,21 +141,14 @@ export function LicenseChart() {
         group.items.length,
       ]),
     );
-    const next = new Map(
-      licensesByPublisher(editionFor(2027).licenses, editionFor(2027).quietPublishers).map((group) => [
-        group.editorial,
-        group.items.length,
-      ]),
-    );
     const rows = new Map<string, number[]>();
     for (const row of LICENSE_HISTORY) {
-      rows.set(row.editorial, [...row.counts, current.get(row.editorial) ?? 0, next.get(row.editorial) ?? 0]);
+      rows.set(row.editorial, [...row.counts, current.get(row.editorial) ?? 0]);
     }
-    for (const editorial of new Set([...current.keys(), ...next.keys()])) {
+    for (const editorial of current.keys()) {
       const count = current.get(editorial) ?? 0;
-      const upcoming = next.get(editorial) ?? 0;
-      if ((count > 0 || upcoming > 0) && !rows.has(editorial)) {
-        rows.set(editorial, [0, 0, 0, 0, count, upcoming]);
+      if (count > 0 && !rows.has(editorial)) {
+        rows.set(editorial, [0, 0, 0, 0, count]);
       }
     }
 
@@ -376,8 +369,8 @@ export function LicenseChart() {
           role="img"
           aria-label={
             stackedView
-              ? "Líneas apiladas de licencias anunciadas de 2022 a 2027."
-              : "Líneas de licencias anunciadas de 2022 a 2027. La línea roja es el total."
+              ? "Líneas apiladas de licencias anunciadas de 2022 a 2026."
+              : "Líneas de licencias anunciadas de 2022 a 2026. La línea roja es el total."
           }
           onPointerMove={(event) => onPointer(event, "move")}
           onPointerDown={(event) => onPointer(event, "down")}

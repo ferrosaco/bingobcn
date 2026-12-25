@@ -57,6 +57,7 @@ type StoreData = {
   boards: PublishedBoard[];
   posts: WishlistPost[];
   likes: { userId: string; targetType: "board" | "post"; targetId: string }[];
+  wishlists: { userId: string; year: number; ids: string[] }[];
   push: { userId: string; endpoint: string; keys: { p256dh: string; auth: string } }[];
   kv: { key: string; value: unknown; expiresAt: number }[];
 };
@@ -82,6 +83,7 @@ async function readFileStore(): Promise<StoreData> {
     const data = JSON.parse(raw) as StoreData;
     data.posts ??= [];
     data.likes ??= [];
+    data.wishlists ??= [];
     data.boards = (data.boards ?? []).map((board) => ({
       ...board,
       sources: board.sources ?? [],
@@ -90,7 +92,7 @@ async function readFileStore(): Promise<StoreData> {
     }));
     return data;
   } catch {
-    return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], push: [], kv: [] };
+    return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], wishlists: [], push: [], kv: [] };
   }
 }
 
@@ -139,6 +141,12 @@ async function ensureSchema(db: Pool): Promise<void> {
       kind TEXT NOT NULL,
       title TEXT NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS wishlists (
+      user_id TEXT NOT NULL,
+      year INTEGER NOT NULL,
+      ids JSONB NOT NULL,
+      PRIMARY KEY (user_id, year)
     );
     CREATE TABLE IF NOT EXISTS likes (
       user_id TEXT NOT NULL,
@@ -797,4 +805,35 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
     ...posts.map((post) => ({ ...decorate(post, "post"), feedKind: "wishlist" as const })),
   ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return items;
+}
+
+export async function readAccountWishlist(userId: string, year: number): Promise<string[] | null> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query("SELECT ids FROM wishlists WHERE user_id = $1 AND year = $2", [userId, year]);
+    if (!result.rows[0]) return null;
+    return Array.isArray(result.rows[0].ids) ? result.rows[0].ids.filter((item: unknown) => typeof item === "string") : [];
+  }
+  const data = await readFileStore();
+  const found = data.wishlists.find((item) => item.userId === userId && item.year === year);
+  return found ? found.ids : null;
+}
+
+export async function saveAccountWishlist(userId: string, year: number, ids: string[]): Promise<void> {
+  const clean = ids.filter((item) => typeof item === "string").slice(0, 400);
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    await db.query(
+      `INSERT INTO wishlists (user_id, year, ids) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, year) DO UPDATE SET ids = EXCLUDED.ids`,
+      [userId, year, JSON.stringify(clean)],
+    );
+    return;
+  }
+  const data = await readFileStore();
+  data.wishlists = data.wishlists.filter((item) => !(item.userId === userId && item.year === year));
+  data.wishlists.push({ userId, year, ids: clean });
+  await writeFileStore(data);
 }

@@ -121,8 +121,12 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html,
   body {
-    @apply bg-background text-foreground font-sans;
+    background: #e7f7fc;
+  }
+  body {
+    @apply text-foreground font-sans;
   }
 }
 
@@ -2309,7 +2313,8 @@ select.editorial-input option {
 }
 
 .site-shell {
-  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: 84px;
   background: #e7f7fc;
 }
 
@@ -2353,28 +2358,18 @@ select.editorial-input option {
   color: #0e86ae;
 }
 
-.site-tab-bingo {
-  background: transparent;
+.site-tab-bingo,
+.site-tab-bingo.is-active {
+  color: #ff2438;
 }
 
 .site-tab-bingo.is-active {
-  background: transparent;
-  color: #3e6278;
+  background: #ffe4e7;
 }
 
-.site-tab-mark {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-top: -16px;
-  border-radius: 999px;
-  background: #ff2438;
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  box-shadow: 0 6px 14px rgba(255, 36, 56, 0.28);
+.site-tab-bingo svg {
+  width: 22px;
+  height: 22px;
 }
 
 .profile-button {
@@ -2404,8 +2399,8 @@ select.editorial-input option {
   padding: 56px 12px 24px;
 }
 
-.site-credits {
-  padding: 0 12px 84px;
+.account-credits {
+  margin-top: 16px;
 }
 
 .bingo-column {
