@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Dices, Download, Trash2 } from "lucide-react";
+import { ArrowUp, Check, Dices, Download, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -122,7 +122,7 @@ export function BingoApp() {
   const [exporting, setExporting] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [offerPublish, setOfferPublish] = useState(false);
+  const [publishState, setPublishState] = useState<"hidden" | "ready" | "done">("hidden");
   const { user, openAccount } = useAccount();
   const [showTop, setShowTop] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
@@ -365,7 +365,7 @@ export function BingoApp() {
   }
 
   useEffect(() => {
-    setOfferPublish(false);
+    setPublishState("hidden");
   }, [slots, titles, editorials, sources, year]);
 
   async function publishFeed() {
@@ -392,7 +392,11 @@ export function BingoApp() {
       openAccount("Entra para publicar tu bingo.");
       return;
     }
-    setNotice(response.ok ? "Tu bingo ya está en el feed." : (data.error ?? "No se ha podido publicar."));
+    if (!response.ok) {
+      setNotice(data.error ?? "No se ha podido publicar.");
+      return;
+    }
+    setPublishState("done");
   }
 
   async function exportCard() {
@@ -437,7 +441,7 @@ export function BingoApp() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setOfferPublish(true);
+      setPublishState("ready");
     } catch {
       setNotice("No se ha podido exportar el cartón. Prueba otra vez.");
     } finally {
@@ -478,9 +482,16 @@ export function BingoApp() {
             Vaciar
           </Button>
         </div>
-        {offerPublish ? (
-          <Button type="button" className="tool-btn publish-feed" onClick={() => void publishFeed()}>
-            Publicar bingo en el feed
+        {publishState !== "hidden" ? (
+          <Button
+            type="button"
+            className={publishState === "done" ? "tool-btn publish-feed is-done" : "tool-btn publish-feed"}
+            onClick={() => {
+              if (publishState === "ready") void publishFeed();
+            }}
+          >
+            {publishState === "done" ? <Check /> : <Upload />}
+            {publishState === "done" ? "Bingo publicado" : "Publicar bingo en el feed"}
           </Button>
         ) : null}
 

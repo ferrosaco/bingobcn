@@ -13,7 +13,7 @@ export function YearSwitch({
 }) {
   return (
     <div className="year-switch" role="tablist" aria-label={label}>
-      {EVENT_YEARS.map((item) => (
+      {[...EVENT_YEARS].reverse().map((item) => (
         <button
           key={item}
           type="button"

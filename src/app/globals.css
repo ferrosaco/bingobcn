@@ -200,12 +200,18 @@
 .publish-feed {
   width: 100%;
   margin: 0 0 12px;
-  background: #1f9d55;
-  color: #ffffff;
+  background: #8ed9a8;
+  color: #145c32;
 }
 
 .publish-feed:hover {
-  background: #188447;
+  background: #7dcea0;
+}
+
+.publish-feed.is-done,
+.publish-feed.is-done:hover {
+  background: #1f9d55;
+  color: #ffffff;
 }
 
 .toolbar .tool-btn {
@@ -2407,7 +2413,7 @@ select.editorial-input option {
 .page-column {
   width: min(1040px, 100%);
   margin: 0 auto;
-  padding: 56px 12px 24px;
+  padding: 16px 12px 24px;
 }
 
 .account-credits {
@@ -2415,7 +2421,7 @@ select.editorial-input option {
 }
 
 .bingo-column {
-  padding-top: 56px;
+  padding-top: 16px;
   padding-bottom: 96px;
 }
 
