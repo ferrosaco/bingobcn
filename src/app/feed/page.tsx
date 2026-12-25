@@ -5,29 +5,60 @@ import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/account-session";
 import { Button } from "@/components/ui/button";
 
-type Board = {
-  id: string;
-  displayName: string;
-  year: number;
-  score: number;
-  titles: string[];
-  hits: string[];
-};
+type CoverSource = "anilist" | "custom" | null;
+
+type FeedItem =
+  | {
+      feedKind: "board";
+      id: string;
+      userId: string;
+      displayName: string;
+      year: number;
+      score: number;
+      titles: string[];
+      sources: CoverSource[];
+      hits: string[];
+      likeCount: number;
+      liked: boolean;
+    }
+  | {
+      feedKind: "wishlist";
+      id: string;
+      userId: string;
+      displayName: string;
+      year: number;
+      kind: "created" | "added";
+      title: string;
+      likeCount: number;
+      liked: boolean;
+    };
 
 type User = { id: string; username: string; displayName: string };
+
+function MiniBoard({ titles, sources }: { titles: string[]; sources: CoverSource[] }) {
+  return (
+    <div className="mini-board" aria-hidden="true">
+      {Array.from({ length: 25 }, (_, index) => {
+        const source = sources[index] ?? (titles[index]?.trim() ? "anilist" : null);
+        return <span key={index} className={source ? `mini-cell is-${source}` : "mini-cell"} />;
+      })}
+    </div>
+  );
+}
 
 export default function FeedPage() {
   const { user, openAccount } = useAccount();
   const [scope, setScope] = useState<"all" | "friends">("all");
-  const [boards, setBoards] = useState<Board[]>([]);
+  const [items, setItems] = useState<FeedItem[]>([]);
   const [following, setFollowing] = useState<User[]>([]);
-  const [followName, setFollowName] = useState("");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<User[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
   const refresh = useCallback(
     async (nextScope = scope) => {
       const response = await fetch(`/api/feed?scope=${nextScope}`);
-      const data = (await response.json()) as { boards?: Board[]; following?: User[]; error?: string };
+      const data = (await response.json()) as { items?: FeedItem[]; following?: User[]; error?: string };
       if (response.status === 401) {
         openAccount(data.error ?? "Entra para ver los bingos de tus amigos.");
         setScope("all");
@@ -35,11 +66,11 @@ export default function FeedPage() {
       }
       if (!response.ok) {
         setNotice(data.error ?? "No se ha podido leer el feed.");
-        setBoards([]);
+        setItems([]);
         return;
       }
       setNotice(null);
-      setBoards(data.boards ?? []);
+      setItems(data.items ?? []);
       setFollowing(data.following ?? []);
     },
     [openAccount, scope],
@@ -49,27 +80,69 @@ export default function FeedPage() {
     void refresh(scope);
   }, [refresh, scope, user?.id]);
 
-  async function follow() {
+  useEffect(() => {
+    const clean = query.trim();
+    if (clean.length < 2) {
+      setResults([]);
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      void fetch(`/api/users?q=${encodeURIComponent(clean)}`)
+        .then((response) => response.json())
+        .then((data: { users?: User[] }) => setResults(data.users ?? []))
+        .catch(() => setResults([]));
+    }, 200);
+    return () => window.clearTimeout(timeout);
+  }, [query]);
+
+  async function follow(username: string) {
     if (!user) {
-      openAccount("Entra para seguir a un amigo.");
+      openAccount("Entra para añadir a un amigo.");
       return;
     }
     setNotice(null);
     const response = await fetch("/api/feed/follow", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: followName, follow: true }),
+      body: JSON.stringify({ username, follow: true }),
     });
     const data = (await response.json()) as { error?: string };
     if (response.status === 401) {
-      openAccount("Entra para seguir a un amigo.");
+      openAccount("Entra para añadir a un amigo.");
       return;
     }
     if (!response.ok) {
-      setNotice(data.error ?? "No se ha podido seguir.");
+      setNotice(data.error ?? "No se ha podido añadir.");
       return;
     }
-    setFollowName("");
+    setQuery("");
+    setResults([]);
+    await refresh();
+  }
+
+  async function like(item: FeedItem) {
+    if (!user) {
+      openAccount("Entra para dar like.");
+      return;
+    }
+    const response = await fetch("/api/feed/like", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        targetType: item.feedKind === "board" ? "board" : "post",
+        targetId: item.id,
+        like: !item.liked,
+      }),
+    });
+    const data = (await response.json()) as { error?: string };
+    if (response.status === 401) {
+      openAccount("Entra para dar like.");
+      return;
+    }
+    if (!response.ok) {
+      setNotice(data.error ?? "No se ha podido dar like.");
+      return;
+    }
     await refresh();
   }
 
@@ -78,7 +151,7 @@ export default function FeedPage() {
       <div className="page-column">
         <header className="intro">
           <h1>Feed</h1>
-          <p>Bingos publicados, sin filtrar por año.</p>
+          <p>Bingos y listas, sin filtrar por año. Las fotos propias no se comparten.</p>
         </header>
         <section className="feed-panel" aria-label="Feed">
           <div className="account-actions">
@@ -101,31 +174,54 @@ export default function FeedPage() {
           </div>
           <div className="account-form">
             <input
-              value={followName}
-              onChange={(event) => setFollowName(event.target.value)}
-              placeholder="Usuario de un amigo"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar amigos"
             />
-            <Button type="button" variant="outline" onClick={() => void follow()}>
-              Seguir
-            </Button>
+            {results.map((item) => (
+              <div className="friend-row" key={item.id}>
+                <span>{item.displayName}</span>
+                <Button type="button" variant="outline" onClick={() => void follow(item.username)}>
+                  Añadir
+                </Button>
+              </div>
+            ))}
             {following.length > 0 ? <p>Sigues a {following.map((item) => item.username).join(", ")}.</p> : null}
           </div>
           {notice ? <p>{notice}</p> : null}
-          {boards.length === 0 ? (
-            <p>Todavía no hay bingos publicados.</p>
+          {items.length === 0 ? (
+            <p>Todavía no hay nada publicado.</p>
           ) : (
             <ul className="feed-list">
-              {boards.map((board) => (
-                <li className="feed-card" key={board.id}>
-                  <h3>
-                    {board.displayName} · {board.year} · {board.score} puntos
-                  </h3>
-                  <p>{board.hits.length} aciertos</p>
-                  <ol className="feed-titles">
-                    {board.titles.map((title, index) =>
-                      title.trim() ? <li key={`${board.id}-${index}`}>{title}</li> : null,
-                    )}
-                  </ol>
+              {items.map((item) => (
+                <li className="feed-card" key={`${item.feedKind}-${item.id}`}>
+                  {item.feedKind === "board" ? (
+                    <>
+                      <h3>
+                        {item.displayName} · {item.year} · {item.score} puntos
+                      </h3>
+                      <p>{item.hits.length} aciertos</p>
+                      <MiniBoard titles={item.titles} sources={item.sources ?? []} />
+                      <ol className="feed-titles">
+                        {item.titles.map((title, index) =>
+                          title.trim() ? <li key={`${item.id}-${index}`}>{title}</li> : null,
+                        )}
+                      </ol>
+                    </>
+                  ) : (
+                    <h3>
+                      {item.displayName}{" "}
+                      {item.kind === "created" ? "ha creado una lista de deseos" : "ha añadido a su lista de deseos"}
+                      {item.title ? ` · ${item.title}` : ""}
+                    </h3>
+                  )}
+                  {user?.id !== item.userId ? (
+                    <Button type="button" variant={item.liked ? "default" : "outline"} onClick={() => void like(item)}>
+                      {item.liked ? "Te gusta" : "Me gusta"} · {item.likeCount}
+                    </Button>
+                  ) : (
+                    <p>{item.likeCount} likes</p>
+                  )}
                 </li>
               ))}
             </ul>

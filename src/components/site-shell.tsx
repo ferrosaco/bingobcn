@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BarChart3, Check, Dices, List, Rss } from "lucide-react";
 
 import { AccountProvider } from "@/components/account-session";
 
 const TABS = [
-  { href: "/", label: "Bingo" },
-  { href: "/feed", label: "Feed" },
-  { href: "/stats", label: "Stats" },
-  { href: "/deseos", label: "Deseos" },
+  { href: "/", label: "Bingo", icon: Dices },
+  { href: "/aciertos", label: "Aciertos", icon: Check },
+  { href: "/feed", label: "Feed", icon: Rss },
+  { href: "/stats", label: "Stats", icon: BarChart3 },
+  { href: "/lista", label: "Mi lista", icon: List },
 ] as const;
 
 function BlueskyLogo() {
@@ -39,18 +41,6 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <AccountProvider>
       <div className="site-shell">
-        <header className="site-nav">
-          <nav aria-label="Secciones">
-            {TABS.map((tab) => {
-              const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
-              return (
-                <Link key={tab.href} href={tab.href} className={active ? "site-tab is-active" : "site-tab"}>
-                  {tab.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </header>
         {children}
         <div className="credits site-credits">
           <p className="credit">
@@ -69,6 +59,18 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           </p>
           <p className="logo-copyright">El copyright de los logotipos pertenece a las respectivas editoriales.</p>
         </div>
+        <nav className="site-nav" aria-label="Secciones">
+          {TABS.map((tab) => {
+            const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+            const Icon = tab.icon;
+            return (
+              <Link key={tab.href} href={tab.href} className={active ? "site-tab is-active" : "site-tab"}>
+                <Icon aria-hidden="true" />
+                <span>{tab.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </AccountProvider>
   );

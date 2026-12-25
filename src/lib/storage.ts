@@ -11,11 +11,14 @@ function wishKey(year = 2026): string {
   return year === 2026 ? WISH_KEY : `${WISH_KEY}:${year}`;
 }
 
+export type CoverSource = "anilist" | "custom" | null;
+
 export type BoardRecord = {
   images: (Blob | null)[];
   score: string;
   titles?: string[];
   editorials?: string[];
+  sources?: CoverSource[];
 };
 
 export type LoadedBoard = {
@@ -31,6 +34,7 @@ type RawRecord = {
   score?: string;
   titles?: string[];
   editorials?: string[];
+  sources?: CoverSource[];
 };
 
 function openDb(): Promise<IDBDatabase> {
@@ -180,6 +184,7 @@ export async function loadBoard(year = 2026): Promise<LoadedBoard> {
                 score: record.score ?? "",
                 titles: record.titles,
                 editorials: record.editorials,
+                sources: record.sources,
               },
               unreadable: results.map((result) => result.unreadable),
             });
@@ -228,6 +233,7 @@ export async function saveBoard(record: BoardRecord, preserve: boolean[] = [], y
             score: record.score,
             titles: record.titles,
             editorials: record.editorials,
+            sources: record.sources,
           },
           boardKey(year),
         );

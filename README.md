@@ -15,7 +15,8 @@ Generador de cartones de bingo para el Manga BCN. La web publicada está en [htt
 - Un desplegable para elegir la editorial en las casillas rojas. Se ofrecen las editoriales que presentan licencias durante el Manga Barcelona, con sus logos.
 - **Exportar imagen** descarga el cartón en PNG. Si hay algún título, el listado sale a la derecha; si no, la imagen es solo el cartón.
 - El cartón se almacena en el navegador. La pestaña Bingo muestra el año más reciente.
-- Stats y Deseos tienen botones para ver años anteriores. El feed no filtra por año y solo se publica el bingo del año más reciente.
+- Aciertos, Stats y Mi lista tienen botones para ver años anteriores. El bingo también deja cambiar de año, pero solo se publica el del año más reciente.
+- El feed no filtra por año. Las fotos propias no se comparten y las de AniList salen como un patrón. Entre amigos se puede dar like, y la lista se anuncia en el feed.
 - La cuenta es opcional y se abre desde la foto de perfil. Con ella se puede publicar el bingo (sin portadas), ver el feed de amigos y seguir a otros jugadores.
 - Las apps de Android e iOS abren la misma web.
 

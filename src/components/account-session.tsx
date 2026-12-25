@@ -10,6 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { User } from "lucide-react";
+
 import { LATEST_EVENT_YEAR } from "@/data/event-years";
 import { loadBoard } from "@/lib/storage";
 
@@ -102,6 +104,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         year: LATEST_EVENT_YEAR,
         titles: record?.titles ?? [],
         editorials: record?.editorials ?? [],
+        sources: record?.sources ?? [],
       }),
     });
     const data = (await response.json()) as { error?: string };
@@ -136,8 +139,6 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     [ready, accountsOpen, user, google, pushReady, notice, openAccount, refresh],
   );
 
-  const initial = user?.displayName.trim().charAt(0).toUpperCase() || "";
-
   return (
     <AccountContext.Provider value={value}>
       {children}
@@ -147,7 +148,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         aria-label={user ? `Cuenta de ${user.displayName}` : "Entrar"}
         onClick={() => openAccount()}
       >
-        {user ? <span>{initial}</span> : <span className="profile-guest" aria-hidden="true" />}
+        <User aria-hidden="true" />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="account-dialog">

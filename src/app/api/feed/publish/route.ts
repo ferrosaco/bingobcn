@@ -16,6 +16,7 @@ export async function POST(request: Request) {
     year?: number;
     titles?: string[];
     editorials?: string[];
+    sources?: Array<"anilist" | "custom" | null>;
   };
   const year = Number(body.year);
   if (!isEventYear(year) || year !== LATEST_EVENT_YEAR) {
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
   }
   const titles = Array.isArray(body.titles) ? body.titles.map((item) => String(item ?? "")) : [];
   const editorials = Array.isArray(body.editorials) ? body.editorials.map((item) => String(item ?? "")) : [];
+  const sources = Array.isArray(body.sources)
+    ? body.sources.map((item) => (item === "anilist" || item === "custom" ? item : null))
+    : [];
   const edition = editionFor(year);
   const verdict = scoreBoard(titles, editorials, edition.licenses, edition.rules);
   const hits = titles.filter((title, index) => verdict.cells[index]?.hit && title.trim());
@@ -31,6 +35,7 @@ export async function POST(request: Request) {
     year,
     titles,
     editorials,
+    sources,
     score: verdict.total,
     hits,
   });

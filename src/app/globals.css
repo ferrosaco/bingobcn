@@ -868,7 +868,7 @@ select.editorial-input option {
 .to-top {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  bottom: 84px;
   z-index: 30;
   display: inline-flex;
   align-items: center;
@@ -2333,37 +2333,41 @@ select.editorial-input option {
 }
 
 .site-nav {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  padding: 10px 64px 10px 12px;
-  background: #d4f2fb;
-  border-bottom: 1px solid #b7dcea;
-}
-
-.site-nav nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: #ffffff;
+  border-top: 1px solid #b7dcea;
 }
 
 .site-tab {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  color: #0e86ae;
-  background: #ffffff;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  border-radius: 12px;
+  color: #3e6278;
+  font-size: 0.68rem;
   font-weight: 800;
   text-decoration: none;
 }
 
+.site-tab svg {
+  width: 20px;
+  height: 20px;
+}
+
 .site-tab.is-active {
-  background: #0e86ae;
-  color: #ffffff;
+  background: #e7f7fc;
+  color: #0e86ae;
 }
 
 .profile-button {
@@ -2371,35 +2375,65 @@ select.editorial-input option {
   top: 10px;
   right: 12px;
   z-index: 30;
+  display: grid;
+  place-items: center;
   width: 40px;
   height: 40px;
   border: 0;
   border-radius: 999px;
   background: #0e86ae;
   color: #ffffff;
-  font: inherit;
-  font-weight: 800;
   cursor: pointer;
 }
 
-.profile-guest {
-  display: block;
-  width: 16px;
-  height: 16px;
-  margin: 6px auto 0;
-  border: 2px solid #ffffff;
-  border-radius: 999px;
-  box-shadow: 0 10px 0 -4px #ffffff;
+.profile-button svg {
+  width: 20px;
+  height: 20px;
 }
 
 .page-column {
   width: min(1040px, 100%);
   margin: 0 auto;
-  padding: 20px 12px 48px;
+  padding: 56px 12px 24px;
 }
 
 .site-credits {
-  padding: 0 12px 32px;
+  padding: 0 12px 96px;
+}
+
+.bingo-column {
+  padding-top: 56px;
+  padding-bottom: 108px;
+}
+
+.friend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mini-board {
+  display: grid;
+  grid-template-columns: repeat(5, 18px);
+  gap: 3px;
+  margin: 8px 0;
+}
+
+.mini-cell {
+  width: 18px;
+  height: 24px;
+  border-radius: 3px;
+  background: #e7f7fc;
+}
+
+.mini-cell.is-anilist {
+  background:
+    repeating-linear-gradient(135deg, #0e86ae 0 4px, #7ec8de 4px 8px);
+}
+
+.mini-cell.is-custom {
+  background: #d5dee4;
 }
 
 .account-dialog {

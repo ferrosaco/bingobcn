@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { HitsGallery } from "@/components/hits-gallery";
 import { LicenseChart } from "@/components/license-chart";
 import { LicenseTreemap } from "@/components/license-treemap";
 import { YearSwitch } from "@/components/year-switch";
@@ -15,10 +14,9 @@ export default function StatsPage() {
       <div className="page-column">
         <header className="intro">
           <h1>Stats</h1>
-          <p>Aciertos y licencias por editorial. El gráfico junta todos los años.</p>
-          <YearSwitch year={year} onChange={setYear} label="Año de las estadísticas" />
+          <p>Licencias por editorial. El gráfico junta todos los años.</p>
+          <YearSwitch year={year} onChange={setYear} label="Año del treemap" />
         </header>
-        <HitsGallery year={year} />
         <div className="license-panel">
           <LicenseTreemap year={year} />
           <LicenseChart />

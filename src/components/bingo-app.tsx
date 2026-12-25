@@ -6,14 +6,15 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { CellPicker } from "@/components/cell-picker";
+import { YearSwitch } from "@/components/year-switch";
 import { Button } from "@/components/ui/button";
 import type { AnilistWork } from "@/lib/anilist";
 import { CELL_COUNT, cellDescription } from "@/lib/board";
-import { editionFor, LATEST_EVENT_YEAR } from "@/data/event-years";
+import { editionFor, LATEST_EVENT_YEAR, type EventYear } from "@/data/event-years";
 import { OTHER_EDITORIAL, PUBLISHERS, isPublisher, publisherLogo } from "@/data/publishers";
 import { blobAsImage, blobToDataUrl, fileToCover } from "@/lib/covers";
 import { scoreBoard } from "@/lib/score";
-import { loadBoard, saveBoard } from "@/lib/storage";
+import { loadBoard, saveBoard, type CoverSource } from "@/lib/storage";
 
 type Slot = { url: string; blob: Blob } | null;
 
@@ -31,6 +32,10 @@ function emptyEditorials(): string[] {
 
 function emptyFlags(): boolean[] {
   return Array.from({ length: CELL_COUNT }, () => false);
+}
+
+function emptySources(): CoverSource[] {
+  return Array.from({ length: CELL_COUNT }, () => null);
 }
 
 function customEditorialFlags(values: string[]): boolean[] {
@@ -102,11 +107,12 @@ function Star({ className }: { className?: string }) {
 }
 
 export function BingoApp() {
-  const year = LATEST_EVENT_YEAR;
+  const [year, setYear] = useState<EventYear>(LATEST_EVENT_YEAR);
   const edition = editionFor(year);
   const [slots, setSlots] = useState<Slot[]>(emptySlots);
   const [titles, setTitles] = useState<string[]>(emptyTitles);
   const [editorials, setEditorials] = useState<string[]>(emptyEditorials);
+  const [sources, setSources] = useState<CoverSource[]>(emptySources);
   const [otherEditorial, setOtherEditorial] = useState<boolean[]>(emptyFlags);
   const [keepStored, setKeepStored] = useState<boolean[]>(emptyFlags);
   const [showAnswers, setShowAnswers] = useState(true);
@@ -140,6 +146,7 @@ export function BingoApp() {
     setSlots(emptySlots());
     setTitles(emptyTitles());
     setEditorials(emptyEditorials());
+    setSources(emptySources());
     loadBoard(year)
       .then(({ record, unreadable }) => {
         if (cancelled) return;
@@ -173,6 +180,14 @@ export function BingoApp() {
           });
           setEditorials(storedEditorials);
           setOtherEditorial(customEditorialFlags(storedEditorials));
+          const storedSources = emptySources();
+          record.sources?.forEach((source, index) => {
+            if (index < CELL_COUNT && (source === "anilist" || source === "custom")) storedSources[index] = source;
+          });
+          record.images.forEach((blob, index) => {
+            if (index < CELL_COUNT && blob && !storedSources[index]) storedSources[index] = "custom";
+          });
+          setSources(storedSources);
           if (preserve.some(Boolean)) {
             setNotice(
               "Algunas fotos no se han podido abrir. No las he vuelto a guardar, para no borrar lo que aún esté en este dispositivo.",
@@ -203,6 +218,7 @@ export function BingoApp() {
           score,
           titles,
           editorials,
+          sources,
         },
         keepStored,
         year,
@@ -211,9 +227,9 @@ export function BingoApp() {
       });
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [slots, score, titles, editorials, keepStored, hydrated, year]);
+  }, [slots, score, titles, editorials, sources, keepStored, hydrated, year]);
 
-  function replaceSlot(index: number, blob: Blob) {
+  function replaceSlot(index: number, blob: Blob, source: CoverSource) {
     setSlots((current) => {
       const next = current.slice();
       const previous = next[index];
@@ -226,13 +242,18 @@ export function BingoApp() {
       next[index] = false;
       return next;
     });
+    setSources((current) => {
+      const next = current.slice();
+      next[index] = source;
+      return next;
+    });
     setNotice(null);
   }
 
   async function putFile(index: number, file: File) {
     try {
       const blob = await fileToCover(file);
-      replaceSlot(index, blob);
+      replaceSlot(index, blob, "custom");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "No se ha podido usar esa foto.");
     }
@@ -258,7 +279,7 @@ export function BingoApp() {
       type: downloaded.type || "image/jpeg",
     });
     const blob = await fileToCover(file);
-    replaceSlot(index, blob);
+    replaceSlot(index, blob, "anilist");
     setTitles((current) => {
       const next = current.slice();
       next[index] = work.title;
@@ -279,6 +300,11 @@ export function BingoApp() {
       next[index] = false;
       return next;
     });
+    setSources((current) => {
+      const next = current.slice();
+      next[index] = null;
+      return next;
+    });
   }
 
   function shuffle() {
@@ -294,6 +320,7 @@ export function BingoApp() {
     setEditorials((current) => order.map((index) => current[index] ?? ""));
     setOtherEditorial((current) => order.map((index) => current[index] ?? false));
     setKeepStored((current) => order.map((index) => current[index] ?? false));
+    setSources((current) => order.map((index) => current[index] ?? null));
   }
 
   function clearAll() {
@@ -307,6 +334,7 @@ export function BingoApp() {
     setEditorials(emptyEditorials());
     setOtherEditorial(emptyFlags());
     setKeepStored(emptyFlags());
+    setSources(emptySources());
   }
 
   function chooseEditorial(index: number, choice: string) {
@@ -395,17 +423,21 @@ export function BingoApp() {
       <div className="bingo-column">
         <header className="intro">
           <h1>Bingo de licencias</h1>
-          <p>Toca una casilla, busca la portada en AniList o elige una foto de tu galería. Cartón de {year}.</p>
+          <p>Toca una casilla, busca la portada en AniList o elige una foto de tu galería.</p>
+          <YearSwitch year={year} onChange={setYear} label="Año del bingo" />
+          {year !== LATEST_EVENT_YEAR ? (
+            <p>El bingo de {year} se puede jugar. Solo se publica el de {LATEST_EVENT_YEAR}.</p>
+          ) : null}
         </header>
 
         <div className="toolbar">
           <div className="toolbar-jump">
-            <Link href="/stats" className="tool-btn tool-btn-hits">
+            <Link href="/aciertos" className="tool-btn tool-btn-hits">
               Ver aciertos
             </Link>
-            <Link href="/deseos" className="tool-btn tool-btn-quiet">
+            <Link href="/lista" className="tool-btn tool-btn-quiet">
               <Pencil />
-              Lista de deseos
+              Mi lista
             </Link>
           </div>
           <Button type="button" className="tool-btn tool-btn-primary" onClick={shuffle}>

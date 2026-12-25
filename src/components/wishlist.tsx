@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+
+import { useAccount } from "@/components/account-session";
 import { flushSync } from "react-dom";
 import { Download, LayoutGrid, List, Pencil } from "lucide-react";
 
@@ -24,8 +26,10 @@ export function Wishlist({ year }: { year: EventYear }) {
   const groups = licensesByPublisher(edition.licenses, edition.quietPublishers).filter(
     (group) => !group.quiet && group.items.length > 0,
   );
+  const { user } = useAccount();
   const [selected, setSelected] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
+  const shared = useRef<string[] | null>(null);
   const [picking, setPicking] = useState(false);
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [exporting, setExporting] = useState(false);
@@ -54,10 +58,37 @@ export function Wishlist({ year }: { year: EventYear }) {
     saveWishlist(selected, year).catch(() => undefined);
   }, [ready, selected, year]);
 
+  useEffect(() => {
+    shared.current = null;
+  }, [year]);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (shared.current == null) {
+      shared.current = selected;
+      return;
+    }
+    if (!user) {
+      shared.current = selected;
+      return;
+    }
+    const previous = new Set(shared.current);
+    const added = selected.filter((item) => !previous.has(item));
+    shared.current = selected;
+    if (added.length === 0) return;
+    const kind = previous.size === 0 ? "created" : "added";
+    const title = added[0]?.split("\u0000")[1] ?? "";
+    void fetch("/api/feed/wishlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ year, kind, title }),
+    });
+  }, [ready, selected, user, year]);
+
   if (groups.length === 0) {
     return (
       <section className="wishlist" id="deseos" aria-label="Tu lista de deseos">
-        <h2>Lista de deseos</h2>
+        <h2>Mi lista</h2>
         <p>Todavía no hay licencias de {year} para la lista de deseos.</p>
       </section>
     );
