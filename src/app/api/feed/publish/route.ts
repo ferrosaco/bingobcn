@@ -4,9 +4,15 @@ import { editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { scoreBoard } from "@/lib/score";
 import { sendPush } from "@/lib/server/push";
 import { currentUser } from "@/lib/server/session";
-import { accountsReady, followerIds, publishBoard } from "@/lib/server/store";
+import { accountsReady, deletePublishedBoards, followerIds, publishBoard } from "@/lib/server/store";
+
+function crossSite(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  return Boolean(site && site !== "same-origin" && site !== "none");
+}
 
 export async function POST(request: Request) {
+  if (crossSite(request)) return NextResponse.json({ error: "Petición no válida." }, { status: 403 });
   if (!accountsReady()) {
     return NextResponse.json({ error: "Las cuentas todavía no están abiertas en este servidor." }, { status: 503 });
   }
@@ -50,4 +56,12 @@ export async function POST(request: Request) {
     });
   }
   return NextResponse.json({ board });
+}
+
+export async function DELETE(request: Request) {
+  if (crossSite(request)) return NextResponse.json({ error: "Petición no válida." }, { status: 403 });
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Entra para borrar tu bingo." }, { status: 401 });
+  await deletePublishedBoards(user.id);
+  return NextResponse.json({ ok: true });
 }

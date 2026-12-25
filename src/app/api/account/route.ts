@@ -1,8 +1,14 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { currentUser } from "@/lib/server/session";
-import { accountsReady } from "@/lib/server/store";
+import { clearSessionCookie, currentUser, SESSION_COOKIE } from "@/lib/server/session";
+import { accountsReady, deleteAccount, deleteSession } from "@/lib/server/store";
 import { vapidPublicKey } from "@/lib/server/push";
+
+function crossSite(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  return Boolean(site && site !== "same-origin" && site !== "none");
+}
 
 export async function GET() {
   const user = await currentUser();
@@ -14,4 +20,16 @@ export async function GET() {
     push: Boolean(vapidPublicKey()),
     vapidPublicKey: vapidPublicKey(),
   });
+}
+
+export async function DELETE(request: Request) {
+  if (crossSite(request)) return NextResponse.json({ error: "Petición no válida." }, { status: 403 });
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Entra para borrar la cuenta." }, { status: 401 });
+  const jar = await cookies();
+  await deleteAccount(user.id);
+  await deleteSession(jar.get(SESSION_COOKIE)?.value);
+  const response = NextResponse.json({ ok: true });
+  response.headers.set("Set-Cookie", clearSessionCookie());
+  return response;
 }

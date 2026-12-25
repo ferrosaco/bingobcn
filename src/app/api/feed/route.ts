@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { coversForTitles } from "@/lib/server/covers";
 import { currentUser } from "@/lib/server/session";
 import { listFeed, listFollowing } from "@/lib/server/store";
 
@@ -15,5 +16,11 @@ export async function GET(request: Request) {
     viewerId: user?.id,
   });
   const following = user ? await listFollowing(user.id) : [];
-  return NextResponse.json({ items, following });
+  const withCovers = await Promise.all(
+    items.map(async (item) => {
+      if (item.feedKind !== "board") return item;
+      return { ...item, covers: await coversForTitles(item.year, item.titles) };
+    }),
+  );
+  return NextResponse.json({ items: withCovers, following });
 }

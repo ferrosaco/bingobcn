@@ -1,9 +1,11 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
 import { Pool } from "pg";
+
+import { editionFor, isEventYear } from "@/data/event-years";
 
 const scrypt = promisify(scryptCb);
 
@@ -65,6 +67,16 @@ type StoreData = {
 const FILE = path.join(process.cwd(), "data", "runtime-store.json");
 
 let pool: Pool | null = null;
+let fileQueue: Promise<unknown> = Promise.resolve();
+
+function withFileStore<T>(work: () => Promise<T>): Promise<T> {
+  const run = fileQueue.then(work, work);
+  fileQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
 
 function database(): Pool | null {
   if (!process.env.DATABASE_URL) return null;
@@ -77,13 +89,22 @@ export function accountsReady(): boolean {
   return process.env.NODE_ENV !== "production";
 }
 
+function emptyStore(): StoreData {
+  return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], wishlists: [], push: [], kv: [] };
+}
+
 async function readFileStore(): Promise<StoreData> {
+  return withFileStore(readFileStoreUnlocked);
+}
+
+async function readFileStoreUnlocked(): Promise<StoreData> {
   try {
     const raw = await readFile(FILE, "utf8");
     const data = JSON.parse(raw) as StoreData;
     data.posts ??= [];
     data.likes ??= [];
     data.wishlists ??= [];
+    data.kv ??= [];
     data.boards = (data.boards ?? []).map((board) => ({
       ...board,
       sources: board.sources ?? [],
@@ -91,14 +112,21 @@ async function readFileStore(): Promise<StoreData> {
       liked: false,
     }));
     return data;
-  } catch {
-    return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], wishlists: [], push: [], kv: [] };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return emptyStore();
+    throw error;
   }
 }
 
 async function writeFileStore(data: StoreData): Promise<void> {
+  return withFileStore(() => writeFileStoreUnlocked(data));
+}
+
+async function writeFileStoreUnlocked(data: StoreData): Promise<void> {
   await mkdir(path.dirname(FILE), { recursive: true });
-  await writeFile(FILE, JSON.stringify(data));
+  const temp = `${FILE}.${process.pid}.tmp`;
+  await writeFile(temp, JSON.stringify(data));
+  await rename(temp, FILE);
 }
 
 async function ensureSchema(db: Pool): Promise<void> {
@@ -186,10 +214,19 @@ function publicUser(user: UserRecord): PublicUser {
   return { id: user.id, username: user.username, displayName: user.displayName };
 }
 
+function foldUsername(username: string): string {
+  return username
+    .trim()
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .replace(/[^a-z0-9]/g, "");
+}
+
 export async function createPasswordUser(username: string, password: string): Promise<PublicUser> {
-  const clean = username.trim().toLocaleLowerCase("es");
-  if (!/^[a-z0-9_]{3,24}$/.test(clean)) {
-    throw new Error("El usuario tiene que tener entre 3 y 24 letras, números o _.");
+  const clean = foldUsername(username);
+  if (!/^[a-z0-9]{3,24}$/.test(clean)) {
+    throw new Error("El usuario solo puede tener minúsculas sin tilde y números, entre 3 y 24 caracteres.");
   }
   if (password.length < 8) throw new Error("La contraseña tiene que tener al menos 8 caracteres.");
   const user: UserRecord = {
@@ -245,7 +282,7 @@ export async function upsertSocialUser(input: {
   blueskyDid?: string;
 }): Promise<PublicUser> {
   const db = database();
-  const username = input.username.trim().toLocaleLowerCase("es").replace(/[^a-z0-9_]/g, "").slice(0, 24) || "jugador";
+  const username = foldUsername(input.username).slice(0, 24) || "jugador";
   if (db) {
     await ensureSchema(db);
     const existing = input.googleId
@@ -807,57 +844,73 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
   return items;
 }
 
+function rankCounts(counts: Map<string, number>) {
+  return [...counts.entries()]
+    .filter(([title, count]) => title && count > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
+    .map(([title, count]) => ({ title, count }));
+}
+
 function titleFromWish(id: string): string {
   const parts = id.split("\u0000");
   return (parts[1] ?? parts[0] ?? "").trim();
 }
 
-function rankCounts(counts: Map<string, number>) {
-  return [...counts.entries()]
-    .filter(([title, count]) => title && count > 0)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
-    .slice(0, 10)
-    .map(([title, count]) => ({ title, count }));
+function announcedTitle(year: number, title: string): string | null {
+  if (!isEventYear(year)) return null;
+  const match = editionFor(year).licenses.find(
+    (item) => item.title.trim().toLocaleLowerCase("es") === title.trim().toLocaleLowerCase("es"),
+  );
+  return match?.title.trim() || null;
 }
 
 export async function licenseTops(year: number): Promise<{
   requested: { title: string; count: number }[];
   hits: { title: string; count: number }[];
+  lists: { title: string; count: number }[];
 }> {
   const requested = new Map<string, number>();
   const hits = new Map<string, number>();
+  const lists = new Map<string, number>();
   const db = database();
   if (db) {
     await ensureSchema(db);
-    const wishes = await db.query("SELECT ids FROM wishlists WHERE year = $1", [year]);
-    for (const row of wishes.rows) {
-      const ids = Array.isArray(row.ids) ? row.ids : [];
-      const seen = new Set<string>();
-      for (const id of ids) {
-        if (typeof id !== "string") continue;
-        const title = titleFromWish(id);
-        if (!title || seen.has(title)) continue;
-        seen.add(title);
-        requested.set(title, (requested.get(title) ?? 0) + 1);
-      }
-    }
-    const boards = await db.query("SELECT hits FROM boards WHERE year = $1", [year]);
+    const boards = await db.query("SELECT titles, hits FROM boards WHERE year = $1", [year]);
     for (const row of boards.rows) {
+      const titles = Array.isArray(row.titles) ? row.titles : [];
+      const seen = new Set<string>();
+      for (const title of titles) {
+        if (typeof title !== "string" || !title.trim() || seen.has(title.trim())) continue;
+        seen.add(title.trim());
+        requested.set(title.trim(), (requested.get(title.trim()) ?? 0) + 1);
+      }
       const list = Array.isArray(row.hits) ? row.hits : [];
       for (const title of list) {
         if (typeof title !== "string" || !title.trim()) continue;
         hits.set(title.trim(), (hits.get(title.trim()) ?? 0) + 1);
       }
     }
+    const wishes = await db.query("SELECT ids FROM wishlists WHERE year = $1", [year]);
+    for (const row of wishes.rows) {
+      const ids = Array.isArray(row.ids) ? row.ids : [];
+      const seen = new Set<string>();
+      for (const id of ids) {
+        if (typeof id !== "string") continue;
+        const announced = announcedTitle(year, titleFromWish(id));
+        if (!announced || seen.has(announced)) continue;
+        seen.add(announced);
+        lists.set(announced, (lists.get(announced) ?? 0) + 1);
+      }
+    }
   } else {
     const data = await readFileStore();
-    for (const wish of data.wishlists.filter((item) => item.year === year)) {
+    for (const board of data.boards.filter((item) => item.year === year)) {
       const seen = new Set<string>();
-      for (const id of wish.ids) {
-        const title = titleFromWish(id);
-        if (!title || seen.has(title)) continue;
-        seen.add(title);
-        requested.set(title, (requested.get(title) ?? 0) + 1);
+      for (const title of board.titles) {
+        const clean = title.trim();
+        if (!clean || seen.has(clean)) continue;
+        seen.add(clean);
+        requested.set(clean, (requested.get(clean) ?? 0) + 1);
       }
     }
     for (const board of data.boards.filter((item) => item.year === year)) {
@@ -866,8 +919,67 @@ export async function licenseTops(year: number): Promise<{
         hits.set(title.trim(), (hits.get(title.trim()) ?? 0) + 1);
       }
     }
+    for (const wish of data.wishlists.filter((item) => item.year === year)) {
+      const seen = new Set<string>();
+      for (const id of wish.ids) {
+        const announced = announcedTitle(year, titleFromWish(id));
+        if (!announced || seen.has(announced)) continue;
+        seen.add(announced);
+        lists.set(announced, (lists.get(announced) ?? 0) + 1);
+      }
+    }
   }
-  return { requested: rankCounts(requested), hits: rankCounts(hits) };
+  return { requested: rankCounts(requested), hits: rankCounts(hits), lists: rankCounts(lists) };
+}
+
+export async function deletePublishedBoards(userId: string): Promise<void> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    await db.query("DELETE FROM likes WHERE target_type = 'board' AND target_id IN (SELECT id FROM boards WHERE user_id = $1)", [
+      userId,
+    ]);
+    await db.query("DELETE FROM boards WHERE user_id = $1", [userId]);
+    return;
+  }
+  const data = await readFileStore();
+  const ids = new Set(data.boards.filter((board) => board.userId === userId).map((board) => board.id));
+  data.boards = data.boards.filter((board) => board.userId !== userId);
+  data.likes = data.likes.filter((like) => !(like.targetType === "board" && ids.has(like.targetId)));
+  await writeFileStore(data);
+}
+
+export async function deleteAccount(userId: string): Promise<void> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    await db.query("DELETE FROM likes WHERE user_id = $1 OR (target_type = 'board' AND target_id IN (SELECT id FROM boards WHERE user_id = $2)) OR (target_type = 'post' AND target_id IN (SELECT id FROM wishlist_posts WHERE user_id = $2))", [userId, userId]);
+    await db.query("DELETE FROM boards WHERE user_id = $1", [userId]);
+    await db.query("DELETE FROM wishlist_posts WHERE user_id = $1", [userId]);
+    await db.query("DELETE FROM wishlists WHERE user_id = $1", [userId]);
+    await db.query("DELETE FROM follows WHERE follower_id = $1 OR followee_id = $1", [userId]);
+    await db.query("DELETE FROM push_subscriptions WHERE user_id = $1", [userId]);
+    await db.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
+    await db.query("DELETE FROM users WHERE id = $1", [userId]);
+    return;
+  }
+  const data = await readFileStore();
+  const boardIds = new Set(data.boards.filter((board) => board.userId === userId).map((board) => board.id));
+  const postIds = new Set(data.posts.filter((post) => post.userId === userId).map((post) => post.id));
+  data.users = data.users.filter((user) => user.id !== userId);
+  data.sessions = data.sessions.filter((session) => session.userId !== userId);
+  data.follows = data.follows.filter((item) => item.followerId !== userId && item.followeeId !== userId);
+  data.boards = data.boards.filter((board) => board.userId !== userId);
+  data.posts = data.posts.filter((post) => post.userId !== userId);
+  data.wishlists = data.wishlists.filter((item) => item.userId !== userId);
+  data.push = data.push.filter((item) => item.userId !== userId);
+  data.likes = data.likes.filter(
+    (like) =>
+      like.userId !== userId &&
+      !(like.targetType === "board" && boardIds.has(like.targetId)) &&
+      !(like.targetType === "post" && postIds.has(like.targetId)),
+  );
+  await writeFileStore(data);
 }
 
 export async function readAccountWishlist(userId: string, year: number): Promise<string[] | null> {

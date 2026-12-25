@@ -2342,7 +2342,7 @@ select.editorial-input option {
   align-items: center;
 }
 
-.license-top-list img,
+.license-top-list > li > img,
 .license-top-cover {
   width: 36px;
   height: 52px;
@@ -2351,10 +2351,56 @@ select.editorial-input option {
   background: #e7f7fc;
 }
 
+.license-top-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.license-top-title > span:first-child {
+  min-width: 0;
+}
+
+.license-top-publisher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+}
+
+.license-top-publisher img {
+  display: block;
+  width: auto;
+  height: 14px;
+  max-width: 72px;
+  object-fit: contain;
+}
+
+.license-top-publisher img.is-ink {
+  filter: brightness(0);
+}
+
+.license-top > button {
+  margin-top: 10px;
+}
+
 .account-privacy {
   margin: 12px 0 0;
   color: #3e6278;
   font-size: 0.82rem;
+}
+
+.account-privacy summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.account-privacy p {
+  margin: 8px 0 0;
 }
 
 .feed-card {

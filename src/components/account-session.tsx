@@ -15,6 +15,14 @@ import { User } from "lucide-react";
 import { LATEST_EVENT_YEAR } from "@/data/event-years";
 import { loadBoard } from "@/lib/storage";
 
+function foldUsername(value: string): string {
+  return value
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .replace(/[^a-z0-9]/g, "");
+}
+
 function BlueskyLogo() {
   return (
     <svg className="credit-logo credit-logo-bsky" viewBox="0 0 24 24" aria-hidden="true">
@@ -69,6 +77,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [reason, setReason] = useState<string | null>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -95,6 +104,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const openAccount = useCallback((nextReason?: string) => {
     setReason(nextReason ?? null);
     setNotice(null);
+    setCreating(false);
     setOpen(true);
   }, []);
 
@@ -129,7 +139,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       }),
     });
     const data = (await response.json()) as { error?: string };
-    setNotice(response.ok ? "Tu bingo ya está en el feed. Las portadas no se publican." : (data.error ?? "No se ha podido publicar."));
+    setNotice(response.ok ? "Tu bingo ya está en el feed." : (data.error ?? "No se ha podido publicar."));
   }
 
   async function enablePush() {
@@ -201,10 +211,49 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
               >
                 Salir
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  if (!window.confirm("Se borrará tu bingo publicado del feed.")) return;
+                  void fetch("/api/feed/publish", { method: "DELETE" }).then(async (response) => {
+                    const data = (await response.json()) as { error?: string };
+                    setNotice(response.ok ? "Tu bingo publicado se ha borrado." : (data.error ?? "No se ha podido borrar."));
+                  });
+                }}
+              >
+                borrar mi bingo
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  if (!window.confirm("Se borrará tu cuenta, tu bingo publicado, tu lista, tus amigos y tus likes.")) return;
+                  void fetch("/api/account", { method: "DELETE" }).then(async (response) => {
+                    const data = (await response.json()) as { error?: string };
+                    if (!response.ok) {
+                      setNotice(data.error ?? "No se ha podido borrar la cuenta.");
+                      return;
+                    }
+                    setUser(null);
+                    setOpen(false);
+                  });
+                }}
+              >
+                borrar toda mi cuenta
+              </Button>
             </div>
           ) : (
             <div className="account-form">
-              <input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Usuario" />
+              <input
+                value={username}
+                onChange={(event) =>
+                  setUsername(creating ? foldUsername(event.target.value) : event.target.value.toLocaleLowerCase("es"))
+                }
+                placeholder="Usuario"
+                autoCapitalize="none"
+                autoCorrect="off"
+              />
               <input
                 type="password"
                 value={password}
@@ -212,44 +261,71 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                 placeholder="Contraseña"
               />
               <div className="account-actions">
-                <Button type="button" disabled={!accountsOpen} onClick={() => void submit("/api/account/login")}>
-                  Entrar
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!accountsOpen}
-                  onClick={() => void submit("/api/account/register")}
-                >
-                  Crear cuenta
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!accountsOpen}
-                  onClick={() => {
-                    window.location.href = "/api/auth/bluesky";
-                  }}
-                >
-                  <BlueskyLogo />
-                  Bluesky
-                </Button>
-                {google ? (
-                  <Button type="button" variant="outline" onClick={() => (window.location.href = "/api/auth/google")}>
-                    Entrar con Google
-                  </Button>
-                ) : null}
+                {creating ? (
+                  <>
+                    <Button
+                      type="button"
+                      disabled={!accountsOpen}
+                      onClick={() => void submit("/api/account/register")}
+                    >
+                      Crear cuenta
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setCreating(false)}>
+                      Ya tengo cuenta
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button type="button" disabled={!accountsOpen} onClick={() => void submit("/api/account/login")}>
+                      Entrar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!accountsOpen}
+                      onClick={() => {
+                        setCreating(true);
+                        setUsername((value) => foldUsername(value));
+                        setNotice(null);
+                      }}
+                    >
+                      Crear cuenta
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!accountsOpen}
+                      onClick={() => {
+                        window.location.href = "/api/auth/bluesky";
+                      }}
+                    >
+                      <BlueskyLogo />
+                      Bluesky
+                    </Button>
+                    {google ? (
+                      <Button type="button" variant="outline" onClick={() => (window.location.href = "/api/auth/google")}>
+                        Entrar con Google
+                      </Button>
+                    ) : null}
+                  </>
+                )}
               </div>
             </div>
           )}
           {notice ? <p>{notice}</p> : null}
-          <p className="account-privacy">
-            La cuenta guarda el usuario, la contraseña cifrada y, si los usas, el bingo publicado, la lista, los amigos y
-            los likes. No pedimos correo. Puedes salir cuando quieras.
-          </p>
+          {!user && creating ? (
+            <details className="account-privacy">
+              <summary>Condiciones</summary>
+              <p>
+                Al crear una cuenta almacenamos tu usuario y tu contraseña (cifrada). Almacenaremos toda la información
+                que emplees relativa a los bingos que publiques, los amigos que agregues y los likes que des. No pedimos
+                correo. Puedes salir o eliminar la cuenta cuando quieras.
+              </p>
+            </details>
+          ) : null}
           <div className="credits account-credits">
             <p className="credit">
-              Web elaborada por{" "}
+              Web y app elaboradas por{" "}
               <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
                 @jerdieh
                 <XLogo />

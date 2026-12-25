@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { Button } from "@/components/ui/button";
-import { editionFor, isEventYear } from "@/data/event-years";
 import { relativeTime } from "@/lib/relative-time";
 
 type CoverSource = "anilist" | "custom" | null;
@@ -18,6 +17,7 @@ type FeedItem =
       year: number;
       titles: string[];
       sources: CoverSource[];
+      covers?: (string | null)[];
       updatedAt: string;
       likeCount: number;
       liked: boolean;
@@ -37,20 +37,17 @@ type FeedItem =
 
 type User = { id: string; username: string; displayName: string };
 
-function coverFor(year: number, title: string): string | null {
-  if (!isEventYear(year) || !title.trim()) return null;
-  const match = editionFor(year).licenses.find(
-    (item) => item.title.trim().toLocaleLowerCase("es") === title.trim().toLocaleLowerCase("es"),
-  );
-  if (!match?.coverUrl) return null;
-  return match.coverUrl.startsWith("/") ? match.coverUrl : `/api/cover?url=${encodeURIComponent(match.coverUrl)}`;
+function coverSrc(url: string): string {
+  if (url.startsWith("/")) return url;
+  return `/api/cover?url=${encodeURIComponent(url)}`;
 }
 
-function CoverBoard({ year, titles }: { year: number; titles: string[] }) {
+function CoverBoard({ covers }: { covers: (string | null)[] }) {
   return (
     <div className="feed-covers">
       {Array.from({ length: 25 }, (_, index) => {
-        const src = coverFor(year, titles[index] ?? "");
+        const cover = covers[index];
+        const src = cover ? coverSrc(cover) : null;
         return src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={index} src={src} alt="" />
@@ -221,7 +218,7 @@ export default function FeedPage() {
                 <li className="feed-card" key={`${item.feedKind}-${item.id}`}>
                   <FeedHead username={item.username} updatedAt={item.updatedAt} />
                   {item.feedKind === "board" ? (
-                    <CoverBoard year={item.year} titles={item.titles} />
+                    <CoverBoard covers={item.covers ?? []} />
                   ) : (
                     <p>
                       {item.kind === "created" ? "Ha creado una lista de deseos" : "Ha añadido a su lista de deseos"}
