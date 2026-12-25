@@ -1,8 +1,20 @@
 import { NextResponse } from "next/server";
 
+import { editionFor, EVENT_YEARS, isEventYear } from "@/data/event-years";
+import { licensesByPublisher } from "@/data/answers";
+import { publisherLogo } from "@/data/publishers";
 import { catalogWish } from "@/lib/server/covers";
 import { currentUser } from "@/lib/server/session";
-import { listFeed, listFollowing } from "@/lib/server/store";
+import { listFeed, listFollowing, listHitEvents, titleBoardCounts } from "@/lib/server/store";
+
+function licenseFor(year: number, title: string) {
+  if (!isEventYear(year)) return null;
+  return (
+    editionFor(year).licenses.find(
+      (item) => item.title.trim().toLocaleLowerCase("es") === title.trim().toLocaleLowerCase("es"),
+    ) ?? null
+  );
+}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -16,13 +28,76 @@ export async function GET(request: Request) {
     viewerId: user?.id,
   });
   const following = user ? await listFollowing(user.id) : [];
+
+  const announcements = [];
+  for (const year of EVENT_YEARS) {
+    const edition = editionFor(year);
+    const counts = await titleBoardCounts(year);
+    for (const group of licensesByPublisher(edition.licenses, [])) {
+      if (group.items.length === 0) continue;
+      announcements.push({
+        feedKind: "announce" as const,
+        id: `announce:${year}:${group.editorial}`,
+        year,
+        editorial: group.editorial,
+        logoUrl: publisherLogo(group.editorial),
+        updatedAt: edition.announcedAt,
+        wishes: group.items.map((item) => ({
+          title: item.title,
+          editorial: group.editorial,
+          coverUrl: item.coverUrl ?? null,
+          anilistId: null,
+          boardCount: counts.get(item.title.trim().toLocaleLowerCase("es")) ?? 0,
+        })),
+      });
+    }
+  }
+
+  const friendHits = [];
+  if (scope === "friends" && user) {
+    const hits = await listHitEvents({ followerId: user.id });
+    const groups = new Map<string, typeof hits>();
+    for (const hit of hits) {
+      const license = licenseFor(hit.year, hit.title);
+      const editorial = license?.editorial?.trim() || "";
+      if (!editorial) continue;
+      const key = `${hit.userId}:${hit.year}:${editorial}`;
+      const list = groups.get(key) ?? [];
+      list.push(hit);
+      groups.set(key, list);
+    }
+    for (const group of groups.values()) {
+      const first = group[0];
+      const license = licenseFor(first.year, first.title);
+      const editorial = license?.editorial?.trim() || "";
+      const updatedAt = group.map((hit) => hit.createdAt).sort().at(-1) ?? first.createdAt;
+      friendHits.push({
+        feedKind: "friend-hit" as const,
+        id: `friend-hit:${first.userId}:${first.year}:${editorial}`,
+        userId: first.userId,
+        username: first.username,
+        year: first.year,
+        editorial,
+        updatedAt,
+        wishes: group.map((hit) => {
+          const match = licenseFor(hit.year, hit.title);
+          return {
+            title: hit.title,
+            editorial,
+            coverUrl: match?.coverUrl ?? null,
+            anilistId: null,
+          };
+        }),
+      });
+    }
+  }
+
   const withCatalog = items.map((item) => {
-    if (item.feedKind === "hit") return item;
     if (item.feedKind === "board") {
       return {
         ...item,
-        covers: item.titles.map((title) => catalogWish(item.year, title, "").coverUrl),
-        anilistIds: item.titles.map(() => null),
+        covers: item.titles.map((title, index) => item.coverUrls[index] || null),
+        anilistIds: item.titles.map((_, index) => item.anilistIds[index] ?? null),
       };
     }
     const source =
@@ -44,5 +119,7 @@ export async function GET(request: Request) {
       }),
     };
   });
-  return NextResponse.json({ items: withCatalog, following });
+
+  const merged = [...withCatalog, ...announcements, ...friendHits].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return NextResponse.json({ items: merged, following });
 }

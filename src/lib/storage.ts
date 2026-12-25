@@ -19,6 +19,14 @@ export type BoardRecord = {
   titles?: string[];
   editorials?: string[];
   sources?: CoverSource[];
+  coverUrls?: string[];
+  anilistIds?: (number | null)[];
+  updatedAt?: string;
+};
+
+export type WishlistRecord = {
+  ids: string[];
+  updatedAt: string;
 };
 
 export type LoadedBoard = {
@@ -35,6 +43,9 @@ type RawRecord = {
   titles?: string[];
   editorials?: string[];
   sources?: CoverSource[];
+  coverUrls?: string[];
+  anilistIds?: (number | null)[];
+  updatedAt?: string;
 };
 
 function openDb(): Promise<IDBDatabase> {
@@ -185,6 +196,9 @@ export async function loadBoard(year = 2026): Promise<LoadedBoard> {
                 titles: record.titles,
                 editorials: record.editorials,
                 sources: record.sources,
+                coverUrls: record.coverUrls,
+                anilistIds: record.anilistIds,
+                updatedAt: record.updatedAt,
               },
               unreadable: results.map((result) => result.unreadable),
             });
@@ -234,6 +248,9 @@ export async function saveBoard(record: BoardRecord, preserve: boolean[] = [], y
             titles: record.titles,
             editorials: record.editorials,
             sources: record.sources,
+            coverUrls: record.coverUrls,
+            anilistIds: record.anilistIds,
+            updatedAt: record.updatedAt,
           },
           boardKey(year),
         );
@@ -247,15 +264,26 @@ export async function saveBoard(record: BoardRecord, preserve: boolean[] = [], y
   }
 }
 
-export async function loadWishlist(year = 2026): Promise<string[]> {
+export async function loadWishlist(year = 2026): Promise<WishlistRecord> {
   const db = await openDb();
   try {
     return await new Promise((resolve, reject) => {
       const request = db.transaction(STORE, "readonly").objectStore(STORE).get(wishKey(year));
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
-        const value = request.result;
-        resolve(Array.isArray(value) ? value.filter((item) => typeof item === "string") : []);
+        const value = request.result as string[] | WishlistRecord | undefined;
+        if (Array.isArray(value)) {
+          resolve({ ids: value.filter((item) => typeof item === "string"), updatedAt: "" });
+          return;
+        }
+        if (value && Array.isArray(value.ids)) {
+          resolve({
+            ids: value.ids.filter((item) => typeof item === "string"),
+            updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : "",
+          });
+          return;
+        }
+        resolve({ ids: [], updatedAt: "" });
       };
     });
   } finally {
@@ -263,12 +291,12 @@ export async function loadWishlist(year = 2026): Promise<string[]> {
   }
 }
 
-export async function saveWishlist(ids: string[], year = 2026): Promise<void> {
+export async function saveWishlist(ids: string[], year = 2026, updatedAt = new Date().toISOString()): Promise<void> {
   const db = await openDb();
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put(ids, wishKey(year));
+      tx.objectStore(STORE).put({ ids, updatedAt }, wishKey(year));
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error ?? new Error("No se ha podido guardar."));

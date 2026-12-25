@@ -1,23 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CoverFrame } from "@/components/cover-frame";
 import { MangaSheet } from "@/components/manga-sheet";
 import { NO_NEWS, licensesByPublisher } from "@/data/answers";
 import { editionFor, type EventYear } from "@/data/event-years";
-import { licensesInPastYear, type PastYear } from "@/data/license-history";
-import { publisherLogo } from "@/data/publishers";
+import { LICENSE_HISTORY, licensesInPastYear, type PastYear } from "@/data/license-history";
+import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
+
+function publisherAnchor(editorial: string) {
+  return editorial
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function previousPublisherCount(year: EventYear, editorial: string) {
+  if (year === 2027) {
+    return editionFor(2026).licenses.filter((item) => item.editorial === editorial).length;
+  }
+  const row = LICENSE_HISTORY.find((item) => item.editorial === editorial);
+  return row?.counts[3] ?? 0;
+}
 
 function coverSrc(url: string): string {
   if (url.startsWith("/")) return url;
   return `/api/cover?url=${encodeURIComponent(url)}`;
 }
 
-export function HitsGallery({ year }: { year: EventYear }) {
+export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEditorial?: string | null }) {
   const edition = editionFor(year);
   const groups = licensesByPublisher(edition.licenses, edition.quietPublishers);
   const [open, setOpen] = useState<{ title: string; editorial: string } | null>(null);
+
+  useEffect(() => {
+    if (!focusEditorial) return;
+    const node = document.getElementById(`editorial-${publisherAnchor(focusEditorial)}`);
+    node?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [focusEditorial, year, groups.length]);
 
   const announced = groups.reduce((total, group) => total + group.items.length, 0);
   const previousYear = (year - 1) as PastYear | 2026;
@@ -50,16 +73,30 @@ export function HitsGallery({ year }: { year: EventYear }) {
       )}
       {groups.map((group) => {
         const logo = publisherLogo(group.editorial);
+        const previousCount = previousPublisherCount(year, group.editorial);
+        const delta = group.items.length - previousCount;
+        const ink = publisherLogoInk(group.editorial);
         return (
-          <article className="hits-group" key={group.editorial}>
-            <header className="hits-band">
+          <article className="hits-group" id={`editorial-${publisherAnchor(group.editorial)}`} key={group.editorial}>
+            <header
+              className={ink === "black" ? "hits-band is-ink" : "hits-band"}
+              style={{ background: publisherColor(group.editorial) }}
+            >
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={logo} alt={group.editorial} />
+                <img src={logo} alt={group.editorial} className={ink === "black" ? "is-ink" : undefined} />
               ) : (
                 <span>{group.editorial}</span>
               )}
-              <p className="hits-count">{group.items.length}</p>
+              <p className="hits-count">
+                {group.items.length}
+                {delta !== 0 ? (
+                  <span className="hits-delta">
+                    {delta > 0 ? "▲" : "▼"}
+                    {Math.abs(delta)}
+                  </span>
+                ) : null}
+              </p>
             </header>
             {group.quiet ? (
               <p className="hits-quiet">{NO_NEWS}</p>

@@ -14,8 +14,8 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: "Entra para ver tu lista guardada." }, { status: 401 });
   const year = Number(new URL(request.url).searchParams.get("year"));
   if (!isEventYear(year)) return NextResponse.json({ error: "Ese año no está abierto." }, { status: 400 });
-  const ids = await readAccountWishlist(user.id, year);
-  return NextResponse.json({ ids });
+  const saved = await readAccountWishlist(user.id, year);
+  return NextResponse.json({ ids: saved?.ids ?? null, updatedAt: saved?.updatedAt ?? null });
 }
 
 export async function PUT(request: Request) {
@@ -25,10 +25,11 @@ export async function PUT(request: Request) {
   }
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Entra para guardar tu lista." }, { status: 401 });
-  const body = (await request.json()) as { year?: number; ids?: unknown };
+  const body = (await request.json()) as { year?: number; ids?: unknown; updatedAt?: unknown };
   const year = Number(body.year);
   if (!isEventYear(year)) return NextResponse.json({ error: "Ese año no está abierto." }, { status: 400 });
   const ids = Array.isArray(body.ids) ? body.ids.filter((item): item is string => typeof item === "string") : [];
-  await saveAccountWishlist(user.id, year, ids);
-  return NextResponse.json({ ok: true });
+  const updatedAt = typeof body.updatedAt === "string" && body.updatedAt ? body.updatedAt : new Date().toISOString();
+  await saveAccountWishlist(user.id, year, ids, updatedAt);
+  return NextResponse.json({ ok: true, updatedAt });
 }

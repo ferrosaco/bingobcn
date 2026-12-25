@@ -6,6 +6,23 @@ import { sendPush } from "@/lib/server/push";
 import { currentUser } from "@/lib/server/session";
 import { accountsReady, deletePublishedBoards, followerIds, publishBoard } from "@/lib/server/store";
 
+function cleanCoverUrl(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const cover = new URL(value);
+    if (
+      cover.protocol === "https:" &&
+      cover.hostname === "s4.anilist.co" &&
+      cover.pathname.startsWith("/file/anilistcdn/media/")
+    ) {
+      return cover.toString();
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
 function crossSite(request: Request): boolean {
   const site = request.headers.get("sec-fetch-site");
   return Boolean(site && site !== "same-origin" && site !== "none");
@@ -23,6 +40,8 @@ export async function POST(request: Request) {
     titles?: string[];
     editorials?: string[];
     sources?: Array<"anilist" | "custom" | null>;
+    coverUrls?: unknown;
+    anilistIds?: unknown;
   };
   const year = Number(body.year);
   if (!isEventYear(year) || year !== LATEST_EVENT_YEAR) {
@@ -32,6 +51,10 @@ export async function POST(request: Request) {
   const editorials = Array.isArray(body.editorials) ? body.editorials.map((item) => String(item ?? "")) : [];
   const sources = Array.isArray(body.sources)
     ? body.sources.map((item) => (item === "anilist" || item === "custom" ? item : null))
+    : [];
+  const coverUrls = Array.isArray(body.coverUrls) ? body.coverUrls.map((item) => cleanCoverUrl(item)) : [];
+  const anilistIds = Array.isArray(body.anilistIds)
+    ? body.anilistIds.map((item) => (typeof item === "number" && Number.isInteger(item) && item > 0 ? item : null))
     : [];
   if (sources.some((item) => item === "custom")) {
     return NextResponse.json({ error: "Los bingos con fotos propias no se pueden publicar." }, { status: 400 });
@@ -45,6 +68,8 @@ export async function POST(request: Request) {
     titles,
     editorials,
     sources,
+    coverUrls,
+    anilistIds,
     score: verdict.total,
     hits,
   });

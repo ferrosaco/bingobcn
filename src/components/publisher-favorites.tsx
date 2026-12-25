@@ -13,6 +13,9 @@ export function PublisherFavorites({ items }: { items: PublisherCount[] }) {
   return (
     <section className="license-top publisher-favorites" aria-label="Editoriales favoritas">
       <h2>Editoriales favoritas</h2>
+      <p className="hits-note">
+        Todas las editoriales, ordenadas por cuántas veces aparecen sus obras en el conjunto de listas de deseos de este año.
+      </p>
       {items.length === 0 ? (
         <p className="license-top-empty">Aún no hay información suficiente como para mostrar datos aquí.</p>
       ) : (

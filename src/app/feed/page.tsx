@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
@@ -11,7 +12,13 @@ import { relativeTime } from "@/lib/relative-time";
 
 type CoverSource = "anilist" | "custom" | null;
 
-type WishCover = { title: string; editorial: string; coverUrl: string | null; anilistId?: number | null };
+type WishCover = {
+  title: string;
+  editorial: string;
+  coverUrl: string | null;
+  anilistId?: number | null;
+  boardCount?: number;
+};
 
 type FeedItem =
   | {
@@ -21,6 +28,7 @@ type FeedItem =
       username: string;
       year: number;
       titles: string[];
+      editorials?: string[];
       sources: CoverSource[];
       covers?: (string | null)[];
       anilistIds?: (number | null)[];
@@ -42,13 +50,23 @@ type FeedItem =
       liked: boolean;
     }
   | {
-      feedKind: "hit";
+      feedKind: "announce";
+      id: string;
+      year: number;
+      editorial: string;
+      logoUrl: string | null;
+      updatedAt: string;
+      wishes: WishCover[];
+    }
+  | {
+      feedKind: "friend-hit";
       id: string;
       userId: string;
       username: string;
       year: number;
-      title: string;
+      editorial: string;
       updatedAt: string;
+      wishes: WishCover[];
     };
 
 type User = { id: string; username: string; displayName: string };
@@ -82,7 +100,7 @@ async function fillFeedCovers(
       item.titles.forEach((title, index) => {
         if (!item.covers?.[index] || item.anilistIds?.[index] == null) remember(item.year, title);
       });
-    } else if (item.feedKind === "wishlist") {
+    } else if (item.feedKind === "wishlist" || item.feedKind === "announce" || item.feedKind === "friend-hit") {
       for (const wish of item.wishes ?? []) {
         if (!wish.coverUrl || wish.anilistId == null) remember(item.year, wish.title);
       }
@@ -116,13 +134,13 @@ async function fillFeedCovers(
         current.map((item) => {
           if (item.year !== year) return item;
           if (item.feedKind === "board") {
-            const covers = item.titles.map((title, titleIndex) => works.get(titleKey(title))?.coverUrl ?? item.covers?.[titleIndex] ?? null);
+            const covers = item.titles.map((title, titleIndex) => item.covers?.[titleIndex] ?? works.get(titleKey(title))?.coverUrl ?? null);
             const anilistIds = item.titles.map(
-              (title, titleIndex) => works.get(titleKey(title))?.anilistId ?? item.anilistIds?.[titleIndex] ?? null,
+              (title, titleIndex) => item.anilistIds?.[titleIndex] ?? works.get(titleKey(title))?.anilistId ?? null,
             );
             return { ...item, covers, anilistIds };
           }
-          if (item.feedKind === "wishlist") {
+          if (item.feedKind === "wishlist" || item.feedKind === "announce" || item.feedKind === "friend-hit") {
             return {
               ...item,
               wishes: (item.wishes ?? []).map((wish) => {
@@ -146,6 +164,7 @@ async function fillFeedCovers(
 function CoverBoard({
   year,
   titles,
+  editorials,
   covers,
   anilistIds,
   resolved,
@@ -153,6 +172,7 @@ function CoverBoard({
 }: {
   year: number;
   titles: string[];
+  editorials: string[];
   covers: (string | null)[];
   anilistIds: (number | null)[];
   resolved: Record<string, true>;
@@ -173,6 +193,7 @@ function CoverBoard({
             onClick={() => onOpen(title, anilistIds[index] ?? null)}
           >
             {pending || cover ? <QueuedCover src={cover} alt={title} /> : <span />}
+            {editorials[index]?.trim() ? <WishBand editorial={editorials[index].trim()} overlay /> : null}
           </button>
         );
       })}
@@ -180,11 +201,11 @@ function CoverBoard({
   );
 }
 
-function WishBand({ editorial }: { editorial: string }) {
+function WishBand({ editorial, overlay = false }: { editorial: string; overlay?: boolean }) {
   const logo = editorial ? publisherLogo(editorial) : null;
   const ink = publisherLogoInk(editorial);
   return (
-    <header className="feed-wish-band" style={{ background: publisherColor(editorial) }}>
+    <header className={overlay ? "feed-wish-band is-overlay" : "feed-wish-band"} style={{ background: publisherColor(editorial) }}>
       {logo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={logo} alt={editorial} className={ink === "black" ? "is-ink" : undefined} />
@@ -251,7 +272,77 @@ function FeedHead({ username, updatedAt }: { username: string; updatedAt: string
   return (
     <div className="feed-card-head">
       <strong>@{username}</strong>
-      <time dateTime={updatedAt}>{relativeTime(updatedAt)}</time>
+      {updatedAt ? <time dateTime={updatedAt}>{relativeTime(updatedAt)}</time> : null}
+    </div>
+  );
+}
+
+function CoverRow({
+  year,
+  wishes,
+  resolved,
+  banner,
+  moreHref,
+  expanded,
+  onExpand,
+  onOpen,
+}: {
+  year: number;
+  wishes: WishCover[];
+  resolved: Record<string, true>;
+  banner: "none" | "count";
+  moreHref?: string;
+  expanded: boolean;
+  onExpand: () => void;
+  onOpen: (title: string, anilistId: number | null, editorial: string) => void;
+}) {
+  const overflow = wishes.length > 5 && !expanded;
+  const visible = overflow ? wishes.slice(0, 4) : wishes;
+  const hidden = overflow ? wishes.length - 5 : 0;
+  const blurred = overflow ? wishes[4] : null;
+  const cover = (wish: WishCover, alt: string) =>
+    wish.coverUrl || !resolved[`${year}:${titleKey(wish.title)}`] ? (
+      <QueuedCover src={wish.coverUrl} alt={alt} />
+    ) : (
+      <span className="feed-wish-empty" />
+    );
+  const badge = (wish: WishCover) =>
+    banner === "count" && (wish.boardCount ?? 0) >= 1 ? (
+      <span className="feed-hit-count">
+        <Check aria-hidden="true" />
+        {wish.boardCount}
+      </span>
+    ) : null;
+
+  return (
+    <div className={banner === "count" ? "feed-wish-grid feed-cover-row has-count" : "feed-wish-grid feed-cover-row"}>
+      {visible.map((wish) => (
+        <article className="feed-wish-card" key={`${wish.editorial}-${wish.title}`}>
+          <button
+            type="button"
+            className="feed-cover-button"
+            onClick={() => onOpen(wish.title, wish.anilistId ?? null, wish.editorial)}
+          >
+            {cover(wish, wish.title)}
+            {badge(wish)}
+          </button>
+        </article>
+      ))}
+      {blurred ? (
+        moreHref ? (
+          <a className="feed-wish-card feed-wish-more" href={moreHref} aria-label={`Ver ${hidden} más`}>
+            {cover(blurred, "")}
+            {badge(blurred)}
+            <strong>+{hidden}</strong>
+          </a>
+        ) : (
+          <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={`Ver ${hidden} más`}>
+            {cover(blurred, "")}
+            {badge(blurred)}
+            <strong>+{hidden}</strong>
+          </button>
+        )
+      ) : null}
     </div>
   );
 }
@@ -447,19 +538,69 @@ export default function FeedPage() {
             <ul className="feed-list">
               {items.map((item) => (
                 <li className="feed-card" key={`${item.feedKind}-${item.id}`}>
-                  <FeedHead username={item.username} updatedAt={item.updatedAt} />
+                  {item.feedKind === "announce" ? (
+                    <div className="feed-card-head">
+                      <span
+                        className="feed-publisher-logo"
+                        style={{ background: publisherColor(item.editorial) }}
+                      >
+                        {item.logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.logoUrl}
+                            alt={item.editorial}
+                            className={publisherLogoInk(item.editorial) === "black" ? "is-ink" : undefined}
+                          />
+                        ) : (
+                          <strong>{item.editorial}</strong>
+                        )}
+                      </span>
+                      {item.updatedAt ? <time dateTime={item.updatedAt}>{relativeTime(item.updatedAt)}</time> : null}
+                    </div>
+                  ) : (
+                    <FeedHead username={item.username} updatedAt={item.updatedAt} />
+                  )}
                   {item.feedKind === "board" ? (
                     <CoverBoard
                       year={item.year}
                       titles={item.titles}
+                      editorials={item.editorials ?? []}
                       covers={item.covers ?? []}
                       anilistIds={item.anilistIds ?? []}
                       resolved={resolvedCovers}
                       onOpen={(title, anilistId) => setOpenManga({ title, anilistId })}
                     />
-                  ) : item.feedKind === "hit" ? (
-                    <p>Ha acertado {item.title}</p>
-                  ) : (
+                  ) : item.feedKind === "announce" ? (
+                    <>
+                      <p>¡{item.editorial} ha anunciado licencias!</p>
+                      <CoverRow
+                        year={item.year}
+                        wishes={item.wishes}
+                        resolved={resolvedCovers}
+                        banner="count"
+                        moreHref={`/aciertos?year=${item.year}&editorial=${encodeURIComponent(item.editorial)}`}
+                        expanded={Boolean(expanded[item.id])}
+                        onExpand={() => setExpanded((current) => ({ ...current, [item.id]: true }))}
+                        onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
+                      />
+                    </>
+                  ) : item.feedKind === "friend-hit" ? (
+                    <>
+                      <p>
+                        ¡@{item.username} ha acertado {item.wishes.length}{" "}
+                        {item.wishes.length === 1 ? "licencia" : "licencias"} de {item.editorial}!
+                      </p>
+                      <CoverRow
+                        year={item.year}
+                        wishes={item.wishes}
+                        resolved={resolvedCovers}
+                        banner="none"
+                        expanded={Boolean(expanded[item.id])}
+                        onExpand={() => setExpanded((current) => ({ ...current, [item.id]: true }))}
+                        onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
+                      />
+                    </>
+                  ) : item.feedKind === "wishlist" ? (
                     <>
                       <p>{item.kind === "created" ? "Ha creado una lista de deseos" : "Ha añadido a su lista de deseos"}</p>
                       <WishGrid
@@ -471,7 +612,7 @@ export default function FeedPage() {
                         onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
                       />
                     </>
-                  )}
+                  ) : null}
                   {item.feedKind === "board" || item.feedKind === "wishlist" ? (
                     user?.id !== item.userId ? (
                       <Button type="button" variant={item.liked ? "default" : "outline"} onClick={() => void like(item)}>
@@ -486,7 +627,8 @@ export default function FeedPage() {
                       </div>
                     )
                   ) : null}
-                  {item.feedKind === "wishlist" && expanded[item.id] && (item.wishes?.length ?? 0) > 10 ? (
+                  {(item.feedKind === "wishlist" && expanded[item.id] && (item.wishes?.length ?? 0) > 10) ||
+                  (item.feedKind === "friend-hit" && expanded[item.id] && item.wishes.length > 5) ? (
                     <Button
                       type="button"
                       variant="outline"

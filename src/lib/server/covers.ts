@@ -1,5 +1,5 @@
 import { editionFor, isEventYear } from "@/data/event-years";
-import { searchManga } from "@/lib/anilist";
+import { foldTitle, searchWorks } from "@/lib/anilist";
 import { kvGetMany, kvSet } from "@/lib/server/store";
 
 type CoverHit = { coverUrl: string | null; anilistId: number | null };
@@ -16,35 +16,34 @@ function catalogMatch(year: number, title: string) {
 }
 
 function coverKey(title: string) {
-  return `anilist-work:${title.trim().toLocaleLowerCase("es")}`;
+  return `anilist-work-v2:${foldTitle(title)}`;
 }
 
 function cachedHit(cached: CoverHit | string | null | undefined, catalogCover: string | null): CoverHit | null {
   if (cached && typeof cached === "object" && "coverUrl" in cached) {
     return {
-      coverUrl: catalogCover ?? cached.coverUrl,
+      coverUrl: cached.coverUrl ?? catalogCover,
       anilistId: cached.anilistId,
     };
   }
   if (typeof cached === "string" && cached) {
-    return { coverUrl: catalogCover ?? cached, anilistId: null };
+    return { coverUrl: cached || catalogCover, anilistId: null };
   }
   return null;
 }
 
 async function lookupTitle(title: string, catalogCover: string | null): Promise<CoverHit> {
   try {
-    const works = await searchManga(title);
-    const needle = title.toLocaleLowerCase("es");
-    const match =
-      works.find(
-        (work) =>
-          work.title.trim().toLocaleLowerCase("es") === needle ||
-          work.romaji.trim().toLocaleLowerCase("es") === needle,
-      ) ?? works[0];
+    const needle = foldTitle(title);
+    const pick = (works: Awaited<ReturnType<typeof searchWorks>>) =>
+      works
+        .filter((work) => foldTitle(work.title) === needle || foldTitle(work.romaji) === needle)
+        .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))[0] ?? null;
+    let match = pick(await searchWorks(title));
+    if (!match && needle !== title.trim().toLocaleLowerCase("es")) match = pick(await searchWorks(needle));
     const hit = { coverUrl: match?.coverUrl ?? null, anilistId: match?.id ?? null };
     if (hit.coverUrl || hit.anilistId) await kvSet(coverKey(title), hit, Date.now() + 1000 * 60 * 60 * 24 * 30);
-    return { coverUrl: catalogCover ?? hit.coverUrl, anilistId: hit.anilistId };
+    return { coverUrl: hit.coverUrl ?? catalogCover, anilistId: hit.anilistId };
   } catch {
     return { coverUrl: catalogCover, anilistId: null };
   }

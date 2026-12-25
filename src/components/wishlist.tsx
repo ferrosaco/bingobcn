@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { flushSync } from "react-dom";
-import { Check, Download, LayoutGrid, List, Pencil, Upload } from "lucide-react";
+import { Check, Download, LayoutGrid, List, Upload } from "lucide-react";
 
 import { CoverFrame } from "@/components/cover-frame";
 import { licensesByPublisher, type LicenseAnswer } from "@/data/answers";
@@ -26,8 +26,9 @@ export function Wishlist({ year }: { year: EventYear }) {
   const groups = licensesByPublisher(edition.licenses, edition.quietPublishers).filter(
     (group) => !group.quiet && group.items.length > 0,
   );
-  const { user, openAccount } = useAccount();
+  const { user, openAccount, ready: accountReady } = useAccount();
   const [selected, setSelected] = useState<string[]>([]);
+  const [savedAt, setSavedAt] = useState("");
   const [ready, setReady] = useState(false);
   const [picking, setPicking] = useState(false);
   const [layout, setLayout] = useState<"grid" | "list">("grid");
@@ -36,44 +37,57 @@ export function Wishlist({ year }: { year: EventYear }) {
   const [publishState, setPublishState] = useState<"idle" | "done">("idle");
   const [notice, setNotice] = useState<string | null>(null);
   const posterRef = useRef<HTMLElement>(null);
+  const skipSave = useRef(true);
+  const loadId = useRef(0);
+  const savedLoadId = useRef(0);
 
   useEffect(() => {
+    if (!accountReady) return;
     let cancelled = false;
+    const currentLoad = ++loadId.current;
     setReady(false);
+    skipSave.current = true;
     setSelected([]);
     Promise.all([
       loadWishlist(year),
       user
         ? fetch(`/api/wishlist?year=${year}`).then(async (response) => {
             if (!response.ok) return null;
-            const data = (await response.json()) as { ids?: string[] | null };
-            return Array.isArray(data.ids) ? data.ids : null;
+            const data = (await response.json()) as { ids?: string[] | null; updatedAt?: string | null };
+            return Array.isArray(data.ids) ? { ids: data.ids, updatedAt: data.updatedAt ?? "" } : null;
           })
         : Promise.resolve(null),
     ])
       .then(([local, remote]) => {
-        if (cancelled) return;
-        if (remote) {
-          setSelected(remote);
-          return;
+        if (cancelled || currentLoad !== loadId.current) return;
+        const localBlank = local.ids.length === 0 && !local.updatedAt;
+        const remoteNewer =
+          remote &&
+          (localBlank ||
+            ((remote.updatedAt || "") >= (local.updatedAt || "") &&
+              !(remote.ids.length === 0 && local.ids.length > 0 && !remote.updatedAt)));
+        const chosen = remoteNewer && remote ? remote : local;
+        setSelected(chosen.ids);
+        setSavedAt(chosen.updatedAt);
+        if (chosen.updatedAt || chosen.ids.length > 0) {
+          saveWishlist(chosen.ids, year, chosen.updatedAt).catch(() => undefined);
         }
-        setSelected(local);
-        if (user && local.length > 0) {
+        if (user && chosen === local && (local.ids.length > 0 || local.updatedAt)) {
           void fetch("/api/wishlist", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ year, ids: local }),
+            body: JSON.stringify({ year, ids: local.ids, updatedAt: local.updatedAt || new Date().toISOString() }),
           });
         }
       })
       .catch(() => undefined)
       .finally(() => {
-        if (!cancelled) setReady(true);
+        if (!cancelled && currentLoad === loadId.current) setReady(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [year, user]);
+  }, [accountReady, year, user]);
 
   useEffect(() => {
     function reload() {
@@ -81,8 +95,12 @@ export function Wishlist({ year }: { year: EventYear }) {
       void fetch(`/api/wishlist?year=${year}`)
         .then(async (response) => {
           if (!response.ok) return;
-          const data = (await response.json()) as { ids?: string[] | null };
-          if (Array.isArray(data.ids)) setSelected(data.ids);
+          const data = (await response.json()) as { ids?: string[] | null; updatedAt?: string | null };
+          if (!Array.isArray(data.ids)) return;
+          const remoteAt = data.updatedAt ?? "";
+          if (remoteAt && savedAt && remoteAt < savedAt) return;
+          setSelected(data.ids);
+          setSavedAt(remoteAt);
         })
         .catch(() => undefined);
     }
@@ -92,20 +110,39 @@ export function Wishlist({ year }: { year: EventYear }) {
       document.removeEventListener("visibilitychange", reload);
       window.removeEventListener("focus", reload);
     };
-  }, [year, user, picking]);
+  }, [year, user, picking, savedAt]);
 
   useEffect(() => {
     if (!ready) return;
-    saveWishlist(selected, year).catch(() => undefined);
+    if (skipSave.current || savedLoadId.current !== loadId.current) {
+      skipSave.current = false;
+      savedLoadId.current = loadId.current;
+      return;
+    }
+    const updatedAt = new Date().toISOString();
+    setSavedAt(updatedAt);
+    saveWishlist(selected, year, updatedAt).catch(() => undefined);
     if (!user) return;
     const timeout = window.setTimeout(() => {
       void fetch("/api/wishlist", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ year, ids: selected }),
+        body: JSON.stringify({ year, ids: selected, updatedAt }),
       });
     }, 300);
-    return () => window.clearTimeout(timeout);
+    const flush = () => {
+      void fetch("/api/wishlist", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ year, ids: selected, updatedAt }),
+        keepalive: true,
+      });
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener("pagehide", flush);
+    };
   }, [ready, selected, year, user]);
 
   useEffect(() => {
@@ -218,7 +255,6 @@ export function Wishlist({ year }: { year: EventYear }) {
       <div className="wishlist-card">
         <div className="wishlist-actions">
           <button type="button" className="wishlist-add" onClick={() => setPicking((open) => !open)}>
-            {picking ? null : <Pencil />}
             {picking ? "Listo" : "Editar"}
           </button>
           {picking ? (

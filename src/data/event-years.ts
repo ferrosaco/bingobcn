@@ -34,6 +34,7 @@ export type EventEdition = {
   licenses: LicenseAnswer[];
   quietPublishers: string[];
   rules: BingoRules;
+  announcedAt: string;
 };
 
 export const EDITIONS: Record<EventYear, EventEdition> = {
@@ -42,12 +43,14 @@ export const EDITIONS: Record<EventYear, EventEdition> = {
     licenses: LICENSES,
     quietPublishers: ZERO_LICENSES,
     rules: RULES_2026,
+    announcedAt: "",
   },
   2027: {
     year: 2027,
     licenses: LICENSES_2027,
     quietPublishers: [],
     rules: RULES_2026,
+    announcedAt: "2026-12-25T10:00:00.000Z",
   },
 };
 

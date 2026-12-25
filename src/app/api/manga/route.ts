@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { mangaDetail, searchManga } from "@/lib/anilist";
+import { foldTitle, mangaDetail, searchWorks } from "@/lib/anilist";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -9,14 +9,12 @@ export async function GET(request: Request) {
   try {
     let mediaId = Number.isInteger(id) && id > 0 ? id : 0;
     if (!mediaId && title) {
-      const works = await searchManga(title);
-      const needle = title.toLocaleLowerCase("es");
+      const works = await searchWorks(title);
+      const needle = foldTitle(title);
       const match =
-        works.find(
-          (work) =>
-            work.title.trim().toLocaleLowerCase("es") === needle ||
-            work.romaji.trim().toLocaleLowerCase("es") === needle,
-        ) ?? works[0];
+        works
+          .filter((work) => foldTitle(work.title) === needle || foldTitle(work.romaji) === needle)
+          .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))[0] ?? null;
       mediaId = match?.id ?? 0;
     }
     if (!mediaId) return NextResponse.json({ error: "No hay ficha de ese manga." }, { status: 404 });

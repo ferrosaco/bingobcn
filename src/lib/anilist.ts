@@ -45,6 +45,14 @@ const SEARCH_QUERY = `
   }
 `;
 
+const SEARCH_ANY_QUERY = `
+  query ($texto: String) {
+    Page(perPage: 20) {
+      media(search: $texto, sort: SEARCH_MATCH) { ${MEDIA_FIELDS} popularity }
+    }
+  }
+`;
+
 const BY_ID_QUERY = `
   query ($id: Int) {
     Media(id: $id) { ${MEDIA_FIELDS} }
@@ -53,7 +61,7 @@ const BY_ID_QUERY = `
 
 const DETAIL_QUERY = `
   query ($id: Int) {
-    Media(id: $id, type: MANGA) { ${DETAIL_FIELDS} }
+    Media(id: $id) { ${DETAIL_FIELDS} }
   }
 `;
 
@@ -63,6 +71,7 @@ type Media = {
   startDate: { year: number | null } | null;
   title: { romaji: string | null; english: string | null };
   coverImage: { extraLarge: string | null };
+  popularity?: number | null;
 };
 
 export type AnilistWork = {
@@ -72,6 +81,7 @@ export type AnilistWork = {
   coverUrl: string;
   year: number | null;
   format: string | null;
+  popularity?: number | null;
 };
 
 export type AnilistDetail = {
@@ -118,6 +128,7 @@ function toWork(media: Media): AnilistWork | null {
     coverUrl,
     year: media.startDate?.year ?? null,
     format: media.format,
+    popularity: media.popularity ?? null,
   };
 }
 
@@ -169,6 +180,25 @@ export function anilistIdFromText(text: string): number | null {
 export async function searchManga(text: string): Promise<AnilistWork[]> {
   const data = await ask<{ Page: { media: Media[] } }>(SEARCH_QUERY, { texto: text });
   return data.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null);
+}
+
+export async function searchWorks(text: string): Promise<AnilistWork[]> {
+  const data = await ask<{ Page: { media: Media[] } }>(SEARCH_ANY_QUERY, { texto: text });
+  const works = data.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null);
+  const folded = foldTitle(text);
+  if (works.length > 0 || folded === text.trim().toLocaleLowerCase("es")) return works;
+  const retry = await ask<{ Page: { media: Media[] } }>(SEARCH_ANY_QUERY, { texto: folded });
+  return retry.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null);
+}
+
+export function foldTitle(value: string): string {
+  return value
+    .trim()
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .replace(/[’‘`´]/g, "'")
+    .replace(/\s+/g, " ");
 }
 
 export async function mangaById(id: number): Promise<AnilistWork | null> {

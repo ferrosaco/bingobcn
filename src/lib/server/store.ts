@@ -24,6 +24,8 @@ export type PublishedBoard = {
   titles: string[];
   editorials: string[];
   sources: CoverSource[];
+  coverUrls: string[];
+  anilistIds: (number | null)[];
   score: number;
   hits: string[];
   updatedAt: string;
@@ -56,7 +58,7 @@ export type HitEvent = {
 
 export type NotificationItem = {
   id: string;
-  kind: "like" | "follow" | "hit" | "friend-hit";
+  kind: "like" | "follow" | "hit" | "friend-hit" | "announce";
   username: string;
   text: string;
   createdAt: string;
@@ -76,7 +78,18 @@ type StoreData = {
   posts: WishlistPost[];
   likes: { userId: string; targetType: "board" | "post"; targetId: string; createdAt?: string }[];
   hits: HitEvent[];
-  wishlists: { userId: string; year: number; ids: string[] }[];
+  wishlists: { userId: string; year: number; ids: string[]; updatedAt?: string }[];
+  accountBoards: {
+    userId: string;
+    year: number;
+    titles: string[];
+    editorials: string[];
+    sources: CoverSource[];
+    coverUrls: string[];
+    anilistIds: (number | null)[];
+    score: string;
+    updatedAt: string;
+  }[];
   push: { userId: string; endpoint: string; keys: { p256dh: string; auth: string } }[];
   kv: { key: string; value: unknown; expiresAt: number }[];
 };
@@ -108,7 +121,7 @@ export function accountsReady(): boolean {
 }
 
 function emptyStore(): StoreData {
-  return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], hits: [], wishlists: [], push: [], kv: [] };
+  return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], hits: [], wishlists: [], accountBoards: [], push: [], kv: [] };
 }
 
 async function readFileStore(): Promise<StoreData> {
@@ -123,6 +136,7 @@ async function readFileStoreUnlocked(): Promise<StoreData> {
     data.likes ??= [];
     data.hits ??= [];
     data.wishlists ??= [];
+    data.accountBoards ??= [];
     data.kv ??= [];
     let dirty = false;
     for (const user of data.users) {
@@ -137,6 +151,8 @@ async function readFileStoreUnlocked(): Promise<StoreData> {
     data.boards = (data.boards ?? []).map((board) => ({
       ...board,
       sources: board.sources ?? [],
+      coverUrls: board.coverUrls ?? [],
+      anilistIds: board.anilistIds ?? [],
       likeCount: board.likeCount ?? 0,
       liked: false,
     }));
@@ -206,6 +222,8 @@ async function applySchema(db: Pool): Promise<void> {
       UNIQUE (user_id, year)
     );
     ALTER TABLE boards ADD COLUMN IF NOT EXISTS sources JSONB NOT NULL DEFAULT '[]';
+    ALTER TABLE boards ADD COLUMN IF NOT EXISTS cover_urls JSONB NOT NULL DEFAULT '[]';
+    ALTER TABLE boards ADD COLUMN IF NOT EXISTS anilist_ids JSONB NOT NULL DEFAULT '[]';
     ALTER TABLE wishlist_posts ADD COLUMN IF NOT EXISTS items JSONB NOT NULL DEFAULT '[]';
     CREATE TABLE IF NOT EXISTS wishlist_posts (
       id TEXT PRIMARY KEY,
@@ -219,6 +237,19 @@ async function applySchema(db: Pool): Promise<void> {
       user_id TEXT NOT NULL,
       year INTEGER NOT NULL,
       ids JSONB NOT NULL,
+      PRIMARY KEY (user_id, year)
+    );
+    ALTER TABLE wishlists ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    CREATE TABLE IF NOT EXISTS account_boards (
+      user_id TEXT NOT NULL,
+      year INTEGER NOT NULL,
+      titles JSONB NOT NULL,
+      editorials JSONB NOT NULL,
+      sources JSONB NOT NULL,
+      cover_urls JSONB NOT NULL,
+      anilist_ids JSONB NOT NULL,
+      score TEXT NOT NULL DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL,
       PRIMARY KEY (user_id, year)
     );
     CREATE TABLE IF NOT EXISTS likes (
@@ -509,6 +540,8 @@ export async function publishBoard(input: {
   titles: string[];
   editorials: string[];
   sources: CoverSource[];
+  coverUrls: string[];
+  anilistIds: (number | null)[];
   score: number;
   hits: string[];
 }): Promise<{ board: PublishedBoard; newHits: string[] }> {
@@ -524,12 +557,14 @@ export async function publishBoard(input: {
     previousHits = existing.rows[0]?.hits ?? [];
     const id = existing.rows[0] ? undefined : randomBytes(12).toString("hex");
     await db.query(
-      `INSERT INTO boards (id, user_id, year, titles, editorials, sources, score, hits, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO boards (id, user_id, year, titles, editorials, sources, cover_urls, anilist_ids, score, hits, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (user_id, year) DO UPDATE SET
          titles = EXCLUDED.titles,
          editorials = EXCLUDED.editorials,
          sources = EXCLUDED.sources,
+         cover_urls = EXCLUDED.cover_urls,
+         anilist_ids = EXCLUDED.anilist_ids,
          score = EXCLUDED.score,
          hits = EXCLUDED.hits,
          updated_at = EXCLUDED.updated_at`,
@@ -540,6 +575,8 @@ export async function publishBoard(input: {
         JSON.stringify(input.titles),
         JSON.stringify(input.editorials),
         JSON.stringify(input.sources),
+        JSON.stringify(input.coverUrls),
+        JSON.stringify(input.anilistIds),
         input.score,
         JSON.stringify(input.hits),
         now,
@@ -558,6 +595,8 @@ export async function publishBoard(input: {
       titles: input.titles,
       editorials: input.editorials,
       sources: input.sources,
+      coverUrls: input.coverUrls,
+      anilistIds: input.anilistIds,
       score: input.score,
       hits: input.hits,
       updatedAt: now,
@@ -696,6 +735,8 @@ export async function listBoards(options: { year?: number; followerId?: string }
       titles: row.titles,
       editorials: row.editorials,
       sources: row.sources ?? [],
+      coverUrls: Array.isArray(row.cover_urls) ? row.cover_urls : [],
+      anilistIds: Array.isArray(row.anilist_ids) ? row.anilist_ids : [],
       score: row.score,
       hits: row.hits,
       updatedAt: new Date(row.updated_at).toISOString(),
@@ -1216,21 +1257,47 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
       liked: Boolean(options.viewerId && matching.some((like) => like.userId === options.viewerId)),
     };
   };
-  const hits = await listHitEvents({ followerId: options.followerId });
   const items = [
     ...boards.map((board) => ({ ...decorate(board, "board"), feedKind: "board" as const })),
     ...posts.map((post) => ({ ...decorate(post, "post"), feedKind: "wishlist" as const })),
-    ...hits.map((hit) => ({
-      feedKind: "hit" as const,
-      id: hit.id,
-      userId: hit.userId,
-      username: hit.username,
-      year: hit.year,
-      title: hit.title,
-      updatedAt: hit.createdAt,
-    })),
   ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return items;
+}
+
+export async function titleBoardCounts(year: number): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  const add = (title: string) => {
+    const key = title.trim().toLocaleLowerCase("es");
+    if (!key) return;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  };
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query("SELECT titles FROM boards WHERE year = $1", [year]);
+    for (const row of result.rows) {
+      const seen = new Set<string>();
+      for (const title of Array.isArray(row.titles) ? row.titles : []) {
+        if (typeof title !== "string") continue;
+        const key = title.trim().toLocaleLowerCase("es");
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        add(title);
+      }
+    }
+    return counts;
+  }
+  const data = await readFileStore();
+  for (const board of data.boards.filter((item) => item.year === year)) {
+    const seen = new Set<string>();
+    for (const title of board.titles) {
+      const key = title.trim().toLocaleLowerCase("es");
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      add(title);
+    }
+  }
+  return counts;
 }
 
 export async function listNotifications(userId: string): Promise<NotificationItem[]> {
@@ -1331,6 +1398,22 @@ export async function listNotifications(userId: string): Promise<NotificationIte
         username: hit.username,
         text: `Tu amigo @${hit.username} ha acertado ${hit.title}.`,
         createdAt: hit.createdAt,
+      });
+    }
+  }
+  const { EVENT_YEARS, editionFor } = await import("@/data/event-years");
+  const { licensesByPublisher } = await import("@/data/answers");
+  for (const year of EVENT_YEARS) {
+    const edition = editionFor(year);
+    for (const group of licensesByPublisher(edition.licenses, [])) {
+      if (group.items.length === 0) continue;
+      const count = group.items.length;
+      items.push({
+        id: `announce:${year}:${group.editorial}`,
+        kind: "announce",
+        username: group.editorial,
+        text: `¡${group.editorial} ha anunciado ${count} ${count === 1 ? "licencia" : "licencias"}!`,
+        createdAt: edition.announcedAt,
       });
     }
   }
@@ -1519,6 +1602,7 @@ export async function deleteAccount(userId: string): Promise<void> {
     await db.query("DELETE FROM boards WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM wishlist_posts WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM wishlists WHERE user_id = $1", [userId]);
+    await db.query("DELETE FROM account_boards WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM follows WHERE follower_id = $1 OR followee_id = $1", [userId]);
     await db.query("DELETE FROM push_subscriptions WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
@@ -1535,6 +1619,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   data.hits = data.hits.filter((item) => item.userId !== userId);
   data.posts = data.posts.filter((post) => post.userId !== userId);
   data.wishlists = data.wishlists.filter((item) => item.userId !== userId);
+  data.accountBoards = data.accountBoards.filter((item) => item.userId !== userId);
   data.push = data.push.filter((item) => item.userId !== userId);
   data.likes = data.likes.filter(
     (like) =>
@@ -1545,33 +1630,118 @@ export async function deleteAccount(userId: string): Promise<void> {
   await writeFileStore(data);
 }
 
-export async function readAccountWishlist(userId: string, year: number): Promise<string[] | null> {
+export async function readAccountWishlist(
+  userId: string,
+  year: number,
+): Promise<{ ids: string[]; updatedAt: string } | null> {
   const db = database();
   if (db) {
     await ensureSchema(db);
-    const result = await db.query("SELECT ids FROM wishlists WHERE user_id = $1 AND year = $2", [userId, year]);
+    const result = await db.query("SELECT ids, updated_at FROM wishlists WHERE user_id = $1 AND year = $2", [userId, year]);
     if (!result.rows[0]) return null;
-    return Array.isArray(result.rows[0].ids) ? result.rows[0].ids.filter((item: unknown) => typeof item === "string") : [];
+    return {
+      ids: Array.isArray(result.rows[0].ids) ? result.rows[0].ids.filter((item: unknown) => typeof item === "string") : [],
+      updatedAt: result.rows[0].updated_at ? new Date(result.rows[0].updated_at).toISOString() : "",
+    };
   }
   const data = await readFileStore();
   const found = data.wishlists.find((item) => item.userId === userId && item.year === year);
-  return found ? found.ids : null;
+  return found ? { ids: found.ids, updatedAt: found.updatedAt ?? "" } : null;
 }
 
-export async function saveAccountWishlist(userId: string, year: number, ids: string[]): Promise<void> {
+export async function saveAccountWishlist(userId: string, year: number, ids: string[], updatedAt = new Date().toISOString()): Promise<void> {
   const clean = ids.filter((item) => typeof item === "string").slice(0, 400);
   const db = database();
   if (db) {
     await ensureSchema(db);
     await db.query(
-      `INSERT INTO wishlists (user_id, year, ids) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, year) DO UPDATE SET ids = EXCLUDED.ids`,
-      [userId, year, JSON.stringify(clean)],
+      `INSERT INTO wishlists (user_id, year, ids, updated_at) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (user_id, year) DO UPDATE SET ids = EXCLUDED.ids, updated_at = EXCLUDED.updated_at`,
+      [userId, year, JSON.stringify(clean), updatedAt],
     );
     return;
   }
   const data = await readFileStore();
   data.wishlists = data.wishlists.filter((item) => !(item.userId === userId && item.year === year));
-  data.wishlists.push({ userId, year, ids: clean });
+  data.wishlists.push({ userId, year, ids: clean, updatedAt });
+  await writeFileStore(data);
+}
+
+export type AccountBoard = {
+  titles: string[];
+  editorials: string[];
+  sources: CoverSource[];
+  coverUrls: string[];
+  anilistIds: (number | null)[];
+  score: string;
+  updatedAt: string;
+};
+
+export async function readAccountBoard(userId: string, year: number): Promise<AccountBoard | null> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query(
+      "SELECT titles, editorials, sources, cover_urls, anilist_ids, score, updated_at FROM account_boards WHERE user_id = $1 AND year = $2",
+      [userId, year],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      titles: Array.isArray(row.titles) ? row.titles : [],
+      editorials: Array.isArray(row.editorials) ? row.editorials : [],
+      sources: Array.isArray(row.sources) ? row.sources : [],
+      coverUrls: Array.isArray(row.cover_urls) ? row.cover_urls : [],
+      anilistIds: Array.isArray(row.anilist_ids) ? row.anilist_ids : [],
+      score: typeof row.score === "string" ? row.score : "",
+      updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : "",
+    };
+  }
+  const data = await readFileStore();
+  const found = data.accountBoards.find((item) => item.userId === userId && item.year === year);
+  if (!found) return null;
+  return {
+    titles: found.titles,
+    editorials: found.editorials,
+    sources: found.sources,
+    coverUrls: found.coverUrls,
+    anilistIds: found.anilistIds,
+    score: found.score,
+    updatedAt: found.updatedAt,
+  };
+}
+
+export async function saveAccountBoard(userId: string, year: number, board: AccountBoard): Promise<void> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    await db.query(
+      `INSERT INTO account_boards (user_id, year, titles, editorials, sources, cover_urls, anilist_ids, score, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (user_id, year) DO UPDATE SET
+         titles = EXCLUDED.titles,
+         editorials = EXCLUDED.editorials,
+         sources = EXCLUDED.sources,
+         cover_urls = EXCLUDED.cover_urls,
+         anilist_ids = EXCLUDED.anilist_ids,
+         score = EXCLUDED.score,
+         updated_at = EXCLUDED.updated_at`,
+      [
+        userId,
+        year,
+        JSON.stringify(board.titles),
+        JSON.stringify(board.editorials),
+        JSON.stringify(board.sources),
+        JSON.stringify(board.coverUrls),
+        JSON.stringify(board.anilistIds),
+        board.score,
+        board.updatedAt,
+      ],
+    );
+    return;
+  }
+  const data = await readFileStore();
+  data.accountBoards = data.accountBoards.filter((item) => !(item.userId === userId && item.year === year));
+  data.accountBoards.push({ userId, year, ...board });
   await writeFileStore(data);
 }

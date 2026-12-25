@@ -2,12 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { anilistIdFromText, mangaById, searchManga, type AnilistWork } from "@/lib/anilist";
+import { anilistIdFromText, mangaById, searchWorks, type AnilistWork } from "@/lib/anilist";
 
 const FORMAT_LABEL: Record<string, string> = {
   MANGA: "manga",
   NOVEL: "novela",
   ONE_SHOT: "one-shot",
+  TV: "anime",
+  TV_SHORT: "anime",
+  MOVIE: "película",
+  OVA: "OVA",
+  ONA: "ONA",
+  SPECIAL: "especial",
 };
 
 function workDetail(work: AnilistWork): string {
@@ -59,7 +65,7 @@ export function CellPicker({
     const current = ++requestId.current;
     const timeout = window.setTimeout(() => {
       setStatus(id ? "Mirando el enlace…" : "Buscando…");
-      const pending = id ? mangaById(id).then((work) => (work ? [work] : [])) : searchManga(text);
+      const pending = id ? mangaById(id).then((work) => (work ? [work] : [])) : searchWorks(text);
       pending
         .then((works) => {
           if (current !== requestId.current) return;

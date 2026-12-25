@@ -113,6 +113,8 @@ export function BingoApp() {
   const [titles, setTitles] = useState<string[]>(emptyTitles);
   const [editorials, setEditorials] = useState<string[]>(emptyEditorials);
   const [sources, setSources] = useState<CoverSource[]>(emptySources);
+  const [coverUrls, setCoverUrls] = useState<string[]>(emptyTitles);
+  const [anilistIds, setAnilistIds] = useState<(number | null)[]>(() => Array.from({ length: CELL_COUNT }, () => null));
   const [otherEditorial, setOtherEditorial] = useState<boolean[]>(emptyFlags);
   const [keepStored, setKeepStored] = useState<boolean[]>(emptyFlags);
   const [showAnswers, setShowAnswers] = useState(true);
@@ -123,7 +125,7 @@ export function BingoApp() {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [publishState, setPublishState] = useState<"idle" | "done">("idle");
-  const { user, openAccount } = useAccount();
+  const { user, openAccount, ready: accountReady } = useAccount();
   const [showTop, setShowTop] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
@@ -142,21 +144,82 @@ export function BingoApp() {
   }, []);
 
   useEffect(() => {
+    if (!accountReady) return;
     let cancelled = false;
     setHydrated(false);
     setSlots(emptySlots());
     setTitles(emptyTitles());
     setEditorials(emptyEditorials());
     setSources(emptySources());
+    setCoverUrls(emptyTitles());
+    setAnilistIds(Array.from({ length: CELL_COUNT }, () => null));
     loadBoard(year)
-      .then(({ record, unreadable }) => {
+      .then(async ({ record, unreadable }) => {
         if (cancelled) return;
-        if (record) {
+        let nextRecord = record;
+        let nextUnreadable = unreadable;
+        if (user) {
+          const response = await fetch(`/api/board?year=${year}`);
+          if (response.ok) {
+            const data = (await response.json()) as {
+              board?: {
+                titles: string[];
+                editorials: string[];
+                sources: CoverSource[];
+                coverUrls: string[];
+                anilistIds: (number | null)[];
+                score: string;
+                updatedAt: string;
+              } | null;
+            };
+            const remote = data.board;
+            const localHasCells = Boolean(record?.titles?.some((title) => title.trim()) || record?.images.some(Boolean));
+            const remoteNewer = Boolean(remote && (remote.updatedAt || "") >= (record?.updatedAt || ""));
+            if (remote && (remoteNewer || !localHasCells)) {
+              const images = emptySlots().map(() => null as Blob | null);
+              const sources = emptySources();
+              for (let index = 0; index < CELL_COUNT; index += 1) {
+                const localCustom = record?.sources?.[index] === "custom" && record.images[index];
+                if (localCustom) {
+                  images[index] = record.images[index];
+                  sources[index] = "custom";
+                  continue;
+                }
+                const coverUrl = remote.coverUrls[index];
+                if (!coverUrl) continue;
+                try {
+                  const coverResponse = await fetch(`/api/cover?url=${encodeURIComponent(coverUrl)}`);
+                  if (!coverResponse.ok) continue;
+                  const downloaded = await coverResponse.blob();
+                  images[index] = await fileToCover(
+                    new File([downloaded], "anilist.jpg", { type: downloaded.type || "image/jpeg" }),
+                  );
+                  sources[index] = "anilist";
+                } catch {
+                  sources[index] = remote.sources[index] === "anilist" ? "anilist" : null;
+                }
+              }
+              nextRecord = {
+                images,
+                score: remote.score || record?.score || "",
+                titles: remote.titles,
+                editorials: remote.editorials,
+                sources,
+                coverUrls: remote.coverUrls,
+                anilistIds: remote.anilistIds,
+                updatedAt: remote.updatedAt,
+              };
+              nextUnreadable = emptyFlags();
+            }
+          }
+        }
+        if (cancelled) return;
+        if (nextRecord) {
           const next = emptySlots();
           const preserve = emptyFlags();
-          record.images.forEach((blob, index) => {
+          nextRecord.images.forEach((blob, index) => {
             if (index >= CELL_COUNT) return;
-            if (unreadable[index]) {
+            if (nextUnreadable[index]) {
               preserve[index] = true;
               return;
             }
@@ -169,26 +232,36 @@ export function BingoApp() {
           });
           setSlots(next);
           setKeepStored(preserve);
-          setScore(record.score ?? "");
+          setScore(nextRecord.score ?? "");
           const storedTitles = emptyTitles();
-          record.titles?.forEach((title, index) => {
+          nextRecord.titles?.forEach((title, index) => {
             if (index < CELL_COUNT && typeof title === "string") storedTitles[index] = title;
           });
           setTitles(storedTitles);
           const storedEditorials = emptyEditorials();
-          record.editorials?.forEach((editorial, index) => {
+          nextRecord.editorials?.forEach((editorial, index) => {
             if (index < CELL_COUNT && typeof editorial === "string") storedEditorials[index] = editorial;
           });
           setEditorials(storedEditorials);
           setOtherEditorial(customEditorialFlags(storedEditorials));
           const storedSources = emptySources();
-          record.sources?.forEach((source, index) => {
+          nextRecord.sources?.forEach((source, index) => {
             if (index < CELL_COUNT && (source === "anilist" || source === "custom")) storedSources[index] = source;
           });
-          record.images.forEach((blob, index) => {
+          nextRecord.images.forEach((blob, index) => {
             if (index < CELL_COUNT && blob && !storedSources[index]) storedSources[index] = "custom";
           });
           setSources(storedSources);
+          const storedCoverUrls = emptyTitles();
+          nextRecord.coverUrls?.forEach((coverUrl, index) => {
+            if (index < CELL_COUNT && typeof coverUrl === "string") storedCoverUrls[index] = coverUrl;
+          });
+          setCoverUrls(storedCoverUrls);
+          const storedAnilistIds = Array.from({ length: CELL_COUNT }, () => null as number | null);
+          nextRecord.anilistIds?.forEach((anilistId, index) => {
+            if (index < CELL_COUNT && typeof anilistId === "number") storedAnilistIds[index] = anilistId;
+          });
+          setAnilistIds(storedAnilistIds);
           if (preserve.some(Boolean)) {
             setNotice(
               "Algunas fotos no se han podido abrir. No las he vuelto a guardar, para no borrar lo que aún esté en este dispositivo.",
@@ -208,11 +281,12 @@ export function BingoApp() {
         if (slot) URL.revokeObjectURL(slot.url);
       });
     };
-  }, [year]);
+  }, [accountReady, year, user]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !accountReady) return;
     const timeout = window.setTimeout(() => {
+      const updatedAt = new Date().toISOString();
       saveBoard(
         {
           images: slots.map((slot) => slot?.blob ?? null),
@@ -220,15 +294,33 @@ export function BingoApp() {
           titles,
           editorials,
           sources,
+          coverUrls,
+          anilistIds,
+          updatedAt,
         },
         keepStored,
         year,
       ).catch(() => {
         setNotice("No se ha podido guardar el cartón en este dispositivo.");
       });
+      if (!user) return;
+      void fetch("/api/board", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          year,
+          titles,
+          editorials,
+          sources: sources.map((source) => (source === "anilist" ? "anilist" : null)),
+          coverUrls: coverUrls.map((coverUrl, index) => (sources[index] === "anilist" ? coverUrl : "")),
+          anilistIds: anilistIds.map((anilistId, index) => (sources[index] === "anilist" ? anilistId : null)),
+          score,
+          updatedAt,
+        }),
+      });
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [slots, score, titles, editorials, sources, keepStored, hydrated, year]);
+  }, [slots, score, titles, editorials, sources, coverUrls, anilistIds, keepStored, hydrated, accountReady, year, user]);
 
   function replaceSlot(index: number, blob: Blob, source: CoverSource) {
     setSlots((current) => {
@@ -248,6 +340,18 @@ export function BingoApp() {
       next[index] = source;
       return next;
     });
+    if (source !== "anilist") {
+      setCoverUrls((current) => {
+        const next = current.slice();
+        next[index] = "";
+        return next;
+      });
+      setAnilistIds((current) => {
+        const next = current.slice();
+        next[index] = null;
+        return next;
+      });
+    }
     setNotice(null);
   }
 
@@ -286,6 +390,16 @@ export function BingoApp() {
       next[index] = work.title;
       return next;
     });
+    setCoverUrls((current) => {
+      const next = current.slice();
+      next[index] = work.coverUrl;
+      return next;
+    });
+    setAnilistIds((current) => {
+      const next = current.slice();
+      next[index] = work.id;
+      return next;
+    });
   }
 
   function clearCell(index: number) {
@@ -306,6 +420,16 @@ export function BingoApp() {
       next[index] = null;
       return next;
     });
+    setCoverUrls((current) => {
+      const next = current.slice();
+      next[index] = "";
+      return next;
+    });
+    setAnilistIds((current) => {
+      const next = current.slice();
+      next[index] = null;
+      return next;
+    });
   }
 
   function shuffle() {
@@ -322,6 +446,8 @@ export function BingoApp() {
     setOtherEditorial((current) => order.map((index) => current[index] ?? false));
     setKeepStored((current) => order.map((index) => current[index] ?? false));
     setSources((current) => order.map((index) => current[index] ?? null));
+    setCoverUrls((current) => order.map((index) => current[index] ?? ""));
+    setAnilistIds((current) => order.map((index) => current[index] ?? null));
   }
 
   function clearAll() {
@@ -336,6 +462,8 @@ export function BingoApp() {
     setOtherEditorial(emptyFlags());
     setKeepStored(emptyFlags());
     setSources(emptySources());
+    setCoverUrls(emptyTitles());
+    setAnilistIds(Array.from({ length: CELL_COUNT }, () => null));
   }
 
   function chooseEditorial(index: number, choice: string) {
@@ -385,7 +513,7 @@ export function BingoApp() {
     const response = await fetch("/api/feed/publish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ year, titles, editorials, sources }),
+      body: JSON.stringify({ year, titles, editorials, sources, coverUrls, anilistIds }),
     });
     const data = (await response.json()) as { error?: string };
     if (response.status === 401) {

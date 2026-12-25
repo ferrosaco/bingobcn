@@ -8,7 +8,7 @@ import { relativeTime } from "@/lib/relative-time";
 
 type NotificationItem = {
   id: string;
-  kind: "like" | "follow" | "hit" | "friend-hit";
+  kind: "like" | "follow" | "hit" | "friend-hit" | "announce";
   username: string;
   text: string;
   createdAt: string;
@@ -17,6 +17,7 @@ type NotificationItem = {
 const GROUPS: { kind: NotificationItem["kind"]; title: string }[] = [
   { kind: "like", title: "Likes" },
   { kind: "follow", title: "Gente que te sigue" },
+  { kind: "announce", title: "Anuncios de licencias" },
   { kind: "hit", title: "Anuncios de aciertos" },
   { kind: "friend-hit", title: "Aciertos de tus amigos" },
 ];
@@ -67,7 +68,7 @@ export default function NotificationsPage() {
         <section className="feed-panel" aria-label="Notificaciones">
           {!user ? (
             <div className="account-actions">
-              <p>Entra para ver tus likes, seguidores y aciertos.</p>
+              <p>Entra para ver tus likes, seguidores, anuncios de licencias y aciertos.</p>
               <Button type="button" onClick={() => openAccount("Entra para ver tus notificaciones.")}>
                 Entrar
               </Button>
@@ -92,7 +93,7 @@ export default function NotificationsPage() {
                         <li className="feed-card" key={item.id}>
                           <div className="feed-card-head">
                             <p>{item.text}</p>
-                            <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
+                            {item.createdAt ? <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time> : null}
                           </div>
                         </li>
                       ))}

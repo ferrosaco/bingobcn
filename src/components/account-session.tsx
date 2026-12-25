@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Bell, User } from "lucide-react";
-import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 
 import { LATEST_EVENT_YEAR } from "@/data/event-years";
 import { loadBoard } from "@/lib/storage";
@@ -81,6 +81,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState("");
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const pathname = usePathname();
+  const router = useRouter();
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/account");
@@ -138,6 +140,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         titles: record?.titles ?? [],
         editorials: record?.editorials ?? [],
         sources: record?.sources ?? [],
+        coverUrls: record?.coverUrls ?? [],
+        anilistIds: record?.anilistIds ?? [],
       }),
     });
     const data = (await response.json()) as { error?: string };
@@ -175,9 +179,22 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   return (
     <AccountContext.Provider value={value}>
       {children}
-      <Link href="/notificaciones" className="notify-button" aria-label="Notificaciones">
+      <button
+        type="button"
+        className="notify-button"
+        aria-label="Notificaciones"
+        aria-pressed={pathname === "/notificaciones"}
+        onClick={() => {
+          if (pathname === "/notificaciones") {
+            if (window.history.length > 1) router.back();
+            else router.push("/feed");
+            return;
+          }
+          router.push("/notificaciones");
+        }}
+      >
         <Bell aria-hidden="true" />
-      </Link>
+      </button>
       <button
         type="button"
         className="profile-button"
@@ -189,90 +206,111 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="account-dialog">
           <DialogHeader>
-            <DialogTitle>{user ? user.username : "Tu cuenta"}</DialogTitle>
-            <DialogDescription className={reason ? undefined : "sr-only"}>
-              {reason ?? "Cuenta"}
+            <DialogTitle>{user ? `@${user.username}` : creating ? "Crear cuenta" : "Mi cuenta"}</DialogTitle>
+            <DialogDescription>
+              {reason ??
+                (user
+                  ? "Tu bingo y tu lista se guardan en esta cuenta, también en otro dispositivo. Las fotos propias se quedan solo aquí."
+                  : creating
+                    ? "Elige un usuario y una contraseña. No pedimos correo."
+                    : "Entra para guardar tu bingo y tu lista, publicar y ver a tus amigos.")}
             </DialogDescription>
           </DialogHeader>
           {user ? (
-            <div className="account-actions">
-              <Button type="button" onClick={() => void publish()}>
-                Publicar mi bingo de {LATEST_EVENT_YEAR}
-              </Button>
-              {pushReady ? (
-                <Button type="button" variant="outline" onClick={() => void enablePush()}>
-                  Activar avisos
+            <div className="account-panel-body">
+              <div className="account-actions">
+                <Button type="button" onClick={() => void publish()}>
+                  Publicar mi bingo de {LATEST_EVENT_YEAR}
                 </Button>
-              ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  void fetch("/api/account/logout", { method: "POST" }).then(() => {
-                    setUser(null);
-                    setOpen(false);
-                  });
-                }}
-              >
-                Salir
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  if (!window.confirm("Se borrará tu bingo publicado del feed.")) return;
-                  void fetch("/api/feed/publish", { method: "DELETE" }).then(async (response) => {
-                    const data = (await response.json()) as { error?: string };
-                    setNotice(response.ok ? "Tu bingo publicado se ha borrado." : (data.error ?? "No se ha podido borrar."));
-                  });
-                }}
-              >
-                borrar mi bingo
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  if (!window.confirm("Se borrará tu cuenta, tu bingo publicado, tu lista, tus amigos y tus likes.")) return;
-                  void fetch("/api/account", { method: "DELETE" }).then(async (response) => {
-                    const data = (await response.json()) as { error?: string };
-                    if (!response.ok) {
-                      setNotice(data.error ?? "No se ha podido borrar la cuenta.");
-                      return;
-                    }
-                    setUser(null);
-                    setOpen(false);
-                  });
-                }}
-              >
-                borrar toda mi cuenta
-              </Button>
+                {pushReady ? (
+                  <Button type="button" variant="outline" onClick={() => void enablePush()}>
+                    Activar avisos
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    void fetch("/api/account/logout", { method: "POST" }).then(() => {
+                      setUser(null);
+                      setOpen(false);
+                    });
+                  }}
+                >
+                  Salir
+                </Button>
+              </div>
+              <div className="account-danger">
+                <p>Borrar</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (!window.confirm("Se borrará tu bingo publicado del feed.")) return;
+                    void fetch("/api/feed/publish", { method: "DELETE" }).then(async (response) => {
+                      const data = (await response.json()) as { error?: string };
+                      setNotice(response.ok ? "Tu bingo publicado se ha borrado." : (data.error ?? "No se ha podido borrar."));
+                    });
+                  }}
+                >
+                  Borrar mi bingo publicado
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (!window.confirm("Se borrará tu cuenta, tu bingo publicado, tu lista, tus amigos y tus likes.")) return;
+                    void fetch("/api/account", { method: "DELETE" }).then(async (response) => {
+                      const data = (await response.json()) as { error?: string };
+                      if (!response.ok) {
+                        setNotice(data.error ?? "No se ha podido borrar la cuenta.");
+                        return;
+                      }
+                      setUser(null);
+                      setOpen(false);
+                    });
+                  }}
+                >
+                  Borrar toda mi cuenta
+                </Button>
+              </div>
             </div>
           ) : (
-            <div className="account-form">
-              <input
-                value={username}
-                onChange={(event) =>
-                  setUsername(creating ? foldUsername(event.target.value) : event.target.value.toLocaleLowerCase("es"))
-                }
-                placeholder="Usuario"
-                autoCapitalize="none"
-                autoCorrect="off"
-              />
-              <input
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Contraseña"
-              />
+            <form
+              className="account-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!accountsOpen) return;
+                void submit(creating ? "/api/account/register" : "/api/account/login");
+              }}
+            >
+              <label>
+                Usuario
+                <input
+                  value={username}
+                  onChange={(event) =>
+                    setUsername(creating ? foldUsername(event.target.value) : event.target.value.toLocaleLowerCase("es"))
+                  }
+                  placeholder="tu.usuario"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="username"
+                />
+              </label>
+              <label>
+                Contraseña
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Contraseña"
+                  autoComplete={creating ? "new-password" : "current-password"}
+                />
+              </label>
               <div className="account-actions">
                 {creating ? (
                   <>
-                    <Button
-                      type="button"
-                      disabled={!accountsOpen}
-                      onClick={() => void submit("/api/account/register")}
-                    >
+                    <Button type="submit" disabled={!accountsOpen}>
                       Crear cuenta
                     </Button>
                     <Button type="button" variant="outline" onClick={() => setCreating(false)}>
@@ -281,7 +319,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                   </>
                 ) : (
                   <>
-                    <Button type="button" disabled={!accountsOpen} onClick={() => void submit("/api/account/login")}>
+                    <Button type="submit" disabled={!accountsOpen}>
                       Entrar
                     </Button>
                     <Button
@@ -296,35 +334,40 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     >
                       Crear cuenta
                     </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={!accountsOpen}
-                      onClick={() => {
-                        window.location.href = "/api/auth/bluesky";
-                      }}
-                    >
-                      <BlueskyLogo />
-                      Bluesky
-                    </Button>
-                    {google ? (
-                      <Button type="button" variant="outline" onClick={() => (window.location.href = "/api/auth/google")}>
-                        Entrar con Google
-                      </Button>
-                    ) : null}
                   </>
                 )}
               </div>
-            </div>
+              {!creating ? (
+                <div className="account-social">
+                  <p>O entra con</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!accountsOpen}
+                    onClick={() => {
+                      window.location.href = "/api/auth/bluesky";
+                    }}
+                  >
+                    <BlueskyLogo />
+                    Bluesky
+                  </Button>
+                  {google ? (
+                    <Button type="button" variant="outline" onClick={() => (window.location.href = "/api/auth/google")}>
+                      Google
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </form>
           )}
-          {notice ? <p>{notice}</p> : null}
+          {notice ? <p className="account-notice">{notice}</p> : null}
           {!user && creating ? (
             <details className="account-privacy">
               <summary>Condiciones</summary>
               <p>
-                Al crear una cuenta almacenamos tu usuario y tu contraseña (cifrada). Almacenaremos toda la información
-                que emplees relativa a los bingos que publiques, los amigos que agregues y los likes que des. No pedimos
-                correo. Puedes salir o eliminar la cuenta cuando quieras.
+                Al crear una cuenta almacenamos tu usuario y tu contraseña (cifrada). También guardamos el bingo y la
+                lista de esa cuenta, sin las fotos propias. Guardamos los bingos y listas que publiques, los amigos que
+                agregues y los likes que des. No pedimos correo. Puedes salir o eliminar la cuenta cuando quieras.
               </p>
             </details>
           ) : null}
