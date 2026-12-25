@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { MangaSheet } from "@/components/manga-sheet";
+import { QueuedCover } from "@/components/queued-cover";
 import { Button } from "@/components/ui/button";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
 import { relativeTime } from "@/lib/relative-time";
@@ -52,9 +53,81 @@ type FeedItem =
 
 type User = { id: string; username: string; displayName: string };
 
-function coverSrc(url: string): string {
-  if (url.startsWith("/")) return url;
-  return `/api/cover?url=${encodeURIComponent(url)}`;
+type CoverWork = { title: string; coverUrl: string | null; anilistId: number | null };
+
+function titleKey(title: string) {
+  return title.trim().toLocaleLowerCase("es");
+}
+
+async function fillFeedCovers(
+  items: FeedItem[],
+  setItems: (update: (current: FeedItem[]) => FeedItem[]) => void,
+) {
+  const needed = new Map<number, string[]>();
+  const seen = new Map<number, Set<string>>();
+  const remember = (year: number, title: string) => {
+    const clean = title.trim();
+    if (!clean) return;
+    const keys = seen.get(year) ?? new Set<string>();
+    const key = titleKey(clean);
+    if (keys.has(key)) return;
+    keys.add(key);
+    seen.set(year, keys);
+    needed.set(year, [...(needed.get(year) ?? []), clean]);
+  };
+
+  for (const item of items) {
+    if (item.feedKind === "board") {
+      item.titles.forEach((title, index) => {
+        if (!item.covers?.[index] || item.anilistIds?.[index] == null) remember(item.year, title);
+      });
+    } else if (item.feedKind === "wishlist") {
+      for (const wish of item.wishes ?? []) {
+        if (!wish.coverUrl || wish.anilistId == null) remember(item.year, wish.title);
+      }
+    }
+  }
+
+  for (const [year, titles] of needed) {
+    for (let index = 0; index < titles.length; index += 8) {
+      const batch = titles.slice(index, index + 8);
+      const response = await fetch("/api/covers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ year, titles: batch }),
+      });
+      if (!response.ok) continue;
+      const data = (await response.json()) as { works?: CoverWork[] };
+      const works = new Map((data.works ?? []).map((work) => [titleKey(work.title), work]));
+      setItems((current) =>
+        current.map((item) => {
+          if (item.year !== year) return item;
+          if (item.feedKind === "board") {
+            const covers = item.titles.map((title, titleIndex) => works.get(titleKey(title))?.coverUrl ?? item.covers?.[titleIndex] ?? null);
+            const anilistIds = item.titles.map(
+              (title, titleIndex) => works.get(titleKey(title))?.anilistId ?? item.anilistIds?.[titleIndex] ?? null,
+            );
+            return { ...item, covers, anilistIds };
+          }
+          if (item.feedKind === "wishlist") {
+            return {
+              ...item,
+              wishes: (item.wishes ?? []).map((wish) => {
+                const work = works.get(titleKey(wish.title));
+                if (!work) return wish;
+                return {
+                  ...wish,
+                  coverUrl: wish.coverUrl ?? work.coverUrl,
+                  anilistId: wish.anilistId ?? work.anilistId,
+                };
+              }),
+            };
+          }
+          return item;
+        }),
+      );
+    }
+  }
 }
 
 function CoverBoard({
@@ -71,10 +144,9 @@ function CoverBoard({
   return (
     <div className="feed-covers">
       {Array.from({ length: 25 }, (_, index) => {
-        const cover = covers[index];
+        const cover = covers[index] ?? null;
         const title = titles[index]?.trim() ?? "";
-        const src = cover ? coverSrc(cover) : null;
-        if (!src) return <span key={index} />;
+        if (!title) return <span key={index} />;
         return (
           <button
             key={index}
@@ -82,8 +154,7 @@ function CoverBoard({
             className="feed-cover-button"
             onClick={() => onOpen(title, anilistIds[index] ?? null)}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt={title} />
+            <QueuedCover src={cover} alt={title} />
           </button>
         );
       })}
@@ -130,24 +201,14 @@ function WishGrid({
             className="feed-cover-button"
             onClick={() => onOpen(wish.title, wish.anilistId ?? null, wish.editorial)}
           >
-            {wish.coverUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={coverSrc(wish.coverUrl)} alt={wish.title} />
-            ) : (
-              <span className="feed-wish-empty" />
-            )}
+            <QueuedCover src={wish.coverUrl} alt={wish.title} />
           </button>
           <WishBand editorial={wish.editorial} />
         </article>
       ))}
       {blurred ? (
         <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={`Ver ${hidden} más`}>
-          {blurred.coverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={coverSrc(blurred.coverUrl)} alt="" />
-          ) : (
-            <span className="feed-wish-empty" />
-          )}
+          <QueuedCover src={blurred.coverUrl} alt="" />
           <WishBand editorial={blurred.editorial} />
           <strong>+{hidden}</strong>
         </button>
@@ -199,9 +260,11 @@ export default function FeedPage() {
         return;
       }
       setNotice(null);
-      setItems(data.items ?? []);
+      const nextItems = data.items ?? [];
+      setItems(nextItems);
       setFollowing(data.following ?? []);
       setLoading(false);
+      void fillFeedCovers(nextItems, setItems);
     },
     [openAccount, scope],
   );

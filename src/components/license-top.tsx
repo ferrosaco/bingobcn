@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { PublisherFavorites } from "@/components/publisher-favorites";
+import { QueuedCover } from "@/components/queued-cover";
 import type { EventYear } from "@/data/event-years";
 import { publisherColor, publisherLogoInk } from "@/data/publishers";
 
@@ -23,9 +24,37 @@ type PublisherCount = {
   logoUrl?: string | null;
 };
 
-function coverSrc(url: string): string {
-  if (url.startsWith("/")) return url;
-  return `/api/cover?url=${encodeURIComponent(url)}`;
+async function fillTopCovers(
+  year: EventYear,
+  titles: string[],
+  cancelled: () => boolean,
+  setters: {
+    setRequested: (update: (current: TopItem[]) => TopItem[]) => void;
+    setHits: (update: (current: TopItem[]) => TopItem[]) => void;
+    setLists: (update: (current: TopItem[]) => TopItem[]) => void;
+  },
+) {
+  const unique = [...new Set(titles.map((title) => title.trim()).filter(Boolean))];
+  for (let index = 0; index < unique.length; index += 8) {
+    if (cancelled()) return;
+    const batch = unique.slice(index, index + 8);
+    const response = await fetch("/api/covers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ year, titles: batch }),
+    });
+    if (!response.ok || cancelled()) continue;
+    const data = (await response.json()) as { works?: { title: string; coverUrl: string | null }[] };
+    const covers = new Map((data.works ?? []).map((work) => [work.title.trim().toLocaleLowerCase("es"), work.coverUrl]));
+    const apply = (items: TopItem[]) =>
+      items.map((item) => ({
+        ...item,
+        coverUrl: item.coverUrl ?? covers.get(item.title.trim().toLocaleLowerCase("es")) ?? null,
+      }));
+    setters.setRequested(apply);
+    setters.setHits(apply);
+    setters.setLists(apply);
+  }
 }
 
 export function LicenseTop({ year }: { year: EventYear }) {
@@ -47,6 +76,14 @@ export function LicenseTop({ year }: { year: EventYear }) {
         setHits(data.hits ?? []);
         setLists(data.lists ?? []);
         setPublishers(data.publishers ?? []);
+        const missing = [...(data.requested ?? []), ...(data.hits ?? []), ...(data.lists ?? [])]
+          .filter((item) => !item.coverUrl)
+          .map((item) => item.title);
+        void fillTopCovers(year, missing, () => cancelled, {
+          setRequested,
+          setHits,
+          setLists,
+        });
       })
       .catch(() => undefined);
     return () => {
@@ -105,12 +142,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
           <ol className="license-top-list">
             {visible.map((item) => (
               <li key={item.title}>
-                {item.coverUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={coverSrc(item.coverUrl)} alt="" />
-                ) : (
-                  <span className="license-top-cover" />
-                )}
+                <QueuedCover src={item.coverUrl} alt="" />
                 <span className="license-top-title">
                   <span>{item.title}</span>
                   {showLogo(item) ? (

@@ -5,8 +5,6 @@ import { promisify } from "node:util";
 
 import { Pool } from "pg";
 
-import { editionFor, isEventYear } from "@/data/event-years";
-
 const scrypt = promisify(scryptCb);
 
 export type PublicUser = {
@@ -87,6 +85,7 @@ const FILE = path.join(process.cwd(), "data", "runtime-store.json");
 
 let pool: Pool | null = null;
 let fileQueue: Promise<unknown> = Promise.resolve();
+let schemaTask: Promise<void> | null = null;
 
 function withFileStore<T>(work: () => Promise<T>): Promise<T> {
   const run = fileQueue.then(work, work);
@@ -165,6 +164,16 @@ async function writeFileStoreUnlocked(data: StoreData): Promise<void> {
 }
 
 async function ensureSchema(db: Pool): Promise<void> {
+  if (!schemaTask) {
+    schemaTask = applySchema(db).catch((error) => {
+      schemaTask = null;
+      throw error;
+    });
+  }
+  await schemaTask;
+}
+
+async function applySchema(db: Pool): Promise<void> {
   await db.query(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
@@ -805,17 +814,32 @@ export async function kvSet(key: string, value: unknown, expiresAt: number): Pro
 }
 
 export async function kvGet<T>(key: string): Promise<T | null> {
+  const found = await kvGetMany<T>([key]);
+  return found.get(key) ?? null;
+}
+
+export async function kvGetMany<T>(keys: string[]): Promise<Map<string, T>> {
+  const found = new Map<string, T>();
+  const unique = [...new Set(keys.filter(Boolean))];
+  if (unique.length === 0) return found;
   const db = database();
   if (db) {
     await ensureSchema(db);
-    const result = await db.query("SELECT value, expires_at FROM kv WHERE key = $1", [key]);
-    const row = result.rows[0];
-    if (!row || Number(row.expires_at) < Date.now()) return null;
-    return row.value as T;
+    const result = await db.query("SELECT key, value, expires_at FROM kv WHERE key = ANY($1)", [unique]);
+    const now = Date.now();
+    for (const row of result.rows) {
+      if (Number(row.expires_at) < now) continue;
+      found.set(row.key as string, row.value as T);
+    }
+    return found;
   }
   const data = await readFileStore();
-  const item = (data.kv ?? []).find((entry) => entry.key === key && entry.expiresAt > Date.now());
-  return (item?.value as T) ?? null;
+  const now = Date.now();
+  for (const key of unique) {
+    const item = (data.kv ?? []).find((entry) => entry.key === key && entry.expiresAt > now);
+    if (item) found.set(key, item.value as T);
+  }
+  return found;
 }
 
 export async function kvDel(key: string): Promise<void> {
@@ -1107,8 +1131,30 @@ function clusterWishlistPosts<T extends { userId: string; year: number; updatedA
   return clusters;
 }
 
-export async function listFeed(options: { followerId?: string; viewerId?: string }) {
+async function coalesceWishlistPostsIfNeeded(): Promise<void> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const duplicate = await db.query(
+      `SELECT 1 FROM wishlist_posts GROUP BY user_id, year HAVING COUNT(*) > 1 LIMIT 1`,
+    );
+    if (!duplicate.rows[0]) return;
+  } else {
+    const data = await readFileStore();
+    const seen = new Set<string>();
+    const duplicate = data.posts.some((post) => {
+      const key = `${post.userId}:${post.year}`;
+      if (seen.has(key)) return true;
+      seen.add(key);
+      return false;
+    });
+    if (!duplicate) return;
+  }
   await coalesceWishlistPosts();
+}
+
+export async function listFeed(options: { followerId?: string; viewerId?: string }) {
+  await coalesceWishlistPostsIfNeeded();
   const boards = await listBoards({ followerId: options.followerId });
   const db = database();
   let posts: WishlistPost[] = [];
@@ -1298,17 +1344,23 @@ function rankCounts(counts: Map<string, number>) {
     .map(([title, count]) => ({ title, count }));
 }
 
-function titleFromWish(id: string): string {
-  const parts = id.split("\u0000");
-  return (parts[1] ?? parts[0] ?? "").trim();
-}
-
-function announcedTitle(year: number, title: string): string | null {
-  if (!isEventYear(year)) return null;
-  const match = editionFor(year).licenses.find(
-    (item) => item.title.trim().toLocaleLowerCase("es") === title.trim().toLocaleLowerCase("es"),
-  );
-  return match?.title.trim() || null;
+function wishTitlesOf(items: unknown, fallback: string): string[] {
+  const titles: string[] = [];
+  const seen = new Set<string>();
+  const add = (title: string) => {
+    const clean = title.trim();
+    const key = clean.toLocaleLowerCase("es");
+    if (!clean || seen.has(key)) return;
+    seen.add(key);
+    titles.push(clean);
+  };
+  if (Array.isArray(items)) {
+    for (const item of items) {
+      if (item && typeof item === "object" && "title" in item && typeof item.title === "string") add(item.title);
+    }
+  }
+  if (titles.length === 0 && fallback.trim()) add(fallback);
+  return titles;
 }
 
 export async function licenseTops(year: number): Promise<{
@@ -1337,16 +1389,10 @@ export async function licenseTops(year: number): Promise<{
         hits.set(title.trim(), (hits.get(title.trim()) ?? 0) + 1);
       }
     }
-    const wishes = await db.query("SELECT ids FROM wishlists WHERE year = $1", [year]);
+    const wishes = await db.query("SELECT items, title FROM wishlist_posts WHERE year = $1", [year]);
     for (const row of wishes.rows) {
-      const ids = Array.isArray(row.ids) ? row.ids : [];
-      const seen = new Set<string>();
-      for (const id of ids) {
-        if (typeof id !== "string") continue;
-        const announced = announcedTitle(year, titleFromWish(id));
-        if (!announced || seen.has(announced)) continue;
-        seen.add(announced);
-        lists.set(announced, (lists.get(announced) ?? 0) + 1);
+      for (const title of wishTitlesOf(row.items, typeof row.title === "string" ? row.title : "")) {
+        lists.set(title, (lists.get(title) ?? 0) + 1);
       }
     }
   } else {
@@ -1366,13 +1412,9 @@ export async function licenseTops(year: number): Promise<{
         hits.set(title.trim(), (hits.get(title.trim()) ?? 0) + 1);
       }
     }
-    for (const wish of data.wishlists.filter((item) => item.year === year)) {
-      const seen = new Set<string>();
-      for (const id of wish.ids) {
-        const announced = announcedTitle(year, titleFromWish(id));
-        if (!announced || seen.has(announced)) continue;
-        seen.add(announced);
-        lists.set(announced, (lists.get(announced) ?? 0) + 1);
+    for (const post of data.posts.filter((item) => item.year === year)) {
+      for (const title of wishTitlesOf(post.items, post.title)) {
+        lists.set(title, (lists.get(title) ?? 0) + 1);
       }
     }
   }

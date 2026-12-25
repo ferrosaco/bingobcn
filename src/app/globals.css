@@ -2377,13 +2377,29 @@ select.editorial-input option {
 }
 
 .feed-covers img,
-.feed-covers span {
+.feed-covers span,
+.feed-covers .cover-skeleton {
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border-radius: 4px;
   background: #e7f7fc;
+}
+
+.cover-skeleton {
+  background: linear-gradient(90deg, #e7f7fc 0%, #f7fcfe 45%, #e7f7fc 100%);
+  background-size: 200% 100%;
+  animation: cover-skeleton 1.1s ease-in-out infinite;
+}
+
+@keyframes cover-skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
 }
 
 .license-top {
@@ -2421,6 +2437,7 @@ select.editorial-input option {
 }
 
 .license-top-list > li > img,
+.license-top-list > li > .cover-skeleton,
 .license-top-cover {
   width: 36px;
   height: 52px;
@@ -2543,7 +2560,8 @@ select.editorial-input option {
   cursor: pointer;
 }
 
-.feed-cover-button img {
+.feed-cover-button img,
+.feed-cover-button .cover-skeleton {
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
@@ -2596,6 +2614,7 @@ select.editorial-input option {
 }
 
 .feed-wish-card .feed-cover-button img,
+.feed-wish-card .feed-cover-button .cover-skeleton,
 .feed-wish-card > img,
 .feed-wish-empty {
   display: block;

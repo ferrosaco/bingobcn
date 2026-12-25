@@ -228,7 +228,7 @@ export function Wishlist({ year }: { year: EventYear }) {
               onClick={() => setSelected([])}
               disabled={selected.length === 0}
             >
-              Borrar todo
+              Vaciar
             </button>
           ) : null}
           <button
@@ -240,7 +240,7 @@ export function Wishlist({ year }: { year: EventYear }) {
             <Download />
             {exporting ? "Exportando…" : "Exportar"}
           </button>
-          {year === LATEST_EVENT_YEAR ? (
+          {year === LATEST_EVENT_YEAR && !picking ? (
             <button
               type="button"
               className={publishState === "done" ? "wishlist-publish is-done" : "wishlist-publish"}
@@ -250,7 +250,7 @@ export function Wishlist({ year }: { year: EventYear }) {
               disabled={selected.length === 0}
             >
               {publishState === "done" ? <Check /> : <Upload />}
-              {publishState === "done" ? "Publicado" : "Publicar"}
+              {publishState === "done" ? "Subido" : "Subir"}
             </button>
           ) : null}
           <button

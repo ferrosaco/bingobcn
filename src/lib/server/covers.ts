@@ -1,8 +1,10 @@
 import { editionFor, isEventYear } from "@/data/event-years";
 import { searchManga } from "@/lib/anilist";
-import { kvGet, kvSet } from "@/lib/server/store";
+import { kvGetMany, kvSet } from "@/lib/server/store";
 
 type CoverHit = { coverUrl: string | null; anilistId: number | null };
+
+const LOOKUP_CONCURRENCY = 3;
 
 function catalogMatch(year: number, title: string) {
   if (!isEventYear(year)) return null;
@@ -13,24 +15,27 @@ function catalogMatch(year: number, title: string) {
   );
 }
 
-export async function workForTitle(year: number, title: string): Promise<CoverHit> {
-  const clean = title.trim();
-  if (!clean) return { coverUrl: null, anilistId: null };
-  const catalog = catalogMatch(year, clean);
-  const key = `anilist-work:${clean.toLocaleLowerCase("es")}`;
-  const cached = await kvGet<CoverHit | string>(key);
+function coverKey(title: string) {
+  return `anilist-work:${title.trim().toLocaleLowerCase("es")}`;
+}
+
+function cachedHit(cached: CoverHit | string | null | undefined, catalogCover: string | null): CoverHit | null {
   if (cached && typeof cached === "object" && "coverUrl" in cached) {
     return {
-      coverUrl: catalog?.coverUrl ?? cached.coverUrl,
+      coverUrl: catalogCover ?? cached.coverUrl,
       anilistId: cached.anilistId,
     };
   }
   if (typeof cached === "string" && cached) {
-    return { coverUrl: catalog?.coverUrl ?? cached, anilistId: null };
+    return { coverUrl: catalogCover ?? cached, anilistId: null };
   }
+  return null;
+}
+
+async function lookupTitle(title: string, catalogCover: string | null): Promise<CoverHit> {
   try {
-    const works = await searchManga(clean);
-    const needle = clean.toLocaleLowerCase("es");
+    const works = await searchManga(title);
+    const needle = title.toLocaleLowerCase("es");
     const match =
       works.find(
         (work) =>
@@ -38,11 +43,30 @@ export async function workForTitle(year: number, title: string): Promise<CoverHi
           work.romaji.trim().toLocaleLowerCase("es") === needle,
       ) ?? works[0];
     const hit = { coverUrl: match?.coverUrl ?? null, anilistId: match?.id ?? null };
-    if (hit.coverUrl || hit.anilistId) await kvSet(key, hit, Date.now() + 1000 * 60 * 60 * 24 * 30);
-    return { coverUrl: catalog?.coverUrl ?? hit.coverUrl, anilistId: hit.anilistId };
+    if (hit.coverUrl || hit.anilistId) await kvSet(coverKey(title), hit, Date.now() + 1000 * 60 * 60 * 24 * 30);
+    return { coverUrl: catalogCover ?? hit.coverUrl, anilistId: hit.anilistId };
   } catch {
-    return { coverUrl: catalog?.coverUrl ?? null, anilistId: null };
+    return { coverUrl: catalogCover, anilistId: null };
   }
+}
+
+async function mapPool<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await work(items[index]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return results;
+}
+
+export async function workForTitle(year: number, title: string): Promise<CoverHit> {
+  const [hit] = await worksForTitles(year, [title]);
+  return hit ?? { coverUrl: null, anilistId: null };
 }
 
 export async function coverForTitle(year: number, title: string): Promise<string | null> {
@@ -57,9 +81,22 @@ export async function coversForTitles(year: number, titles: string[]): Promise<(
 export async function worksForTitles(year: number, titles: string[]): Promise<CoverHit[]> {
   const unique = [...new Set(titles.map((title) => title.trim()).filter(Boolean))];
   const found = new Map<string, CoverHit>();
+  const missing: string[] = [];
+  const cached = await kvGetMany<CoverHit | string>(unique.map(coverKey));
+
   for (const title of unique) {
-    found.set(title.toLocaleLowerCase("es"), await workForTitle(year, title));
+    const catalog = catalogMatch(year, title);
+    const hit = cachedHit(cached.get(coverKey(title)), catalog?.coverUrl ?? null);
+    if (hit) found.set(title.toLocaleLowerCase("es"), hit);
+    else missing.push(title);
   }
+
+  const lookedUp = await mapPool(missing, LOOKUP_CONCURRENCY, async (title) => {
+    const catalog = catalogMatch(year, title);
+    return [title, await lookupTitle(title, catalog?.coverUrl ?? null)] as const;
+  });
+  for (const [title, hit] of lookedUp) found.set(title.toLocaleLowerCase("es"), hit);
+
   return titles.map((title) => found.get(title.trim().toLocaleLowerCase("es")) ?? { coverUrl: null, anilistId: null });
 }
 
@@ -70,4 +107,8 @@ export function catalogWish(year: number, title: string, editorial: string) {
     editorial: editorial.trim() || match?.editorial?.trim() || "",
     coverUrl: match?.coverUrl ?? null,
   };
+}
+
+export function catalogCover(year: number, title: string): string | null {
+  return catalogMatch(year, title)?.coverUrl ?? null;
 }

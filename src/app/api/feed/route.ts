@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { catalogWish, workForTitle, worksForTitles } from "@/lib/server/covers";
+import { catalogWish } from "@/lib/server/covers";
 import { currentUser } from "@/lib/server/session";
 import { listFeed, listFollowing } from "@/lib/server/store";
 
@@ -16,37 +16,33 @@ export async function GET(request: Request) {
     viewerId: user?.id,
   });
   const following = user ? await listFollowing(user.id) : [];
-  const withCovers = await Promise.all(
-    items.map(async (item) => {
-      if (item.feedKind === "hit") return item;
-      if (item.feedKind === "board") {
-        const works = await worksForTitles(item.year, item.titles);
+  const withCatalog = items.map((item) => {
+    if (item.feedKind === "hit") return item;
+    if (item.feedKind === "board") {
+      return {
+        ...item,
+        covers: item.titles.map((title) => catalogWish(item.year, title, "").coverUrl),
+        anilistIds: item.titles.map(() => null),
+      };
+    }
+    const source =
+      item.items.length > 0
+        ? item.items
+        : item.title
+          ? [{ title: item.title, editorial: "" }]
+          : [];
+    return {
+      ...item,
+      wishes: source.map((entry) => {
+        const catalog = catalogWish(item.year, entry.title, entry.editorial);
         return {
-          ...item,
-          covers: works.map((work) => work.coverUrl),
-          anilistIds: works.map((work) => work.anilistId),
+          title: catalog.title,
+          editorial: catalog.editorial,
+          coverUrl: catalog.coverUrl,
+          anilistId: null,
         };
-      }
-      const source =
-        item.items.length > 0
-          ? item.items
-          : item.title
-            ? [{ title: item.title, editorial: "" }]
-            : [];
-      const wishes = await Promise.all(
-        source.map(async (entry) => {
-          const catalog = catalogWish(item.year, entry.title, entry.editorial);
-          const work = await workForTitle(item.year, entry.title);
-          return {
-            title: catalog.title,
-            editorial: catalog.editorial,
-            coverUrl: catalog.coverUrl ?? work.coverUrl ?? null,
-            anilistId: work.anilistId,
-          };
-        }),
-      );
-      return { ...item, wishes };
-    }),
-  );
-  return NextResponse.json({ items: withCovers, following });
+      }),
+    };
+  });
+  return NextResponse.json({ items: withCatalog, following });
 }
