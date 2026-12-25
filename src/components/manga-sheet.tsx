@@ -14,6 +14,7 @@ import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishe
 type MangaDetail = {
   title: string;
   romaji: string;
+  english: string;
   native: string;
   status: string | null;
   description: string;
@@ -117,7 +118,7 @@ export function MangaSheet({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams({ v: "3" });
+    const params = new URLSearchParams({ v: "4" });
     if (anilistId) params.set("id", String(anilistId));
     if (title) params.set("title", title);
     let cancelled = false;
@@ -139,8 +140,13 @@ export function MangaSheet({
     };
   }, [anilistId, title]);
 
-  const heading = manga?.romaji || manga?.title || title;
-  const original = manga?.native && manga.native !== heading ? manga.native : null;
+  const heading = title || manga?.english || manga?.title || manga?.romaji || "";
+  const original =
+    manga?.native && manga.native !== heading
+      ? manga.native
+      : manga?.romaji && manga.romaji !== heading
+        ? manga.romaji
+        : null;
   const state = manga ? statusWord(manga.status) : null;
   const published = manga ? publicationLine(manga) : null;
   const logo = editorial ? publisherLogo(editorial) : null;

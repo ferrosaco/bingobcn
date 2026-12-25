@@ -1,5 +1,5 @@
-import { editionFor, isEventYear } from "@/data/event-years";
-import { foldTitle, mangaFormatRank, searchWorks } from "@/lib/anilist";
+import { editionFor, EVENT_YEARS, isEventYear } from "@/data/event-years";
+import { anilistIdFromCover, foldTitle, mangaFormatRank, searchWorks } from "@/lib/anilist";
 import { kvGet, kvGetMany, kvGetStale, kvSet } from "@/lib/server/store";
 
 type CoverHit = { coverUrl: string | null; anilistId: number | null };
@@ -13,6 +13,17 @@ function catalogMatch(year: number, title: string) {
       (item) => item.title.trim().toLocaleLowerCase("es") === title.trim().toLocaleLowerCase("es"),
     ) ?? null
   );
+}
+
+export function catalogAnilistId(title: string): number | null {
+  const needle = title.trim().toLocaleLowerCase("es");
+  if (!needle) return null;
+  for (const year of EVENT_YEARS) {
+    const match = editionFor(year).licenses.find((item) => item.title.trim().toLocaleLowerCase("es") === needle);
+    const id = anilistIdFromCover(match?.coverUrl);
+    if (id) return id;
+  }
+  return null;
 }
 
 function coverKey(title: string) {
@@ -85,9 +96,14 @@ export async function worksForTitles(year: number, titles: string[]): Promise<Co
 
   for (const title of unique) {
     const catalog = catalogMatch(year, title);
+    const catalogId = anilistIdFromCover(catalog?.coverUrl);
     const hit = cachedHit(cached.get(coverKey(title)), catalog?.coverUrl ?? null);
-    if (hit) found.set(title.toLocaleLowerCase("es"), hit);
-    else if (catalog?.coverUrl) found.set(title.toLocaleLowerCase("es"), { coverUrl: catalog.coverUrl, anilistId: null });
+    if (catalog?.coverUrl) {
+      found.set(title.toLocaleLowerCase("es"), {
+        coverUrl: catalog.coverUrl,
+        anilistId: catalogId ?? hit?.anilistId ?? null,
+      });
+    } else if (hit) found.set(title.toLocaleLowerCase("es"), hit);
     else missing.push(title);
   }
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { foldTitle, isAnimeFormat, mangaDetail, mangaFormatRank, searchManga, type AnilistDetail } from "@/lib/anilist";
-import { cachedAnilistId, cachedMangaDetail, staleMangaDetail, storeMangaDetail } from "@/lib/server/covers";
+import { cachedAnilistId, cachedMangaDetail, catalogAnilistId, staleMangaDetail, storeMangaDetail } from "@/lib/server/covers";
 import { volumesForTitle } from "@/lib/server/volumes";
 
 async function loadDetail(id: number): Promise<AnilistDetail | null> {
@@ -19,6 +19,8 @@ async function loadDetail(id: number): Promise<AnilistDetail | null> {
 }
 
 async function mangaIdForTitle(title: string): Promise<number> {
+  const catalogId = catalogAnilistId(title);
+  if (catalogId) return catalogId;
   const cached = (await cachedAnilistId(title)) ?? 0;
   if (cached) {
     const detail = await loadDetail(cached);
@@ -30,7 +32,6 @@ async function mangaIdForTitle(title: string): Promise<number> {
     works
       .filter((work) => foldTitle(work.title) === needle || foldTitle(work.romaji) === needle)
       .sort((a, b) => mangaFormatRank(b.format) - mangaFormatRank(a.format) || (b.popularity ?? 0) - (a.popularity ?? 0))[0] ??
-    works.sort((a, b) => mangaFormatRank(b.format) - mangaFormatRank(a.format) || (b.popularity ?? 0) - (a.popularity ?? 0))[0] ??
     null;
   return match?.id ?? 0;
 }
@@ -72,7 +73,8 @@ export async function GET(request: Request) {
   const id = Number(url.searchParams.get("id"));
   const title = url.searchParams.get("title")?.trim() ?? "";
   try {
-    let mediaId = Number.isInteger(id) && id > 0 ? id : 0;
+    const catalogId = title ? catalogAnilistId(title) : null;
+    let mediaId = catalogId || (Number.isInteger(id) && id > 0 ? id : 0);
     if (mediaId) {
       const requested = await loadDetail(mediaId);
       if (requested && isAnimeFormat(requested.format) && title) {

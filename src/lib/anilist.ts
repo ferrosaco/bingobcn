@@ -200,6 +200,13 @@ export function anilistIdFromText(text: string): number | null {
   return Number(match[1]);
 }
 
+export function anilistIdFromCover(url: string | null | undefined): number | null {
+  const match = url?.match(/\/media\/(?:manga|anime)\/cover\/(?:large|medium)\/(?:bx|nx|b)?(\d+)/i);
+  if (!match) return null;
+  const id = Number(match[1]);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 export async function searchManga(text: string): Promise<AnilistWork[]> {
   const data = await ask<{ Page: { media: Media[] } }>(SEARCH_QUERY, { texto: text });
   return data.Page.media.map(toWork).filter((work): work is AnilistWork => work !== null && !isAnimeFormat(work.format));

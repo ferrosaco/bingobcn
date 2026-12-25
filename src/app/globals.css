@@ -3159,23 +3159,41 @@ select.editorial-input option {
   top: 0;
   left: 0;
   z-index: 0;
-  display: flex;
-  align-items: center;
-  width: 20%;
+  width: 40%;
   height: 100%;
   overflow: hidden;
-  opacity: 0.32;
   pointer-events: none;
-  mask-image: linear-gradient(to right, #000 0%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 42%, transparent 100%);
+}
+
+.notify-logo-wash {
+  position: absolute;
+  inset: -12px;
+  filter: blur(14px);
 }
 
 .notify-logo-bg img {
+  position: absolute;
+  top: 50%;
+  left: 25%;
   display: block;
   width: auto;
-  height: 100%;
-  max-width: none;
+  height: 70%;
+  max-width: 68%;
   object-fit: contain;
   object-position: left center;
+  transform: translateY(-50%);
+}
+
+.notify-card:has(.notify-logo-bg) .notify-copy p,
+.notify-card:has(.notify-logo-bg) .notify-copy time {
+  text-shadow:
+    0 0 4px #f4fbfe,
+    0 0 8px #f4fbfe,
+    0 1px 0 #f4fbfe;
+}
+
+.notify-logo-bg img.is-ink {
   filter: brightness(0);
 }
 
