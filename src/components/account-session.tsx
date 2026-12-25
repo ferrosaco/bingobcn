@@ -243,6 +243,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
             </div>
           )}
           {notice ? <p>{notice}</p> : null}
+          <p className="account-privacy">
+            La cuenta guarda el usuario, la contraseña cifrada y, si los usas, el bingo publicado, la lista, los amigos y
+            los likes. No pedimos correo. Puedes salir cuando quieras.
+          </p>
           <div className="credits account-credits">
             <p className="credit">
               Web elaborada por{" "}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { LicenseChart } from "@/components/license-chart";
+import { LicenseTop } from "@/components/license-top";
 import { LicenseTreemap } from "@/components/license-treemap";
 import { YearSwitch } from "@/components/year-switch";
 import { LATEST_EVENT_YEAR, type EventYear } from "@/data/event-years";
@@ -19,6 +20,7 @@ export default function StatsPage() {
         <div className="license-panel">
           <LicenseTreemap year={year} />
           <LicenseChart />
+          {year === 2027 ? <LicenseTop year={year} /> : null}
         </div>
       </div>
     </main>

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { Button } from "@/components/ui/button";
+import { editionFor, isEventYear } from "@/data/event-years";
+import { relativeTime } from "@/lib/relative-time";
 
 type CoverSource = "anilist" | "custom" | null;
 
@@ -12,12 +14,11 @@ type FeedItem =
       feedKind: "board";
       id: string;
       userId: string;
-      displayName: string;
+      username: string;
       year: number;
-      score: number;
       titles: string[];
       sources: CoverSource[];
-      hits: string[];
+      updatedAt: string;
       likeCount: number;
       liked: boolean;
     }
@@ -25,23 +26,47 @@ type FeedItem =
       feedKind: "wishlist";
       id: string;
       userId: string;
-      displayName: string;
+      username: string;
       year: number;
       kind: "created" | "added";
       title: string;
+      updatedAt: string;
       likeCount: number;
       liked: boolean;
     };
 
 type User = { id: string; username: string; displayName: string };
 
-function MiniBoard({ titles, sources }: { titles: string[]; sources: CoverSource[] }) {
+function coverFor(year: number, title: string): string | null {
+  if (!isEventYear(year) || !title.trim()) return null;
+  const match = editionFor(year).licenses.find(
+    (item) => item.title.trim().toLocaleLowerCase("es") === title.trim().toLocaleLowerCase("es"),
+  );
+  if (!match?.coverUrl) return null;
+  return match.coverUrl.startsWith("/") ? match.coverUrl : `/api/cover?url=${encodeURIComponent(match.coverUrl)}`;
+}
+
+function CoverBoard({ year, titles }: { year: number; titles: string[] }) {
   return (
-    <div className="mini-board" aria-hidden="true">
+    <div className="feed-covers">
       {Array.from({ length: 25 }, (_, index) => {
-        const source = sources[index] ?? (titles[index]?.trim() ? "anilist" : null);
-        return <span key={index} className={source ? `mini-cell is-${source}` : "mini-cell"} />;
+        const src = coverFor(year, titles[index] ?? "");
+        return src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={index} src={src} alt="" />
+        ) : (
+          <span key={index} />
+        );
       })}
+    </div>
+  );
+}
+
+function FeedHead({ username, updatedAt }: { username: string; updatedAt: string }) {
+  return (
+    <div className="feed-card-head">
+      <strong>@{username}</strong>
+      <time dateTime={updatedAt}>{relativeTime(updatedAt)}</time>
     </div>
   );
 }
@@ -194,25 +219,14 @@ export default function FeedPage() {
             <ul className="feed-list">
               {items.map((item) => (
                 <li className="feed-card" key={`${item.feedKind}-${item.id}`}>
+                  <FeedHead username={item.username} updatedAt={item.updatedAt} />
                   {item.feedKind === "board" ? (
-                    <>
-                      <h3>
-                        {item.displayName} · {item.year} · {item.score} puntos
-                      </h3>
-                      <p>{item.hits.length} aciertos</p>
-                      <MiniBoard titles={item.titles} sources={item.sources ?? []} />
-                      <ol className="feed-titles">
-                        {item.titles.map((title, index) =>
-                          title.trim() ? <li key={`${item.id}-${index}`}>{title}</li> : null,
-                        )}
-                      </ol>
-                    </>
+                    <CoverBoard year={item.year} titles={item.titles} />
                   ) : (
-                    <h3>
-                      {item.displayName}{" "}
-                      {item.kind === "created" ? "ha creado una lista de deseos" : "ha añadido a su lista de deseos"}
+                    <p>
+                      {item.kind === "created" ? "Ha creado una lista de deseos" : "Ha añadido a su lista de deseos"}
                       {item.title ? ` · ${item.title}` : ""}
-                    </h3>
+                    </p>
                   )}
                   {user?.id !== item.userId ? (
                     <Button type="button" variant={item.liked ? "default" : "outline"} onClick={() => void like(item)}>

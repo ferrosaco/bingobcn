@@ -807,6 +807,69 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
   return items;
 }
 
+function titleFromWish(id: string): string {
+  const parts = id.split("\u0000");
+  return (parts[1] ?? parts[0] ?? "").trim();
+}
+
+function rankCounts(counts: Map<string, number>) {
+  return [...counts.entries()]
+    .filter(([title, count]) => title && count > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
+    .slice(0, 10)
+    .map(([title, count]) => ({ title, count }));
+}
+
+export async function licenseTops(year: number): Promise<{
+  requested: { title: string; count: number }[];
+  hits: { title: string; count: number }[];
+}> {
+  const requested = new Map<string, number>();
+  const hits = new Map<string, number>();
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const wishes = await db.query("SELECT ids FROM wishlists WHERE year = $1", [year]);
+    for (const row of wishes.rows) {
+      const ids = Array.isArray(row.ids) ? row.ids : [];
+      const seen = new Set<string>();
+      for (const id of ids) {
+        if (typeof id !== "string") continue;
+        const title = titleFromWish(id);
+        if (!title || seen.has(title)) continue;
+        seen.add(title);
+        requested.set(title, (requested.get(title) ?? 0) + 1);
+      }
+    }
+    const boards = await db.query("SELECT hits FROM boards WHERE year = $1", [year]);
+    for (const row of boards.rows) {
+      const list = Array.isArray(row.hits) ? row.hits : [];
+      for (const title of list) {
+        if (typeof title !== "string" || !title.trim()) continue;
+        hits.set(title.trim(), (hits.get(title.trim()) ?? 0) + 1);
+      }
+    }
+  } else {
+    const data = await readFileStore();
+    for (const wish of data.wishlists.filter((item) => item.year === year)) {
+      const seen = new Set<string>();
+      for (const id of wish.ids) {
+        const title = titleFromWish(id);
+        if (!title || seen.has(title)) continue;
+        seen.add(title);
+        requested.set(title, (requested.get(title) ?? 0) + 1);
+      }
+    }
+    for (const board of data.boards.filter((item) => item.year === year)) {
+      for (const title of board.hits) {
+        if (!title.trim()) continue;
+        hits.set(title.trim(), (hits.get(title.trim()) ?? 0) + 1);
+      }
+    }
+  }
+  return { requested: rankCounts(requested), hits: rankCounts(hits) };
+}
+
 export async function readAccountWishlist(userId: string, year: number): Promise<string[] | null> {
   const db = database();
   if (db) {
