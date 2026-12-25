@@ -8,7 +8,7 @@ import { Check, Download, LayoutGrid, List, Pencil, Upload } from "lucide-react"
 
 import { CoverFrame } from "@/components/cover-frame";
 import { licensesByPublisher, type LicenseAnswer } from "@/data/answers";
-import { editionFor, type EventYear } from "@/data/event-years";
+import { editionFor, LATEST_EVENT_YEAR, type EventYear } from "@/data/event-years";
 import { publisherLogo } from "@/data/publishers";
 import { loadWishlist, saveWishlist } from "@/lib/storage";
 
@@ -240,17 +240,19 @@ export function Wishlist({ year }: { year: EventYear }) {
             <Download />
             {exporting ? "Exportando…" : "Exportar"}
           </button>
-          <button
-            type="button"
-            className={publishState === "done" ? "wishlist-publish is-done" : "wishlist-publish"}
-            onClick={() => {
-              if (publishState !== "done") void publishList();
-            }}
-            disabled={selected.length === 0}
-          >
-            {publishState === "done" ? <Check /> : <Upload />}
-            {publishState === "done" ? "Publicado" : "Publicar"}
-          </button>
+          {year === LATEST_EVENT_YEAR ? (
+            <button
+              type="button"
+              className={publishState === "done" ? "wishlist-publish is-done" : "wishlist-publish"}
+              onClick={() => {
+                if (publishState !== "done") void publishList();
+              }}
+              disabled={selected.length === 0}
+            >
+              {publishState === "done" ? <Check /> : <Upload />}
+              {publishState === "done" ? "Publicado" : "Publicar"}
+            </button>
+          ) : null}
           <button
             type="button"
             className="wishlist-layout"
@@ -342,7 +344,7 @@ export function Wishlist({ year }: { year: EventYear }) {
               <img className="wishlist-poster-mark" src="/manga-barcelona-logo.png" alt="Manga Barcelona" />
               <h2>
                 Mi lista de deseos
-                <span className="wishlist-tag">#wishlistBCN{String(year).slice(-2)} · Haz el tuyo en bingobcn.vercel.app</span>
+                <span className="wishlist-tag">#wishlistBCN{String(year).slice(-2)} · Haz el tuyo en bingobcn.eu</span>
               </h2>
             </header>
             <div className="wishlist-poster-rows">

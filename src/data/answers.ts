@@ -917,6 +917,63 @@ export const ZERO_LICENSES: string[] = [
   "Satori Ediciones",
 ];
 
+/**
+ * Aciertos provisionales de 2027, solo para probar el bingo y la lista.
+ * Los títulos coinciden con el nombre en inglés de AniList.
+ */
+export const LICENSES_2027: LicenseAnswer[] = [
+  {
+    title: "Chainsaw Man",
+    editorial: "Distrito Manga",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx105778-euxXZEIfDY2u.png",
+  },
+  {
+    title: "SPY x FAMILY",
+    editorial: "Distrito Manga",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx108556-NHjkz0BNJhLx.jpg",
+  },
+  {
+    title: "Jujutsu Kaisen",
+    editorial: "Distrito Manga",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx101517-H3TdM3g5ZUe9.jpg",
+  },
+  {
+    title: "One-Punch Man",
+    editorial: "Distrito Manga",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx74347-sZpmNJ5xLwRK.jpg",
+  },
+  {
+    title: "Attack on Titan",
+    editorial: "Distrito Manga",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx53390-1RsuABC34P9D.jpg",
+  },
+  {
+    title: "Frieren: Beyond Journey’s End",
+    editorial: "Milky Way Ediciones",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx118586-CXKgWikBFQgS.jpg",
+  },
+  {
+    title: "Delicious in Dungeon",
+    editorial: "Milky Way Ediciones",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx86082-MXizJxzbijdd.jpg",
+  },
+  {
+    title: "Mushishi",
+    editorial: "Milky Way Ediciones",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30418-8unnG2Y01lXX.jpg",
+  },
+  {
+    title: "Berserk",
+    editorial: "Arechi Manga",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30002-Cul4OeN7bYtn.jpg",
+  },
+  {
+    title: "Legend of the Galactic Heroes",
+    editorial: "Arechi Manga",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx41941-psPwjqsasYfG.png",
+  },
+];
+
 export const NO_NEWS = "Esta editorial no ha anunciado nuevas licencias.";
 
 export type PublisherHits = {

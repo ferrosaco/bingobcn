@@ -1,4 +1,4 @@
-import { LICENSES, ZERO_LICENSES, type LicenseAnswer } from "@/data/answers";
+import { LICENSES, LICENSES_2027, ZERO_LICENSES, type LicenseAnswer } from "@/data/answers";
 import { HEART_CELLS, RED_CELLS, STAR_CELL } from "@/lib/board";
 
 export const EVENT_YEARS = [2026, 2027] as const;
@@ -45,7 +45,7 @@ export const EDITIONS: Record<EventYear, EventEdition> = {
   },
   2027: {
     year: 2027,
-    licenses: [],
+    licenses: LICENSES_2027,
     quietPublishers: [],
     rules: RULES_2026,
   },

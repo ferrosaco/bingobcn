@@ -460,7 +460,7 @@ export function BingoApp() {
           <YearSwitch year={year} onChange={setYear} label="Año del bingo" />
         </header>
 
-        <div className="toolbar">
+        <div className={year === LATEST_EVENT_YEAR ? "toolbar" : "toolbar toolbar-export-wide"}>
           <Button type="button" className="tool-btn tool-btn-primary tool-btn-dice" onClick={shuffle} aria-label="Aleatorizar">
             <Dices />
           </Button>
@@ -473,17 +473,19 @@ export function BingoApp() {
             <Download />
             {exporting ? "Exportando…" : "Exportar"}
           </Button>
-          <Button
-            type="button"
-            className={publishState === "done" ? "tool-btn publish-feed is-done" : "tool-btn tool-btn-primary"}
-            disabled={!bingoFull && publishState !== "done"}
-            onClick={() => {
-              if (publishState !== "done") void publishFeed();
-            }}
-          >
-            {publishState === "done" ? <Check /> : <Upload />}
-            {publishState === "done" ? "Subido" : "Subir"}
-          </Button>
+          {year === LATEST_EVENT_YEAR ? (
+            <Button
+              type="button"
+              className={publishState === "done" ? "tool-btn publish-feed is-done" : "tool-btn tool-btn-primary"}
+              disabled={!bingoFull && publishState !== "done"}
+              onClick={() => {
+                if (publishState !== "done") void publishFeed();
+              }}
+            >
+              {publishState === "done" ? <Check /> : <Upload />}
+              {publishState === "done" ? "Subido" : "Subir"}
+            </Button>
+          ) : null}
           <Button type="button" variant="outline" className="tool-btn tool-btn-quiet" onClick={clearAll}>
             <Trash2 />
             Vaciar
@@ -606,7 +608,10 @@ export function BingoApp() {
                   LIC. ESTRELLA (3 puntos)
                 </p>
               </div>
-              <p className="hash">#BINGObcn{String(year).slice(2)}</p>
+              <p className="hash">
+                #BINGObcn{String(year).slice(2)}
+                {exporting ? <span className="hash-invite"> · Haz el tuyo en bingobcn.eu</span> : null}
+              </p>
               <label className="score-line">
                 Puntuación:
                 <input
@@ -731,7 +736,10 @@ export function BingoApp() {
               <p>PUNTOS</p>
               <p>ROJA (x3 con ed.)</p>
               <p>LÍNEA (puntos x2)</p>
-              <p className="export-hash">#BINGObcn{String(year).slice(2)}</p>
+              <p className="export-hash">
+                #BINGObcn{String(year).slice(2)}
+                <span className="hash-invite"> · Haz el tuyo en bingobcn.eu</span>
+              </p>
             </div>
             <div className="export-legend-side">
               <p className="legend-mark">

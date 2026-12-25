@@ -197,6 +197,10 @@
   margin: 16px 0 12px;
 }
 
+.toolbar-export-wide {
+  grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr);
+}
+
 .toolbar .tool-btn-dice {
   width: 44px;
   padding: 0;
@@ -856,6 +860,17 @@ select.editorial-input option {
 
 .hash {
   align-self: end;
+}
+
+.hash-invite {
+  color: #3e6278;
+  font-size: 0.82em;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.board-layout.is-exporting.has-titles .export-hash .hash-invite {
+  color: #d7eef6;
 }
 
 .score-line {
