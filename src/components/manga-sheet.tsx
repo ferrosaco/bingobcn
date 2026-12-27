@@ -128,7 +128,7 @@ export function MangaSheet({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams({ v: "5" });
+    const params = new URLSearchParams({ v: "6" });
     if (anilistId) params.set("id", String(anilistId));
     if (title) params.set("title", title);
     let cancelled = false;

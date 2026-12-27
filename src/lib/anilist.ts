@@ -142,6 +142,23 @@ function topDemographic(tags: { name: string; rank: number | null; category: str
   return DEMOGRAPHIC_NAMES[top.name] ?? top.name;
 }
 
+const LOVE_LABELS: Record<string, string> = {
+  "Boys' Love": "BL",
+  Yuri: "Yuri",
+};
+
+function sheetDemographic(
+  tags: { name: string; rank: number | null }[],
+  demographic: string | null,
+): string | null {
+  const love = tags
+    .filter((tag) => LOVE_LABELS[tag.name] && (tag.rank ?? 0) >= 70)
+    .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0) || a.name.localeCompare(b.name));
+  const top = love[0];
+  if (!top) return demographic;
+  return LOVE_LABELS[top.name] ?? demographic;
+}
+
 function plain(text: string | null | undefined): string {
   return (text ?? "")
     .replace(/<br\s*\/?>/gi, "\n")
@@ -346,7 +363,10 @@ export async function mangaDetail(id: number): Promise<AnilistDetail | null> {
     tags: (media.tags ?? [])
       .filter((tag) => tag.name && !tag.isMediaSpoiler)
       .map((tag) => ({ name: tag.name, rank: tag.rank })),
-    demographic: topDemographic(media.tags ?? []),
+    demographic: sheetDemographic(
+      (media.tags ?? []).filter((tag) => tag.name && !tag.isMediaSpoiler),
+      topDemographic(media.tags ?? []),
+    ),
     staff: (media.staff?.edges ?? [])
       .map((edge) => ({ role: edge.role?.trim() || "", name: edge.node?.name?.full?.trim() || "" }))
       .filter((edge) => edge.name),
