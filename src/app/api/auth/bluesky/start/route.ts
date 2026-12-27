@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { blueskyClient } from "@/lib/server/bluesky";
-import { createBlueskyHandoff } from "@/lib/server/bluesky-handoff";
+import { createBlueskyHandoff, handoffCookie } from "@/lib/server/bluesky-handoff";
 import { accountsReady } from "@/lib/server/store";
 
 function crossSite(request: Request): boolean {
@@ -21,7 +21,9 @@ export async function POST(request: Request) {
       scope: "atproto",
       state: handoff,
     });
-    return NextResponse.json({ handoff, redirect: redirect.toString() });
+    const response = NextResponse.json({ handoff, redirect: redirect.toString() });
+    response.headers.set("Set-Cookie", handoffCookie(handoff));
+    return response;
   } catch {
     return NextResponse.json({ error: "No se ha podido entrar con Bluesky." }, { status: 502 });
   }

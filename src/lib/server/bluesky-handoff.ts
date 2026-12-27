@@ -4,6 +4,8 @@ import { kvDel, kvGet, kvSet } from "@/lib/server/store";
 
 const TTL_MS = 15 * 60 * 1000;
 
+export const BLUESKY_HANDOFF_COOKIE = "bingo_bsky_handoff";
+
 export type BlueskyHandoff = {
   status: "pending" | "ready" | "error";
   token?: string;
@@ -16,6 +18,25 @@ export function isBlueskyHandoff(id: string | null | undefined): id is string {
 
 function handoffKey(id: string) {
   return `bsky:app-handoff:${id}`;
+}
+
+export function handoffCookie(id: string): string {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${BLUESKY_HANDOFF_COOKIE}=${id}; Path=/; HttpOnly; SameSite=Lax; Max-Age=900${secure}`;
+}
+
+export function clearHandoffCookie(): string {
+  return `${BLUESKY_HANDOFF_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+}
+
+export function handoffFromRequest(request: Request): string {
+  const url = new URL(request.url);
+  const query = url.searchParams.get("id") ?? "";
+  if (isBlueskyHandoff(query)) return query;
+  const cookie = request.headers.get("cookie") ?? "";
+  const match = new RegExp(`(?:^|;\\s*)${BLUESKY_HANDOFF_COOKIE}=([^;]+)`).exec(cookie);
+  const value = match?.[1] ? decodeURIComponent(match[1]) : "";
+  return isBlueskyHandoff(value) ? value : "";
 }
 
 export async function createBlueskyHandoff(): Promise<string> {

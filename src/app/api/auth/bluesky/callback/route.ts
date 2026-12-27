@@ -26,9 +26,7 @@ export async function GET(request: Request) {
     const token = await createSession(user.id);
     if (isBlueskyHandoff(state)) {
       await finishBlueskyHandoff(state, { token, created: user.created });
-      const response = NextResponse.redirect(new URL("/entrar/bluesky", url.origin));
-      response.headers.set("Set-Cookie", sessionCookie(token));
-      return response;
+      return NextResponse.redirect(new URL("/entrar/bluesky", url.origin));
     }
     const response = NextResponse.redirect(new URL(user.created ? "/?cuenta=idioma" : "/", url.origin));
     response.headers.set("Set-Cookie", sessionCookie(token));
