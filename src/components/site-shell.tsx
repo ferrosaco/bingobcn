@@ -21,6 +21,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <div className="site-shell">
         {children}
         <nav className="site-nav" aria-label="Secciones">
+          <p className="site-nav-brand">Bingo BCN</p>
           {TABS.map((tab) => {
             const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
             const Icon = tab.icon;

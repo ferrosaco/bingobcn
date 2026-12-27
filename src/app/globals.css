@@ -170,6 +170,27 @@
   .board-layout {
     display: contents;
   }
+
+  .sheet-shadow {
+    order: 1;
+    grid-column: 1;
+  }
+
+  .titles {
+    order: 2;
+    grid-column: 2;
+  }
+
+  .answers-bar {
+    order: 3;
+  }
+
+  .fine-print,
+  .preview,
+  .license-panel,
+  .credits {
+    order: 4;
+  }
 }
 
 .intro h1 {
@@ -3145,6 +3166,10 @@ select.editorial-input option {
   border-top: 1px solid #b7dcea;
 }
 
+.site-nav-brand {
+  display: none;
+}
+
 .site-tab {
   display: flex;
   flex-direction: column;
@@ -3432,6 +3457,18 @@ a.username-label:hover {
   gap: 6px;
 }
 
+.account-social-logos .credit-logo {
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.account-social-logos .credit-logo-instagram {
+  /* El trazo llega al borde del viewBox; un poco de aire evita el corte a la derecha. */
+  padding: 1px;
+  box-sizing: content-box;
+}
+
 .account-verify-icon {
   width: 1.15em;
   height: 1.15em;
@@ -3484,4 +3521,63 @@ a.tool-btn {
   gap: 6px;
   text-decoration: none;
   border-radius: 10px;
+}
+
+@media (min-width: 960px) {
+  .site-shell {
+    padding-bottom: 0;
+    padding-left: 248px;
+  }
+
+  .site-nav {
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    width: 248px;
+    padding: 18px 12px 24px;
+    border-top: 0;
+    border-right: 1px solid #b7dcea;
+  }
+
+  .site-nav-brand {
+    display: block;
+    margin: 4px 12px 18px;
+    color: #17324c;
+    font-family: var(--font-display), "Lilita One", sans-serif;
+    font-size: 1.55rem;
+    letter-spacing: 0.01em;
+  }
+
+  .site-tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 1.05rem;
+  }
+
+  .site-tab svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .site-tab-bingo svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .bingo-column {
+    padding-bottom: 40px;
+  }
+
+  .to-top {
+    bottom: 24px;
+  }
 }
