@@ -4,7 +4,7 @@
   <img src="public/bingo-barcelona.png" alt="Ejemplo de bingo" width="700" />
 </p>
 
-Generador de cartones de bingo para el Manga BCN. La web publicada está en [https://bingobcn.eu](https://bingobcn.eu).
+Generador de cartones de bingo para el Manga BCN. La web publicada está en [https://bingobcn.eu](https://bingobcn.eu). El icono de la pestaña, de favoritos y de la pantalla de inicio es la B roja sobre fondo azul.
 
 ## Qué hace
 
