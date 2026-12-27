@@ -517,7 +517,16 @@ export function BingoApp() {
       await navigator.clipboard.writeText(text);
       setNotice(withId ? "Listado con ID copiado." : "Listado copiado.");
     } catch {
-      setNotice("No se ha podido copiar el listado.");
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      document.body.appendChild(area);
+      area.select();
+      const copied = document.execCommand("copy");
+      area.remove();
+      setNotice(copied ? (withId ? "Listado con ID copiado." : "Listado copiado.") : "No se ha podido copiar el listado.");
     }
   }
 
