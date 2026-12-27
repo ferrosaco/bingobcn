@@ -198,8 +198,11 @@ export function MangaSheet({
                     <span>{manga.volumes === 1 ? t("sheet.volumeOne") : t("sheet.volumeMany")}</span>
                   </p>
                 ) : null}
-                {manga.demographic ? <p className="manga-sheet-demographic">{manga.demographic}</p> : null}
-                {state ? <p className="manga-sheet-state">{state}</p> : null}
+                {manga.demographic || state ? (
+                  <p className="manga-sheet-state">
+                    {[manga.demographic, state].filter(Boolean).join(" · ")}
+                  </p>
+                ) : null}
                 {published ? <p className="manga-sheet-dates">{published}</p> : null}
               </div>
             </div>
