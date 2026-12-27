@@ -1,6 +1,7 @@
 import * as webpush from "web-push";
 
-import { pushForUsers } from "@/lib/server/store";
+import { sendNativePush } from "@/lib/server/push-native";
+import { pushDevices, pushForUsers } from "@/lib/server/store";
 
 function configured(): boolean {
   return Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
@@ -36,4 +37,8 @@ export async function sendPush(
     }),
   );
   return sent;
+}
+
+export async function sendAppPush(userIds: string[] | "all", payload: { title: string; body: string }) {
+  return sendNativePush(await pushDevices(userIds), payload);
 }

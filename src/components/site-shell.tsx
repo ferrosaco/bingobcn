@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Bell, Check, Dices, Languages, List, Rss, User } from "lucide-react";
 
 import { AccountProvider, useAccount } from "@/components/account-session";
+import { AppPush } from "@/components/app-push";
 import { UsernameLabel } from "@/components/username-label";
 import { useI18n } from "@/i18n/language";
 
@@ -84,6 +85,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <AccountProvider>
       <div className="site-shell">
+        <AppPush />
         {children}
         <SiteNav />
       </div>

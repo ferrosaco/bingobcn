@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { likePushBody, PUSH_TITLE } from "@/lib/server/push-copy";
+import { sendAppPush } from "@/lib/server/push";
 import { currentUser } from "@/lib/server/session";
 import { accountsReady, setLike } from "@/lib/server/store";
 
@@ -14,7 +16,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Falta la publicación." }, { status: 400 });
   }
   try {
-    await setLike(user.id, body.targetType, body.targetId, body.like !== false);
+    const result = await setLike(user.id, body.targetType, body.targetId, body.like !== false);
+    if (result.created) {
+      await sendAppPush([result.ownerId], {
+        title: PUSH_TITLE,
+        body: likePushBody(user.username, body.targetType),
+      });
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json(

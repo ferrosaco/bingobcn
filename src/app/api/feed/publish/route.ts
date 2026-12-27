@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 import { editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { scoreBoard } from "@/lib/score";
-import { sendPush } from "@/lib/server/push";
+import { sendAppPush, sendPush } from "@/lib/server/push";
+import { hitPushBody, PUSH_TITLE } from "@/lib/server/push-copy";
 import { currentUser } from "@/lib/server/session";
 import { accountsReady, deletePublishedBoards, followerIds, publishBoard } from "@/lib/server/store";
 
@@ -75,10 +76,9 @@ export async function POST(request: Request) {
   });
   if (newHits.length > 0) {
     const followers = await followerIds(user.id);
-    await sendPush(followers, {
-      title: "Bingo Barcelona",
-      body: `@${user.username} ha acertado ${newHits[0]}${newHits.length > 1 ? ` y ${newHits.length - 1} más` : ""}.`,
-    });
+    const payload = { title: PUSH_TITLE, body: hitPushBody(user.username, newHits) };
+    await sendPush(followers, payload);
+    await sendAppPush(followers, payload);
   }
   return NextResponse.json({ board });
 }

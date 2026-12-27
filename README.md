@@ -38,11 +38,14 @@ En producción hace falta `DATABASE_URL` (Postgres). Sin esa variable la web sig
 - Usuario y contraseña: no necesita más claves.
 - Bluesky: el cliente OAuth usa `https://bingobcn.eu/oauth/client-metadata.json`.
 - Google: `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, con retorno en `https://bingobcn.eu/api/auth/google/callback`.
-- Avisos: `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`. Para avisar de una licencia nueva, `POST /api/admin/announce` con `Authorization: Bearer ADMIN_TOKEN`.
+- Avisos de la web: `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`.
+- Avisos de las apps: en iOS, `APNS_KEY_ID`, `APNS_TEAM_ID` y `APNS_PRIVATE_KEY`. En Android, `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL` y `FCM_PRIVATE_KEY`, más `google-services.json` dentro de `android/app/`.
+- Para avisar de que una editorial ha anunciado licencias, `POST /api/admin/announce` con `Authorization: Bearer ADMIN_TOKEN` y `{ "editorial": "Nombre" }`.
+- Para un aviso con tu propio texto, el mismo envío con `{ "text": "El texto" }`. Si quieres otro título, añade `"title"`.
 
 ## Apps
 
-Las carpetas `android/` e `ios/` envuelven [https://bingobcn.eu](https://bingobcn.eu).
+Las carpetas `android/` e `ios/` envuelven [https://bingobcn.eu](https://bingobcn.eu). Las notificaciones push de seguidores, likes, aciertos y anuncios salen solo en esas apps. La web no las pide.
 
 ```bash
 npx cap sync

@@ -98,8 +98,11 @@ type StoreData = {
     updatedAt: string;
   }[];
   push: { userId: string; endpoint: string; keys: { p256dh: string; auth: string } }[];
+  devices: { token: string; platform: "ios" | "android"; userId: string | null }[];
   kv: { key: string; value: unknown; expiresAt: number }[];
 };
+
+export type PushDevice = { token: string; platform: "ios" | "android"; userId: string | null };
 
 const FILE = path.join(process.cwd(), "data", "runtime-store.json");
 
@@ -128,7 +131,7 @@ export function accountsReady(): boolean {
 }
 
 function emptyStore(): StoreData {
-  return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], hits: [], wishlists: [], accountBoards: [], push: [], kv: [] };
+  return { users: [], sessions: [], follows: [], boards: [], posts: [], likes: [], hits: [], wishlists: [], accountBoards: [], push: [], devices: [], kv: [] };
 }
 
 async function readFileStore(): Promise<StoreData> {
@@ -145,6 +148,7 @@ async function readFileStoreUnlocked(): Promise<StoreData> {
     data.wishlists ??= [];
     data.accountBoards ??= [];
     data.kv ??= [];
+    data.devices ??= [];
     let dirty = false;
     for (const user of data.users) {
       if (user.blueskyDid && user.displayName !== user.username) {
@@ -280,6 +284,12 @@ async function applySchema(db: Pool): Promise<void> {
       user_id TEXT NOT NULL,
       p256dh TEXT NOT NULL,
       auth TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS push_devices (
+      token TEXT PRIMARY KEY,
+      platform TEXT NOT NULL,
+      user_id TEXT,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS kv (
       key TEXT PRIMARY KEY,
@@ -766,7 +776,11 @@ export async function listBoards(options: { year?: number; followerId?: string }
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function setFollow(followerId: string, username: string, follow: boolean): Promise<void> {
+export async function setFollow(
+  followerId: string,
+  username: string,
+  follow: boolean,
+): Promise<{ followeeId: string; created: boolean }> {
   const clean = username.trim().toLocaleLowerCase("es");
   const db = database();
   if (db) {
@@ -776,24 +790,26 @@ export async function setFollow(followerId: string, username: string, follow: bo
     if (!followeeId) throw new Error("No hay nadie con ese usuario.");
     if (followeeId === followerId) throw new Error("No puedes seguirte a ti.");
     if (follow) {
-      await db.query(
+      const inserted = await db.query(
         "INSERT INTO follows (follower_id, followee_id, created_at) VALUES ($1, $2, NOW()) ON CONFLICT DO NOTHING",
         [followerId, followeeId],
       );
-    } else {
-      await db.query("DELETE FROM follows WHERE follower_id = $1 AND followee_id = $2", [followerId, followeeId]);
+      return { followeeId, created: (inserted.rowCount ?? 0) > 0 };
     }
-    return;
+    await db.query("DELETE FROM follows WHERE follower_id = $1 AND followee_id = $2", [followerId, followeeId]);
+    return { followeeId, created: false };
   }
   const data = await readFileStore();
   const target = data.users.find((user) => user.username === clean);
   if (!target) throw new Error("No hay nadie con ese usuario.");
   if (target.id === followerId) throw new Error("No puedes seguirte a ti.");
+  const already = data.follows.some((item) => item.followerId === followerId && item.followeeId === target.id);
   data.follows = data.follows.filter(
     (item) => !(item.followerId === followerId && item.followeeId === target.id),
   );
   if (follow) data.follows.push({ followerId, followeeId: target.id, createdAt: new Date().toISOString() });
   await writeFileStore(data);
+  return { followeeId: target.id, created: follow && !already };
 }
 
 export async function listFollowing(userId: string): Promise<PublicUser[]> {
@@ -849,6 +865,57 @@ export async function followerIds(userId: string): Promise<string[]> {
   }
   const data = await readFileStore();
   return data.follows.filter((item) => item.followeeId === userId).map((item) => item.followerId);
+}
+
+export async function savePushDevice(token: string, platform: "ios" | "android", userId: string | null) {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    await db.query(
+      `INSERT INTO push_devices (token, platform, user_id, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (token) DO UPDATE SET platform = EXCLUDED.platform, user_id = EXCLUDED.user_id, updated_at = NOW()`,
+      [token, platform, userId],
+    );
+    return;
+  }
+  const data = await readFileStore();
+  data.devices = (data.devices ?? []).filter((item) => item.token !== token);
+  data.devices.push({ token, platform, userId });
+  await writeFileStore(data);
+}
+
+export async function deletePushDevice(token: string) {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    await db.query("DELETE FROM push_devices WHERE token = $1", [token]);
+    return;
+  }
+  const data = await readFileStore();
+  data.devices = (data.devices ?? []).filter((item) => item.token !== token);
+  await writeFileStore(data);
+}
+
+export async function pushDevices(userIds: string[] | "all"): Promise<PushDevice[]> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result =
+      userIds === "all"
+        ? await db.query("SELECT token, platform, user_id FROM push_devices")
+        : userIds.length === 0
+          ? { rows: [] }
+          : await db.query("SELECT token, platform, user_id FROM push_devices WHERE user_id = ANY($1)", [userIds]);
+    return result.rows.map((row) => ({
+      token: row.token as string,
+      platform: row.platform === "android" ? "android" : "ios",
+      userId: (row.user_id as string | null) ?? null,
+    }));
+  }
+  const data = await readFileStore();
+  const devices = data.devices ?? [];
+  return userIds === "all" ? devices : devices.filter((item) => item.userId && userIds.includes(item.userId));
 }
 
 export async function savePush(userId: string, endpoint: string, keys: { p256dh: string; auth: string }) {
@@ -982,7 +1049,7 @@ export async function setLike(
   targetType: "board" | "post",
   targetId: string,
   like: boolean,
-): Promise<void> {
+): Promise<{ ownerId: string; created: boolean }> {
   const db = database();
   let ownerId = "";
   if (db) {
@@ -1003,25 +1070,29 @@ export async function setLike(
   if (ownerId === userId) throw new Error("No puedes dar like a lo tuyo.");
   if (db) {
     if (like) {
-      await db.query(
+      const inserted = await db.query(
         "INSERT INTO likes (user_id, target_type, target_id, created_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT DO NOTHING",
         [userId, targetType, targetId],
       );
-    } else {
-      await db.query("DELETE FROM likes WHERE user_id = $1 AND target_type = $2 AND target_id = $3", [
-        userId,
-        targetType,
-        targetId,
-      ]);
+      return { ownerId, created: (inserted.rowCount ?? 0) > 0 };
     }
-    return;
+    await db.query("DELETE FROM likes WHERE user_id = $1 AND target_type = $2 AND target_id = $3", [
+      userId,
+      targetType,
+      targetId,
+    ]);
+    return { ownerId, created: false };
   }
   const data = await readFileStore();
+  const already = data.likes.some(
+    (item) => item.userId === userId && item.targetType === targetType && item.targetId === targetId,
+  );
   data.likes = data.likes.filter(
     (item) => !(item.userId === userId && item.targetType === targetType && item.targetId === targetId),
   );
   if (like) data.likes.push({ userId, targetType, targetId, createdAt: new Date().toISOString() });
   await writeFileStore(data);
+  return { ownerId, created: like && !already };
 }
 
 const WISH_MERGE_MS = 5 * 60 * 1000;
@@ -1692,6 +1763,7 @@ export async function deleteAccount(userId: string): Promise<void> {
     await db.query("DELETE FROM account_boards WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM follows WHERE follower_id = $1 OR followee_id = $1", [userId]);
     await db.query("DELETE FROM push_subscriptions WHERE user_id = $1", [userId]);
+    await db.query("UPDATE push_devices SET user_id = NULL WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM users WHERE id = $1", [userId]);
     return;
@@ -1708,6 +1780,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   data.wishlists = data.wishlists.filter((item) => item.userId !== userId);
   data.accountBoards = data.accountBoards.filter((item) => item.userId !== userId);
   data.push = data.push.filter((item) => item.userId !== userId);
+  data.devices = (data.devices ?? []).map((item) => (item.userId === userId ? { ...item, userId: null } : item));
   data.likes = data.likes.filter(
     (like) =>
       like.userId !== userId &&
