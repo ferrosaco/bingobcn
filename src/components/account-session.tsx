@@ -16,6 +16,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { InstagramMark, TikTokMark, UsernameLabel, VerifiedMark, XMark } from "@/components/username-label";
 import { RichText, useI18n } from "@/i18n/language";
 import { LANGS, isLang, type Lang } from "@/i18n/translate";
+import { startAppBlueskyLogin } from "@/lib/bluesky-app-login";
 import { inNativeApp } from "@/lib/native-app";
 
 function foldUsername(value: string): string {
@@ -418,7 +419,18 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     variant="outline"
                     disabled={!accountsOpen}
                     onClick={() => {
-                      window.location.href = inNativeApp() ? "/api/auth/bluesky?app=1" : "/api/auth/bluesky";
+                      if (!inNativeApp()) {
+                        window.location.href = "/api/auth/bluesky";
+                        return;
+                      }
+                      setNotice(null);
+                      void startAppBlueskyLogin()
+                        .then((redirect) => {
+                          window.location.href = redirect;
+                        })
+                        .catch(() => {
+                          setNotice(t("account.signInFailed"));
+                        });
                     }}
                   >
                     <BlueskyLogo />
