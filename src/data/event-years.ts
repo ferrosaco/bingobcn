@@ -57,6 +57,9 @@ export const EDITIONS: Record<EventYear, EventEdition> = {
 /** Tomodomo's 2027 licenses were added after the other provisional announcements. */
 export const TOMODOMO_ANNOUNCED_AT = "2026-12-27T11:29:00.000Z";
 
+/** Sekai's two provisional 2027 licenses, announced again to test notification language. */
+export const SEKAI_ANNOUNCED_AT = "2026-12-27T20:33:00.000Z";
+
 /** Ivrea's provisional 2027 licenses, added to test a hit notification. */
 export const IVREA_ANNOUNCED_AT = "2026-12-27T15:22:00.000Z";
 
@@ -70,6 +73,7 @@ export function editionFor(year: EventYear): EventEdition {
 
 export function announcedAtFor(year: EventYear, editorial: string): string {
   if (year === 2027 && editorial === "Ediciones Tomodomo") return TOMODOMO_ANNOUNCED_AT;
+  if (year === 2027 && editorial === "Sekai Editorial") return SEKAI_ANNOUNCED_AT;
   if (year === 2027 && editorial === "Ivrea") return IVREA_ANNOUNCED_AT;
   return editionFor(year).announcedAt;
 }
