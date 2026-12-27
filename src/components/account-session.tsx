@@ -237,7 +237,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     <InstagramMark />
                     <TikTokMark />
                   </span>
-                  Redes sociales
+                  Vincular redes sociales
                 </Button>
                 <Button
                   type="button"
