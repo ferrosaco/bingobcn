@@ -104,6 +104,7 @@ export type AnilistDetail = {
   favourites: number | null;
   tags: { name: string; rank: number | null }[];
   demographic: string | null;
+  love: string | null;
   staff: { role: string; name: string }[];
   relations: { id: number; relation: string; title: string; format: string | null; type: string | null }[];
   links: { site: string; url: string }[];
@@ -147,16 +148,13 @@ const LOVE_LABELS: Record<string, string> = {
   Yuri: "Yuri",
 };
 
-function sheetDemographic(
-  tags: { name: string; rank: number | null }[],
-  demographic: string | null,
-): string | null {
+function loveLabel(tags: { name: string; rank: number | null }[]): string | null {
   const love = tags
     .filter((tag) => LOVE_LABELS[tag.name] && (tag.rank ?? 0) >= 70)
     .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0) || a.name.localeCompare(b.name));
   const top = love[0];
-  if (!top) return demographic;
-  return LOVE_LABELS[top.name] ?? demographic;
+  if (!top) return null;
+  return LOVE_LABELS[top.name] ?? null;
 }
 
 function plain(text: string | null | undefined): string {
@@ -363,10 +361,8 @@ export async function mangaDetail(id: number): Promise<AnilistDetail | null> {
     tags: (media.tags ?? [])
       .filter((tag) => tag.name && !tag.isMediaSpoiler)
       .map((tag) => ({ name: tag.name, rank: tag.rank })),
-    demographic: sheetDemographic(
-      (media.tags ?? []).filter((tag) => tag.name && !tag.isMediaSpoiler),
-      topDemographic(media.tags ?? []),
-    ),
+    demographic: topDemographic(media.tags ?? []),
+    love: loveLabel((media.tags ?? []).filter((tag) => tag.name && !tag.isMediaSpoiler)),
     staff: (media.staff?.edges ?? [])
       .map((edge) => ({ role: edge.role?.trim() || "", name: edge.node?.name?.full?.trim() || "" }))
       .filter((edge) => edge.name),
