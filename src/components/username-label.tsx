@@ -90,9 +90,13 @@ export function UsernameLabel({
   const content = (
     <>
       @{shortName ?? username}
-      {shortName ? <BlueskyMark /> : null}
-      {social ? <SocialMark network={social.network} /> : null}
-      {verified ? <VerifiedMark /> : null}
+      {shortName || social || verified ? (
+        <span className="username-marks">
+          {shortName ? <BlueskyMark /> : null}
+          {social ? <SocialMark network={social.network} /> : null}
+          {verified ? <VerifiedMark /> : null}
+        </span>
+      ) : null}
       {editorialLogo ? (
         <span
           className="username-editorial-chip"

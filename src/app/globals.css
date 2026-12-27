@@ -3388,6 +3388,12 @@ a.username-label:hover {
   text-decoration: underline;
 }
 
+.username-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
 .username-bsky,
 .username-social,
 .username-verified {
