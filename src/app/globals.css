@@ -3174,7 +3174,7 @@ button.site-tab {
   border: 0;
   background: transparent;
   cursor: pointer;
-  font: inherit;
+  font-family: inherit;
 }
 
 .site-tab {
@@ -3540,7 +3540,7 @@ a.tool-btn {
 @media (min-width: 960px) {
   .site-shell {
     padding-bottom: 0;
-    padding-left: 248px;
+    padding-left: 288px;
   }
 
   .site-nav {
@@ -3552,10 +3552,22 @@ a.tool-btn {
     flex-direction: column;
     align-items: stretch;
     gap: 4px;
-    width: 248px;
+    width: 288px;
     padding: 18px 12px 24px;
     border-top: 0;
     border-right: 1px solid #b7dcea;
+  }
+
+  .site-tab-bingo {
+    order: -1;
+  }
+
+  .site-tab:hover {
+    background: #f4fbfe;
+  }
+
+  .site-tab-bingo:hover {
+    background: #fff4f5;
   }
 
   .site-tab.site-tab-desktop {
@@ -3573,6 +3585,13 @@ a.tool-btn {
 
   .site-tab-account .username-label {
     max-width: 100%;
+  }
+
+  .site-tab .username-bsky,
+  .site-tab .username-social,
+  .site-tab .username-verified {
+    width: 0.95em;
+    height: 0.95em;
   }
 
   .profile-button,
