@@ -965,6 +965,48 @@ select.editorial-input option {
   font-weight: 800;
 }
 
+.hits-logos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.hits-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.hits-logo img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-height: 22px;
+  max-width: 88px;
+  object-fit: contain;
+}
+
+.hits-logo img.is-ink {
+  filter: brightness(0);
+}
+
+.hits-logo span {
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.hits-logo.is-ink span {
+  color: #111111;
+}
+
 .hits-group {
   background: #ffffff;
   border-radius: 16px;
@@ -2150,6 +2192,14 @@ select.editorial-input option {
   color: #1185fe;
 }
 
+.credit-logo-instagram {
+  color: #e4405f;
+}
+
+.credit-logo-tiktok {
+  color: #111111;
+}
+
 .credit a:hover {
   text-decoration: underline;
 }
@@ -3333,9 +3383,48 @@ a.username-label:hover {
   text-decoration: underline;
 }
 
-.username-bsky {
+.username-bsky,
+.username-social,
+.username-verified {
   width: 0.95em;
   height: 0.95em;
+}
+
+.username-verified {
+  color: #1d9bf0;
+}
+
+.username-editorial-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.15em;
+  padding: 0 0.28em;
+  border-radius: 0.28em;
+}
+
+.username-editorial {
+  display: block;
+  width: auto;
+  height: 0.85em;
+  max-width: 3.2em;
+  object-fit: contain;
+}
+
+.username-editorial.is-ink {
+  filter: brightness(0);
+}
+
+.account-social-logos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-verify-icon {
+  width: 1.05em;
+  height: 1.05em;
+  color: #1d9bf0;
 }
 
 .account-friends {

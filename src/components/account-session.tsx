@@ -10,10 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Bell, User } from "lucide-react";
+import { BadgeCheck, Bell, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { UsernameLabel } from "@/components/username-label";
+import { InstagramMark, TikTokMark, UsernameLabel, XMark } from "@/components/username-label";
 
 function foldUsername(value: string): string {
   return value
@@ -82,6 +82,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [xOpen, setXOpen] = useState(false);
   const [xCode, setXCode] = useState("");
+  const [verifyOpen, setVerifyOpen] = useState(false);
   const [following, setFollowing] = useState<AccountUser[]>([]);
   const [followers, setFollowers] = useState<AccountUser[]>([]);
   const [friendsNotice, setFriendsNotice] = useState<string | null>(null);
@@ -231,8 +232,20 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     setXOpen(true);
                   }}
                 >
-                  <XLogo />
-                  Vincular con X
+                  <span className="account-social-logos">
+                    <XMark />
+                    <InstagramMark />
+                    <TikTokMark />
+                  </span>
+                  Redes sociales
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setVerifyOpen(true)}
+                >
+                  <BadgeCheck className="account-verify-icon" />
+                  Conseguir insignia de verificación
                 </Button>
                 <Button
                   type="button"
@@ -437,13 +450,13 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       <Dialog open={xOpen} onOpenChange={setXOpen}>
         <DialogContent className="account-dialog">
           <DialogHeader>
-            <DialogTitle>Vincular con X</DialogTitle>
-            <DialogDescription className="sr-only">Código para vincular la cuenta de X</DialogDescription>
+            <DialogTitle>Redes sociales</DialogTitle>
+            <DialogDescription className="sr-only">Código para vincular una red social</DialogDescription>
           </DialogHeader>
           <p className="x-link-code">{xCode}</p>
           <div className="x-link-copy">
             <p>
-              ¡Hola! Si quieres que aparezca enlazada tu cuenta de X, mándame captura de esta pantalla a{" "}
+              ¡Hola! Si quieres que aparezca enlazada tu red social, mándame captura de esta pantalla a{" "}
               <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
                 @jerdieh en X por MD.
               </a>{" "}
@@ -451,8 +464,27 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
               ofrezco a mano y puedo tardar, así que ten paciencia. ^^’
             </p>
             <p>
-              Por favor, ten en cuenta que no podré enlazar tu cuenta de X si has creado la cuenta con Bluesky. Tampoco
-              puedo enlazar tu Bluesky manualmente; si quieres hacerlo, borra tu cuenta y créala de nuevo con Bluesky.
+              Por favor, ten en cuenta que solo se puede vincular una red social. No podré enlazar otra red si has
+              creado la cuenta con Bluesky. Tampoco puedo enlazar tu Bluesky manualmente; si quieres hacerlo, borra tu
+              cuenta y créala de nuevo con Bluesky.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={verifyOpen} onOpenChange={setVerifyOpen}>
+        <DialogContent className="account-dialog">
+          <DialogHeader>
+            <DialogTitle>Conseguir insignia de verificación</DialogTitle>
+            <DialogDescription className="sr-only">Cómo pedir la insignia de verificación</DialogDescription>
+          </DialogHeader>
+          <div className="x-link-copy">
+            <p>
+              Si eres creador de contenido, o si trabajas o representas a alguna editorial, déjame un MD a{" "}
+              <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
+                @jerdieh en X por MD
+              </a>{" "}
+              y al lado de tu nombre de usuario se verá la insignia de verificación y, en su caso, el logo de la
+              editorial afiliada.
             </p>
           </div>
         </DialogContent>
@@ -482,7 +514,7 @@ function FriendGroup({
         const added = following.some((friend) => friend.username === person.username);
         return (
           <div className="friend-row" key={person.id}>
-            <UsernameLabel username={person.username} />
+            <UsernameLabel username={person.username} link />
             <Button type="button" variant="outline" onClick={() => onFollow(person.username, !added)}>
               {added ? "Dejar de seguir" : "Seguir"}
             </Button>

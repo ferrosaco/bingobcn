@@ -43,6 +43,7 @@ export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEd
   }, [focusEditorial, year, groups.length]);
 
   const announced = groups.reduce((total, group) => total + group.items.length, 0);
+  const announcedGroups = groups.filter((group) => group.items.length > 0);
   const previousYear = (year - 1) as PastYear | 2026;
   const previous =
     previousYear === 2026
@@ -71,6 +72,35 @@ export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEd
         )}
       </p>
       )}
+      {announcedGroups.length > 0 ? (
+        <div className="hits-logos" aria-label="Editoriales que han anunciado">
+          {announcedGroups.map((group) => {
+            const logo = publisherLogo(group.editorial);
+            const ink = publisherLogoInk(group.editorial);
+            return (
+              <button
+                type="button"
+                className={ink === "black" ? "hits-logo is-ink" : "hits-logo"}
+                style={{ background: publisherColor(group.editorial) }}
+                key={group.editorial}
+                aria-label={`Ir a ${group.editorial}`}
+                onClick={() => {
+                  document
+                    .getElementById(`editorial-${publisherAnchor(group.editorial)}`)
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                {logo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logo} alt="" className={ink === "black" ? "is-ink" : undefined} />
+                ) : (
+                  <span>{group.editorial}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       {groups.map((group) => {
         const logo = publisherLogo(group.editorial);
         const previousCount = previousPublisherCount(year, group.editorial);
