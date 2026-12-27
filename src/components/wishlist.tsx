@@ -232,6 +232,13 @@ export function Wishlist({ year }: { year: EventYear }) {
       const blob = await domToBlob(node, {
         scale: 2,
         backgroundColor: "#e7f7fc",
+        style: {
+          position: "relative",
+          left: "0px",
+          top: "0px",
+          opacity: "1",
+          transform: "none",
+        },
       });
       if (!blob) throw new Error("export vacía");
       const url = URL.createObjectURL(blob);

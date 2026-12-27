@@ -53,6 +53,26 @@ function customEditorialFlags(values: string[]): boolean[] {
   return values.map((value) => value !== "" && !isPublisher(value));
 }
 
+function syncCloneFields(source: HTMLElement, clone: HTMLElement) {
+  const from = source.querySelectorAll("input, textarea, select");
+  const to = clone.querySelectorAll("input, textarea, select");
+  from.forEach((field, index) => {
+    const copy = to[index];
+    if (field instanceof HTMLInputElement && copy instanceof HTMLInputElement) {
+      copy.value = field.value;
+      copy.checked = field.checked;
+      return;
+    }
+    if (field instanceof HTMLTextAreaElement && copy instanceof HTMLTextAreaElement) {
+      copy.value = field.value;
+      return;
+    }
+    if (field instanceof HTMLSelectElement && copy instanceof HTMLSelectElement) {
+      copy.value = field.value;
+    }
+  });
+}
+
 function EditorialBand({ name, correct }: { name: string; correct: boolean }) {
   const logo = publisherLogo(name);
   const [failed, setFailed] = useState(false);
@@ -612,12 +632,23 @@ export function BingoApp() {
 
   async function exportCard() {
     const includeTitles = titles.some((title) => title.trim() !== "");
+    const source = includeTitles ? layoutRef.current : sheetRef.current;
+    if (!source) return;
     flushSync(() => setExporting(true));
-    const node = includeTitles ? layoutRef.current : sheetRef.current;
-    if (!node) {
-      setExporting(false);
-      return;
+    const host = document.createElement("div");
+    host.className = "export-stage";
+    host.setAttribute("aria-hidden", "true");
+    const node = source.cloneNode(true) as HTMLElement;
+    syncCloneFields(source, node);
+    const box = source.getBoundingClientRect();
+    node.style.width = `${includeTitles ? 1280 : box.width}px`;
+    node.classList.add("is-exporting");
+    if (includeTitles) {
+      node.classList.add("has-titles");
+      node.querySelector(".sheet")?.classList.add("is-exporting");
     }
+    host.appendChild(node);
+    document.body.appendChild(host);
     setNotice(null);
     try {
       await document.fonts.ready;
@@ -637,6 +668,13 @@ export function BingoApp() {
       const blob = await domToBlob(node, {
         scale: 3,
         backgroundColor: includeTitles ? "#c2e3f2" : "#d4f2fb",
+        style: {
+          position: "relative",
+          left: "0px",
+          top: "0px",
+          opacity: "1",
+          transform: "none",
+        },
         fetchFn: async (url) => {
           const cover = covers.get(url);
           if (!cover) return false;
@@ -655,6 +693,7 @@ export function BingoApp() {
     } catch {
       setNotice(t("bingo.exportFailed"));
     } finally {
+      host.remove();
       setExporting(false);
     }
   }
@@ -707,18 +746,11 @@ export function BingoApp() {
           </p>
         ) : null}
 
-        <div
-          ref={layoutRef}
-          className={
-            exporting && titles.some((title) => title.trim() !== "")
-              ? "board-layout is-exporting has-titles"
-              : "board-layout"
-          }
-        >
+        <div ref={layoutRef} className="board-layout">
         <div className="sheet-shadow">
           <article
             ref={sheetRef}
-            className={exporting ? "sheet is-exporting" : "sheet"}
+            className="sheet"
             aria-label={t("bingo.sheet")}
           >
             <header className="sheet-header">

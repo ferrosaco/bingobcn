@@ -323,12 +323,37 @@
   display: none;
 }
 
-.board-layout.is-exporting.has-titles {
-  display: flex;
+.export-stage,
+.wishlist-poster-host {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 5;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+iframe[id^="__SANDBOX__"] {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  max-width: 0 !important;
+  max-height: 0 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+.board-layout.is-exporting.has-titles {
+  display: flex;
+  position: relative;
   width: 1280px;
   align-items: stretch;
   background: #c2e3f2;
@@ -1411,11 +1436,6 @@ select.editorial-input option {
   text-decoration: none;
 }
 
-.wishlist-poster-host {
-  position: fixed;
-  top: 0;
-  left: -10000px;
-}
 
 .wishlist-poster {
   box-sizing: border-box;
