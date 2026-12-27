@@ -437,7 +437,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                 <BlueskyLogo />
               </a>
             </p>
-            <p className="credit">
+            <p className="credit credit-translators">
               <RichText
                 text={t("account.translatedCa")}
                 slots={{

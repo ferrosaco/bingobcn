@@ -3365,6 +3365,10 @@ button.site-tab {
   font-size: 0.75rem;
 }
 
+.account-credits .credit-translators {
+  margin-top: 8px;
+}
+
 .bingo-column {
   padding-top: 16px;
   padding-bottom: 96px;

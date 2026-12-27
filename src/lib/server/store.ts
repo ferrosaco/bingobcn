@@ -5,6 +5,8 @@ import { promisify } from "node:util";
 
 import { Pool } from "pg";
 
+import { editionFor, isEventYear } from "@/data/event-years";
+
 const scrypt = promisify(scryptCb);
 
 export type PublicUser = {
@@ -1454,6 +1456,20 @@ function rankCounts(counts: Map<string, number>) {
     .map(([title, count]) => ({ title, count }));
 }
 
+function currentBoardHits(year: number, titles: unknown): string[] {
+  if (!isEventYear(year) || !Array.isArray(titles)) return [];
+  const licenses = editionFor(year).licenses;
+  const hits: string[] = [];
+  for (const title of titles) {
+    if (typeof title !== "string") continue;
+    const clean = title.trim();
+    if (!clean) continue;
+    const key = clean.toLocaleLowerCase("es");
+    if (licenses.some((license) => license.title.trim().toLocaleLowerCase("es") === key)) hits.push(clean);
+  }
+  return hits;
+}
+
 function wishTitlesOf(items: unknown, fallback: string): string[] {
   const titles: string[] = [];
   const seen = new Set<string>();
@@ -1484,7 +1500,7 @@ export async function licenseTops(year: number): Promise<{
   const db = database();
   if (db) {
     await ensureSchema(db);
-    const boards = await db.query("SELECT titles, hits FROM boards WHERE year = $1", [year]);
+    const boards = await db.query("SELECT titles FROM boards WHERE year = $1", [year]);
     for (const row of boards.rows) {
       const titles = Array.isArray(row.titles) ? row.titles : [];
       const seen = new Set<string>();
@@ -1493,10 +1509,8 @@ export async function licenseTops(year: number): Promise<{
         seen.add(title.trim());
         requested.set(title.trim(), (requested.get(title.trim()) ?? 0) + 1);
       }
-      const list = Array.isArray(row.hits) ? row.hits : [];
-      for (const title of list) {
-        if (typeof title !== "string" || !title.trim()) continue;
-        hits.set(title.trim(), (hits.get(title.trim()) ?? 0) + 1);
+      for (const title of currentBoardHits(year, titles)) {
+        hits.set(title, (hits.get(title) ?? 0) + 1);
       }
     }
     const wishes = await db.query("SELECT items, title FROM wishlist_posts WHERE year = $1", [year]);
@@ -1517,9 +1531,8 @@ export async function licenseTops(year: number): Promise<{
       }
     }
     for (const board of data.boards.filter((item) => item.year === year)) {
-      for (const title of board.hits) {
-        if (!title.trim()) continue;
-        hits.set(title.trim(), (hits.get(title.trim()) ?? 0) + 1);
+      for (const title of currentBoardHits(year, board.titles)) {
+        hits.set(title, (hits.get(title) ?? 0) + 1);
       }
     }
     for (const post of data.posts.filter((item) => item.year === year)) {
