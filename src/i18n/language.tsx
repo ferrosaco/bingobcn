@@ -49,6 +49,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
     setOpen(false);
+    void fetch("/api/account/language", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language: next }),
+    });
   }, []);
 
   const t = useCallback(
@@ -64,9 +69,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     [lang],
   );
 
+  const openLanguage = useCallback(() => setOpen(true), []);
+
   const value = useMemo(
-    () => ({ lang, t, te, setLang, openLanguage: () => setOpen(true) }),
-    [lang, t, te, setLang],
+    () => ({ lang, t, te, setLang, openLanguage }),
+    [lang, t, te, setLang, openLanguage],
   );
 
   return (

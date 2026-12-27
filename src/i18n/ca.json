@@ -335,5 +335,6 @@
   "account.verified": "",
   "error.badCover": "",
   "error.missingCover": "",
-  "anilist.untitled": ""
+  "anilist.untitled": "",
+  "account.language": ""
 }

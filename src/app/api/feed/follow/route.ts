@@ -12,7 +12,10 @@ export async function POST(request: Request) {
   try {
     const result = await setFollow(user.id, body.username ?? "", body.follow !== false);
     if (result.created) {
-      await sendAppPush([result.followeeId], { title: PUSH_TITLE, body: followPushBody(user.username) });
+      await sendAppPush([result.followeeId], (lang) => ({
+        title: PUSH_TITLE,
+        body: followPushBody(user.username, lang),
+      }));
     }
     return NextResponse.json({ ok: true });
   } catch (error) {

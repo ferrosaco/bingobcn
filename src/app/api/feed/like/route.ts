@@ -15,13 +15,14 @@ export async function POST(request: Request) {
   if ((body.targetType !== "board" && body.targetType !== "post") || !body.targetId) {
     return NextResponse.json({ error: "Falta la publicación." }, { status: 400 });
   }
+  const targetType = body.targetType;
   try {
-    const result = await setLike(user.id, body.targetType, body.targetId, body.like !== false);
+    const result = await setLike(user.id, targetType, body.targetId, body.like !== false);
     if (result.created) {
-      await sendAppPush([result.ownerId], {
+      await sendAppPush([result.ownerId], (lang) => ({
         title: PUSH_TITLE,
-        body: likePushBody(user.username, body.targetType),
-      });
+        body: likePushBody(user.username, targetType, lang),
+      }));
     }
     return NextResponse.json({ ok: true });
   } catch (error) {

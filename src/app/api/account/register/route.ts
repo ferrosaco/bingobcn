@@ -7,9 +7,9 @@ export async function POST(request: Request) {
   if (!accountsReady()) {
     return NextResponse.json({ error: "Las cuentas todavía no están abiertas en este servidor." }, { status: 503 });
   }
-  const body = (await request.json()) as { username?: string; password?: string };
+  const body = (await request.json()) as { username?: string; password?: string; language?: string };
   try {
-    const user = await createPasswordUser(body.username ?? "", body.password ?? "");
+    const user = await createPasswordUser(body.username ?? "", body.password ?? "", body.language ?? "es");
     const token = await createSession(user.id);
     const response = NextResponse.json({ user });
     response.headers.set("Set-Cookie", sessionCookie(token));

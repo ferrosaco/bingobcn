@@ -15,6 +15,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { InstagramMark, TikTokMark, UsernameLabel, VerifiedMark, XMark } from "@/components/username-label";
 import { RichText, useI18n } from "@/i18n/language";
+import { LANGS, isLang, type Lang } from "@/i18n/translate";
 
 function foldUsername(value: string): string {
   return value
@@ -79,6 +80,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [creating, setCreating] = useState(false);
+  const [signupLang, setSignupLang] = useState<Lang>("es");
   const [notice, setNotice] = useState<string | null>(null);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [xOpen, setXOpen] = useState(false);
@@ -89,7 +91,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [friendsNotice, setFriendsNotice] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
-  const { t, te, openLanguage } = useI18n();
+  const { t, te, openLanguage, lang, setLang } = useI18n();
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/account");
@@ -111,6 +113,16 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (!ready || !user) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("cuenta") !== "idioma") return;
+    openLanguage();
+    params.delete("cuenta");
+    const next = `${window.location.pathname}${params.size ? `?${params}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", next);
+  }, [ready, user, openLanguage]);
+
   const openAccount = useCallback((nextReason?: string) => {
     setReason(nextReason ?? null);
     setNotice(null);
@@ -127,7 +139,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     const response = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify(path === "/api/account/register" ? { username, password, language: signupLang } : { username, password }),
     });
     const data = (await response.json()) as { user?: AccountUser; error?: string };
     if (!response.ok || !data.user) {
@@ -346,6 +358,26 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                   autoComplete={creating ? "new-password" : "current-password"}
                 />
               </label>
+              {creating ? (
+                <label>
+                  {t("account.language")}
+                  <select
+                    value={signupLang}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      if (!isLang(next)) return;
+                      setSignupLang(next);
+                      setLang(next);
+                    }}
+                  >
+                    {LANGS.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               <div className="account-actions">
                 {creating ? (
                   <>
@@ -367,6 +399,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                       disabled={!accountsOpen}
                       onClick={() => {
                         setCreating(true);
+                        setSignupLang(lang);
                         setUsername((value) => foldUsername(value));
                         setNotice(null);
                       }}

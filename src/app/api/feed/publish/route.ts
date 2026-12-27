@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
+import type { Lang } from "@/i18n/translate";
 import { CELL_COUNT } from "@/lib/board";
 import { scoreBoard } from "@/lib/score";
 import { sendAppPush, sendPush } from "@/lib/server/push";
@@ -80,10 +81,16 @@ export async function POST(request: Request) {
   });
   if (newHits.length > 0) {
     const followers = await followerIds(user.id);
-    const payload = { title: PUSH_TITLE, body: hitPushBody(user.username, newHits) };
+    const payload = (lang: Lang) => ({
+      title: PUSH_TITLE,
+      body: hitPushBody(user.username, newHits, lang),
+    });
     await sendPush(followers, payload);
     await sendAppPush(followers, payload);
-    const own = { title: PUSH_TITLE, body: ownHitPushBody(newHits) };
+    const own = (lang: Lang) => ({
+      title: PUSH_TITLE,
+      body: ownHitPushBody(newHits, lang),
+    });
     await sendPush([user.id], own);
     await sendAppPush([user.id], own);
   }

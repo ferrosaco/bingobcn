@@ -14,7 +14,7 @@
   "lang.title": "Choose your language",
   "account.create": "Create account",
   "account.signInHint": "Sign in to save your bingo and your list, publish, and see your friends.",
-  "account.createHint": "Choose a username and a password. We do not ask for an email.",
+  "account.createHint": "Choose a username, a password, and the language for notices. We do not ask for an email.",
   "account.of": "Account of @{username}",
   "account.friends": "Friends",
   "account.linkSocial": "Link social networks",
@@ -335,5 +335,6 @@
   "account.verified": "Verified account",
   "error.badCover": "Invalid cover.",
   "error.missingCover": "The cover is missing.",
-  "anilist.untitled": "Untitled"
+  "anilist.untitled": "Untitled",
+  "account.language": "Language"
 }

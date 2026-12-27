@@ -14,7 +14,7 @@
   "lang.title": "Elige tu idioma",
   "account.create": "Crear cuenta",
   "account.signInHint": "Entra para guardar tu bingo y tu lista, publicar y ver a tus amigos.",
-  "account.createHint": "Elige un usuario y una contraseña. No pedimos correo.",
+  "account.createHint": "Elige un usuario, una contraseña y el idioma de los avisos. No pedimos correo.",
   "account.of": "Cuenta de @{username}",
   "account.friends": "Amigos",
   "account.linkSocial": "Vincular redes sociales",
@@ -335,5 +335,6 @@
   "account.verified": "Cuenta verificada",
   "error.badCover": "Portada no válida.",
   "error.missingCover": "Falta la portada.",
-  "anilist.untitled": "Sin título"
+  "anilist.untitled": "Sin título",
+  "account.language": "Idioma"
 }

@@ -9,13 +9,16 @@ export async function GET(request: Request) {
   try {
     const { session } = await blueskyClient(url.origin).callback(url.searchParams);
     const profile = await blueskyProfile(session.did);
+    const cookie = request.headers.get("cookie") ?? "";
+    const langMatch = /(?:^|;\s*)bingo-lang=([^;]+)/.exec(cookie);
     const user = await upsertSocialUser({
       username: profile.handle || session.did,
       displayName: profile.handle || session.did,
       blueskyDid: session.did,
+      language: langMatch?.[1] ? decodeURIComponent(langMatch[1]) : "es",
     });
     const token = await createSession(user.id);
-    const response = NextResponse.redirect(new URL("/", url.origin));
+    const response = NextResponse.redirect(new URL(user.created ? "/?cuenta=idioma" : "/", url.origin));
     response.headers.set("Set-Cookie", sessionCookie(token));
     return response;
   } catch {

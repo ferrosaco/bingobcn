@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { Pool } from "pg";
 
 import { editionFor, isEventYear } from "@/data/event-years";
+import { isLang, type Lang } from "@/i18n/translate";
 import { scoreBoard } from "@/lib/score";
 
 const scrypt = promisify(scryptCb);
@@ -77,7 +78,12 @@ type UserRecord = PublicUser & {
   passwordHash: string | null;
   googleId: string | null;
   blueskyDid: string | null;
+  language: Lang;
 };
+
+function accountLang(value: string | null | undefined): Lang {
+  return isLang(value) ? value : "es";
+}
 
 type StoreData = {
   users: UserRecord[];
@@ -157,6 +163,10 @@ async function readFileStoreUnlocked(): Promise<StoreData> {
         user.displayName = user.username;
         dirty = true;
       }
+      if (!isLang(user.language)) {
+        user.language = "es";
+        dirty = true;
+      }
     }
     const hitsBefore = data.hits.length;
     backfillFileHits(data);
@@ -210,8 +220,11 @@ async function applySchema(db: Pool): Promise<void> {
       display_name TEXT NOT NULL,
       password_hash TEXT,
       google_id TEXT UNIQUE,
-      bluesky_did TEXT UNIQUE
+      bluesky_did TEXT UNIQUE,
+      language TEXT NOT NULL DEFAULT 'es'
     );
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT 'es';
+    UPDATE users SET language = 'es' WHERE language IS NULL OR btrim(language) = '';
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
@@ -374,7 +387,7 @@ function socialUsername(username: string): string {
   return clean || "jugador";
 }
 
-export async function createPasswordUser(username: string, password: string): Promise<PublicUser> {
+export async function createPasswordUser(username: string, password: string, language: string = "es"): Promise<PublicUser> {
   const clean = foldUsername(username);
   if (!/^[a-z0-9]+(?:\.[a-z0-9]+)*$/.test(clean) || clean.length < 3 || clean.length > 24) {
     throw new Error("El usuario solo puede tener minúsculas sin tilde, números y puntos, entre 3 y 24 caracteres.");
@@ -390,14 +403,15 @@ export async function createPasswordUser(username: string, password: string): Pr
     passwordHash: await hashPassword(password),
     googleId: null,
     blueskyDid: null,
+    language: accountLang(language),
   };
   const db = database();
   if (db) {
     await ensureSchema(db);
     try {
       await db.query(
-        "INSERT INTO users (id, username, display_name, password_hash) VALUES ($1, $2, $3, $4)",
-        [user.id, user.username, user.displayName, user.passwordHash],
+        "INSERT INTO users (id, username, display_name, password_hash, language) VALUES ($1, $2, $3, $4, $5)",
+        [user.id, user.username, user.displayName, user.passwordHash, user.language],
       );
     } catch {
       throw new Error("Ese usuario ya existe.");
@@ -434,7 +448,8 @@ export async function upsertSocialUser(input: {
   displayName: string;
   googleId?: string;
   blueskyDid?: string;
-}): Promise<PublicUser> {
+  language?: string;
+}): Promise<PublicUser & { created: boolean }> {
   const db = database();
   const username = socialUsername(input.username);
   if (db) {
@@ -448,14 +463,19 @@ export async function upsertSocialUser(input: {
         const taken = await db.query("SELECT 1 FROM users WHERE username = $1 AND id <> $2", [username, row.id]);
         if (taken.rowCount === 0) {
           await db.query("UPDATE users SET username = $1, display_name = $1 WHERE id = $2", [username, row.id]);
-          return { id: row.id, username, displayName: username };
+          return { id: row.id, username, displayName: username, created: false };
         }
       }
       if (input.blueskyDid && row.display_name !== row.username) {
         await db.query("UPDATE users SET display_name = username WHERE id = $1", [row.id]);
-        return { id: row.id, username: row.username, displayName: row.username };
+        return { id: row.id, username: row.username, displayName: row.username, created: false };
       }
-      return { id: row.id, username: row.username, displayName: input.blueskyDid ? row.username : row.display_name };
+      return {
+        id: row.id,
+        username: row.username,
+        displayName: input.blueskyDid ? row.username : row.display_name,
+        created: false,
+      };
     }
     let candidate = username;
     for (let i = 0; i < 20; i += 1) {
@@ -466,10 +486,10 @@ export async function upsertSocialUser(input: {
     const id = randomBytes(12).toString("hex");
     const displayName = input.blueskyDid ? candidate : input.displayName;
     await db.query(
-      "INSERT INTO users (id, username, display_name, google_id, bluesky_did) VALUES ($1, $2, $3, $4, $5)",
-      [id, candidate, displayName, input.googleId ?? null, input.blueskyDid ?? null],
+      "INSERT INTO users (id, username, display_name, google_id, bluesky_did, language) VALUES ($1, $2, $3, $4, $5, $6)",
+      [id, candidate, displayName, input.googleId ?? null, input.blueskyDid ?? null, accountLang(input.language)],
     );
-    return { id, username: candidate, displayName };
+    return { id, username: candidate, displayName, created: true };
   }
   const data = await readFileStore();
   const found = data.users.find((user) =>
@@ -484,7 +504,7 @@ export async function upsertSocialUser(input: {
     }
     if (input.blueskyDid) found.displayName = found.username;
     await writeFileStore(data);
-    return publicUser(found);
+    return { ...publicUser(found), created: false };
   }
   let candidate = username;
   let n = 1;
@@ -499,10 +519,68 @@ export async function upsertSocialUser(input: {
     passwordHash: null,
     googleId: input.googleId ?? null,
     blueskyDid: input.blueskyDid ?? null,
+    language: accountLang(input.language),
   };
   data.users.push(user);
   await writeFileStore(data);
-  return publicUser(user);
+  return { ...publicUser(user), created: true };
+}
+
+export async function setUserLanguage(userId: string, language: string): Promise<Lang> {
+  const lang = accountLang(language);
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    await db.query("UPDATE users SET language = $1 WHERE id = $2", [lang, userId]);
+    return lang;
+  }
+  const data = await readFileStore();
+  const user = data.users.find((item) => item.id === userId);
+  if (user) {
+    user.language = lang;
+    await writeFileStore(data);
+  }
+  return lang;
+}
+
+export async function languagesForUsers(userIds: string[]): Promise<Map<string, Lang>> {
+  const langs = new Map<string, Lang>();
+  if (userIds.length === 0) return langs;
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query("SELECT id, language FROM users WHERE id = ANY($1)", [userIds]);
+    for (const row of result.rows) langs.set(row.id as string, accountLang(row.language as string));
+    return langs;
+  }
+  const data = await readFileStore();
+  for (const user of data.users) {
+    if (userIds.includes(user.id)) langs.set(user.id, accountLang(user.language));
+  }
+  return langs;
+}
+
+export async function listRegisteredAccounts(): Promise<{ username: string; language: Lang; via: string }[]> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query(
+      "SELECT username, language, google_id, bluesky_did, password_hash FROM users ORDER BY username",
+    );
+    return result.rows.map((row) => ({
+      username: row.username as string,
+      language: accountLang(row.language as string),
+      via: row.bluesky_did ? "Bluesky" : row.google_id ? "Google" : row.password_hash ? "usuario" : "cuenta",
+    }));
+  }
+  const data = await readFileStore();
+  return [...data.users]
+    .sort((a, b) => a.username.localeCompare(b.username, "es"))
+    .map((user) => ({
+      username: user.username,
+      language: accountLang(user.language),
+      via: user.blueskyDid ? "Bluesky" : user.googleId ? "Google" : user.passwordHash ? "usuario" : "cuenta",
+    }));
 }
 
 export async function createSession(userId: string): Promise<string> {

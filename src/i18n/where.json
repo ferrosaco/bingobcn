@@ -335,5 +335,6 @@
   "account.verified": "Insignia de verificación",
   "error.badCover": "Error al pedir una portada",
   "error.missingCover": "Error al pedir una portada",
+  "account.language": "Selector de idioma al crear la cuenta",
   "anilist.untitled": "Título de AniList cuando no hay nombre"
 }

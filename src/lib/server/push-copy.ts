@@ -1,29 +1,29 @@
-import es from "@/i18n/es.json";
+import { translate, type Lang } from "@/i18n/translate";
 
-function fill(template: string, vars: Record<string, string | number>) {
-  return template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ""));
+export function followPushBody(username: string, lang: Lang = "es") {
+  return `@${username} ${translate(lang, "notify.follows")}`;
 }
 
-export function followPushBody(username: string) {
-  return `@${username} ${es["notify.follows"]}`;
+export function likePushBody(username: string, targetType: "board" | "post", lang: Lang = "es") {
+  return translate(lang, targetType === "post" ? "notify.likedList" : "notify.likedBingo", { username });
 }
 
-export function likePushBody(username: string, targetType: "board" | "post") {
-  return fill(targetType === "post" ? es["notify.likedList"] : es["notify.likedBingo"], { username });
+export function hitPushBody(username: string, titles: string[], lang: Lang = "es") {
+  if (titles.length <= 1) return translate(lang, "push.hitOne", { username, title: titles[0] ?? "" });
+  return translate(lang, "push.hitMany", { username, title: titles[0] ?? "", count: titles.length - 1 });
 }
 
-export function hitPushBody(username: string, titles: string[]) {
-  if (titles.length <= 1) return fill(es["push.hitOne"], { username, title: titles[0] ?? "" });
-  return fill(es["push.hitMany"], { username, title: titles[0] ?? "", count: titles.length - 1 });
+export function ownHitPushBody(titles: string[], lang: Lang = "es") {
+  if (titles.length <= 1) return translate(lang, "push.ownHitOne", { title: titles[0] ?? "" });
+  return translate(lang, "push.ownHitMany", { title: titles[0] ?? "", count: titles.length - 1 });
 }
 
-export function ownHitPushBody(titles: string[]) {
-  if (titles.length <= 1) return fill(es["push.ownHitOne"], { title: titles[0] ?? "" });
-  return fill(es["push.ownHitMany"], { title: titles[0] ?? "", count: titles.length - 1 });
+export function announcePushBody(editorial: string, lang: Lang = "es") {
+  return translate(lang, "feed.announced", { editorial });
 }
 
-export function announcePushBody(editorial: string) {
-  return fill(es["feed.announced"], { editorial });
+export function newLicensePushTitle(lang: Lang = "es") {
+  return translate(lang, "push.newLicense");
 }
 
 export const PUSH_TITLE = "Bingo Barcelona";

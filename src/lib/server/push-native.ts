@@ -115,15 +115,15 @@ async function sendFcm(token: string, payload: PushPayload) {
   return false;
 }
 
-export async function sendNativePush(devices: PushDevice[], payload: PushPayload) {
+export async function sendNativePush(devices: (PushDevice & { payload: PushPayload })[]) {
   let sent = 0;
   await Promise.all(
     devices.map(async (device) => {
       try {
         const ok =
           device.platform === "android"
-            ? fcmReady() && (await sendFcm(device.token, payload))
-            : apnsReady() && (await sendApns(device.token, payload, "api.push.apple.com"));
+            ? fcmReady() && (await sendFcm(device.token, device.payload))
+            : apnsReady() && (await sendApns(device.token, device.payload, "api.push.apple.com"));
         if (ok) sent += 1;
       } catch {
         // A single device should not stop the rest.

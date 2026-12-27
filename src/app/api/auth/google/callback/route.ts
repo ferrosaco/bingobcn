@@ -32,13 +32,16 @@ export async function GET(request: Request) {
   if (!profileResponse.ok) return NextResponse.redirect(new URL("/?cuenta=error", url.origin));
   const profile = (await profileResponse.json()) as { sub?: string; name?: string };
   if (!profile.sub) return NextResponse.redirect(new URL("/?cuenta=error", url.origin));
+  const cookie = request.headers.get("cookie") ?? "";
+  const langMatch = /(?:^|;\s*)bingo-lang=([^;]+)/.exec(cookie);
   const user = await upsertSocialUser({
     username: (profile.name || "jugador").toLocaleLowerCase("es"),
     displayName: profile.name || "Jugador",
     googleId: profile.sub,
+    language: langMatch?.[1] ? decodeURIComponent(langMatch[1]) : "es",
   });
   const session = await createSession(user.id);
-  const response = NextResponse.redirect(new URL("/", url.origin));
+  const response = NextResponse.redirect(new URL(user.created ? "/?cuenta=idioma" : "/", url.origin));
   response.headers.set("Set-Cookie", sessionCookie(session));
   return response;
 }

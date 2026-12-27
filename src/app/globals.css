@@ -3096,13 +3096,15 @@ select.editorial-input option {
   font-weight: 800;
 }
 
-.account-form input {
+.account-form input,
+.account-form select {
   height: 42px;
   padding: 0 10px;
   border: 1px solid #c5e4ef;
   border-radius: 10px;
   font: inherit;
   font-weight: 600;
+  background: #fff;
 }
 
 .account-actions,
