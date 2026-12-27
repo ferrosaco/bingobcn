@@ -1,4 +1,7 @@
+"use client";
+
 import { licensesByPublisher } from "@/data/answers";
+import { useI18n } from "@/i18n/language";
 import { editionFor, type EventYear } from "@/data/event-years";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
 
@@ -106,6 +109,7 @@ function box(
 }
 
 export function LicenseTreemap({ year }: { year: EventYear }) {
+  const { t } = useI18n();
   const edition = editionFor(year);
   const entries = licensesByPublisher(edition.licenses, edition.quietPublishers)
     .filter((group) => group.items.length > 0)
@@ -114,9 +118,9 @@ export function LicenseTreemap({ year }: { year: EventYear }) {
   if (boxes.length === 0) return null;
 
   return (
-    <section className="license-map" aria-label="Licencias por editorial">
-      <h2>Licencias por editorial</h2>
-      <p className="hits-note">El tamaño de cada caja se corresponde, proporcionalmente, con el número de licencias anunciadas.</p>
+    <section className="license-map" aria-label={t("stats.byPublisher")}>
+      <h2>{t("stats.byPublisher")}</h2>
+      <p className="hits-note">{t("stats.treemapNote")}</p>
       <div className="license-map-board">
         {boxes.map((item) => (
           <div
@@ -132,7 +136,11 @@ export function LicenseTreemap({ year }: { year: EventYear }) {
               background: item.color,
             }}
             title={`${item.editorial}: ${item.count}`}
-            aria-label={`${item.editorial}, ${item.count} ${item.count === 1 ? "licencia" : "licencias"}`}
+            aria-label={t("stats.publisherCount", {
+              editorial: item.editorial,
+              count: item.count,
+              noun: item.count === 1 ? t("stats.licenseOne") : t("stats.licenseMany"),
+            })}
           >
             {item.logo ? (
               // eslint-disable-next-line @next/next/no-img-element

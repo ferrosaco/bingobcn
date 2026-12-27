@@ -1,12 +1,13 @@
 "use client";
 
 import { Heart, UserPlus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { UsernameLabel } from "@/components/username-label";
 import { Button } from "@/components/ui/button";
 import { publisherColor, publisherLogo } from "@/data/publishers";
+import { RichText, useI18n } from "@/i18n/language";
 import { relativeTime } from "@/lib/relative-time";
 
 type NotificationItem = {
@@ -17,11 +18,16 @@ type NotificationItem = {
   createdAt: string;
   editorial?: string;
   logoUrl?: string | null;
+  target?: "board" | "list";
+  count?: number;
   followsBack?: boolean;
 };
 
 export default function NotificationsPage() {
   const { user, openAccount, ready } = useAccount();
+  const { t, te, lang } = useI18n();
+  const i18nRef = useRef({ t, te });
+  i18nRef.current = { t, te };
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
@@ -39,12 +45,12 @@ export default function NotificationsPage() {
       .then(async (response) => {
         const data = (await response.json()) as { items?: NotificationItem[]; error?: string };
         if (response.status === 401) {
-          openAccount(data.error ?? "Entra para ver tus notificaciones.");
+          openAccount(data.error ? i18nRef.current.te(data.error) : i18nRef.current.t("notify.signIn"));
           setItems([]);
           return;
         }
         if (!response.ok) {
-          setNotice(data.error ?? "No se han podido leer las notificaciones.");
+          setNotice(data.error ? i18nRef.current.te(data.error) : i18nRef.current.t("notify.loadFailed"));
           setItems([]);
           return;
         }
@@ -52,7 +58,7 @@ export default function NotificationsPage() {
         setItems(data.items ?? []);
       })
       .catch(() => {
-        setNotice("No se han podido leer las notificaciones.");
+        setNotice(i18nRef.current.t("notify.loadFailed"));
         setItems([]);
       })
       .finally(() => setLoading(false));
@@ -68,14 +74,14 @@ export default function NotificationsPage() {
       });
       if (!response.ok) {
         const data = (await response.json()) as { error?: string };
-        setNotice(data.error ?? "No se ha podido seguir.");
+        setNotice(data.error ? te(data.error) : t("notify.followFailed"));
         return;
       }
       setItems((current) =>
         current.map((item) => (item.kind === "follow" && item.username === username ? { ...item, followsBack: true } : item)),
       );
     } catch {
-      setNotice("No se ha podido seguir.");
+      setNotice(t("notify.followFailed"));
     } finally {
       setBusy(null);
     }
@@ -85,22 +91,22 @@ export default function NotificationsPage() {
     <main className="bingo-page">
       <div className="page-column">
         <header className="intro">
-          <h1>Notificaciones</h1>
+          <h1>{t("nav.notifications")}</h1>
         </header>
-        <section className="feed-panel" aria-label="Notificaciones">
+        <section className="feed-panel" aria-label={t("nav.notifications")}>
           {!user ? (
             <div className="account-actions">
-              <p>Entra para ver tus likes, seguidores y anuncios de licencias.</p>
-              <Button type="button" onClick={() => openAccount("Entra para ver tus notificaciones.")}>
-                Entrar
+              <p>{t("notify.signInBody")}</p>
+              <Button type="button" onClick={() => openAccount(t("notify.signIn"))}>
+                {t("nav.signIn")}
               </Button>
             </div>
           ) : loading ? (
-            <p className="feed-status">Cargando notificaciones… Espera un momento.</p>
+            <p className="feed-status">{t("notify.loading")}</p>
           ) : notice ? (
             <p>{notice}</p>
           ) : items.length === 0 ? (
-            <p className="feed-status">Todavía no hay notificaciones.</p>
+            <p className="feed-status">{t("notify.empty")}</p>
           ) : (
             <ul className="feed-list">
               {items.map((item) => (
@@ -128,19 +134,24 @@ export default function NotificationsPage() {
                     <div className="notify-copy">
                       <p>
                         {item.kind === "announce" ? (
-                          item.text
+                          t((item.count ?? 0) === 1 ? "notify.announcedOne" : "notify.announcedMany", {
+                            editorial: item.editorial ?? item.username,
+                            count: item.count ?? 0,
+                          })
                         ) : item.kind === "follow" ? (
                           <>
-                            <UsernameLabel username={item.username} link /> te sigue.
+                            <UsernameLabel username={item.username} link /> {t("notify.follows")}
                           </>
                         ) : (
-                          <>
-                            ¡A <UsernameLabel username={item.username} link /> le gusta{" "}
-                            {item.text.includes("lista") ? "tu lista" : "tu bingo"}!
-                          </>
+                          <RichText
+                            text={t(item.target === "list" || item.text.includes("lista") ? "notify.likedList" : "notify.likedBingo", {
+                              username: "{username}",
+                            })}
+                            slots={{ username: <UsernameLabel username={item.username} link /> }}
+                          />
                         )}
                       </p>
-                      {item.createdAt ? <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time> : null}
+                      {item.createdAt ? <time dateTime={item.createdAt}>{relativeTime(item.createdAt, lang)}</time> : null}
                     </div>
                     {item.kind === "follow" && !item.followsBack ? (
                       <Button
@@ -149,7 +160,7 @@ export default function NotificationsPage() {
                         disabled={busy === item.username}
                         onClick={() => void followBack(item.username)}
                       >
-                        Seguir también
+                        {t("notify.followBack")}
                       </Button>
                     ) : null}
                   </div>

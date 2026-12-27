@@ -1,9 +1,10 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useAccount } from "@/components/account-session";
+import { RichText, useI18n } from "@/i18n/language";
 import { MangaSheet } from "@/components/manga-sheet";
 import { QueuedCover } from "@/components/queued-cover";
 import { UsernameLabel } from "@/components/username-label";
@@ -277,10 +278,12 @@ function WishGrid({
   onExpand: () => void;
   onOpen: (title: string, anilistId: number | null, editorial: string) => void;
 }) {
-  const overflow = wishes.length > 10 && !expanded;
-  const visible = overflow ? wishes.slice(0, 9) : wishes;
-  const hidden = overflow ? wishes.length - 10 : 0;
-  const blurred = overflow ? wishes[9] : null;
+  const { t } = useI18n();
+  const ordered = [...wishes].sort((a, b) => a.title.localeCompare(b.title, "es", { sensitivity: "base" }));
+  const overflow = ordered.length > 10 && !expanded;
+  const visible = overflow ? ordered.slice(0, 9) : ordered;
+  const hidden = overflow ? ordered.length - 10 : 0;
+  const blurred = overflow ? ordered[9] : null;
   return (
     <div className="feed-wish-grid">
       {visible.map((wish) => (
@@ -300,7 +303,7 @@ function WishGrid({
         </article>
       ))}
       {blurred ? (
-        <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={`Ver ${hidden} más`}>
+        <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={t("feed.seeMore", { count: hidden })}>
           {blurred.coverUrl || !resolved[`${year}:${titleKey(blurred.title)}`] ? (
             <QueuedCover src={blurred.coverUrl} alt="" />
           ) : (
@@ -315,12 +318,13 @@ function WishGrid({
 }
 
 function FeedHead({ username, updatedAt }: { username: string; updatedAt: string }) {
+  const { lang } = useI18n();
   return (
     <div className="feed-card-head">
       <strong>
         <UsernameLabel username={username} link />
       </strong>
-      {updatedAt ? <time dateTime={updatedAt}>{relativeTime(updatedAt)}</time> : null}
+      {updatedAt ? <time dateTime={updatedAt}>{relativeTime(updatedAt, lang)}</time> : null}
     </div>
   );
 }
@@ -344,6 +348,7 @@ function CoverRow({
   onExpand: () => void;
   onOpen: (title: string, anilistId: number | null, editorial: string) => void;
 }) {
+  const { t } = useI18n();
   const overflow = wishes.length > limit && !expanded;
   const visible = overflow ? wishes.slice(0, limit - 1) : wishes;
   const hidden = overflow ? wishes.length - limit : 0;
@@ -377,7 +382,7 @@ function CoverRow({
         </article>
       ))}
       {blurred ? (
-        <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={`Ver ${hidden} más`}>
+        <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={t("feed.seeMore", { count: hidden })}>
           {cover(blurred, "")}
           {badge(blurred)}
           <strong>+{hidden}</strong>
@@ -389,6 +394,9 @@ function CoverRow({
 
 export default function FeedPage() {
   const { user, openAccount } = useAccount();
+  const { t, te, lang } = useI18n();
+  const i18nRef = useRef({ t, te });
+  i18nRef.current = { t, te };
   const wideLayout = useWideLayout();
   const coverRowLimit = wideLayout ? 10 : 5;
   const [scope, setScope] = useState<"all" | "friends">("all");
@@ -412,13 +420,13 @@ export default function FeedPage() {
       const response = await fetch(`/api/feed?scope=${nextScope}`);
       const data = (await response.json()) as { items?: FeedItem[]; following?: User[]; error?: string };
       if (response.status === 401) {
-        openAccount(data.error ?? "Entra para ver los bingos de tus amigos.");
+        openAccount(data.error ? i18nRef.current.te(data.error) : i18nRef.current.t("feed.signInFriends"));
         setScope("all");
         setLoading(false);
         return;
       }
       if (!response.ok) {
-        setNotice(data.error ?? "No se ha podido leer el feed.");
+        setNotice(data.error ? i18nRef.current.te(data.error) : i18nRef.current.t("feed.loadFailed"));
         setItems([]);
         setLoading(false);
         return;
@@ -455,7 +463,7 @@ export default function FeedPage() {
 
   async function follow(username: string, nextFollow: boolean) {
     if (!user) {
-      openAccount(nextFollow ? "Entra para añadir a un amigo." : "Entra para quitar a un amigo.");
+      openAccount(nextFollow ? t("feed.signInAdd") : t("feed.signInRemove"));
       return;
     }
     setNotice(null);
@@ -466,11 +474,11 @@ export default function FeedPage() {
     });
     const data = (await response.json()) as { error?: string };
     if (response.status === 401) {
-      openAccount(nextFollow ? "Entra para añadir a un amigo." : "Entra para quitar a un amigo.");
+      openAccount(nextFollow ? t("feed.signInAdd") : t("feed.signInRemove"));
       return;
     }
     if (!response.ok) {
-      setNotice(data.error ?? (nextFollow ? "No se ha podido añadir." : "No se ha podido quitar."));
+      setNotice(data.error ? te(data.error) : nextFollow ? t("feed.addFailed") : t("feed.removeFailed"));
       return;
     }
     setQuery("");
@@ -480,7 +488,7 @@ export default function FeedPage() {
 
   async function like(item: Extract<FeedItem, { feedKind: "board" | "wishlist" }>) {
     if (!user) {
-      openAccount("Entra para dar like.");
+      openAccount(t("feed.signInLike"));
       return;
     }
     setNotice(null);
@@ -496,11 +504,11 @@ export default function FeedPage() {
     });
     const data = (await response.json()) as { error?: string };
     if (response.status === 401) {
-      openAccount("Entra para dar like.");
+      openAccount(t("feed.signInLike"));
       return;
     }
     if (!response.ok) {
-      setNotice(data.error ?? "No se ha podido dar like.");
+      setNotice(data.error ? te(data.error) : t("feed.likeFailed"));
       return;
     }
     await refresh();
@@ -508,10 +516,10 @@ export default function FeedPage() {
 
   async function remove(item: Extract<FeedItem, { feedKind: "board" | "wishlist" }>) {
     if (!user) {
-      openAccount("Entra para borrar tu publicación.");
+      openAccount(t("feed.signInDelete"));
       return;
     }
-    if (!window.confirm("Se borrará esta publicación del feed.")) return;
+    if (!window.confirm(t("feed.confirmDelete"))) return;
     setNotice(null);
     const response = await fetch("/api/feed/post", {
       method: "DELETE",
@@ -521,11 +529,11 @@ export default function FeedPage() {
     });
     const data = (await response.json()) as { error?: string };
     if (response.status === 401) {
-      openAccount("Entra para borrar tu publicación.");
+      openAccount(t("feed.signInDelete"));
       return;
     }
     if (!response.ok) {
-      setNotice(data.error ?? "No se ha podido borrar.");
+      setNotice(data.error ? te(data.error) : t("account.deleteFailed"));
       return;
     }
     await refresh();
@@ -535,32 +543,32 @@ export default function FeedPage() {
     <main className="bingo-page">
       <div className="page-column">
         <header className="intro">
-          <h1>Feed</h1>
+          <h1>{t("feed.title")}</h1>
         </header>
-        <section className="feed-panel" aria-label="Feed">
+        <section className="feed-panel" aria-label={t("feed.title")}>
           <div className="feed-scope">
             <Button type="button" variant={scope === "all" ? "default" : "outline"} onClick={() => setScope("all")}>
-              Todos
+              {t("feed.all")}
             </Button>
             <Button
               type="button"
               variant={scope === "friends" ? "default" : "outline"}
               onClick={() => {
                 if (!user) {
-                  openAccount("Entra para ver los bingos de tus amigos.");
+                  openAccount(t("feed.signInFriends"));
                   return;
                 }
                 setScope("friends");
               }}
             >
-              Amigos ({following.length})
+              {t("feed.friends", { count: following.length })}
             </Button>
           </div>
           <div className="account-form">
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar amigos"
+              placeholder={t("feed.search")}
             />
             {results.map((item) => {
               const added = following.some((friend) => friend.username === item.username);
@@ -568,7 +576,7 @@ export default function FeedPage() {
                 <div className="friend-row" key={item.id}>
                   <UsernameLabel username={item.username} link />
                   <Button type="button" variant="outline" onClick={() => void follow(item.username, !added)}>
-                    {added ? "Eliminar" : "Añadir"}
+                    {added ? t("feed.remove") : t("feed.add")}
                   </Button>
                 </div>
               );
@@ -576,9 +584,9 @@ export default function FeedPage() {
           </div>
           {notice ? <p>{notice}</p> : null}
           {loading ? (
-            <p className="feed-status">Cargando posts… Espera un momento.</p>
+            <p className="feed-status">{t("feed.loading")}</p>
           ) : items.length === 0 ? (
-            <p className="feed-status">Cargando posts… Espera un momento.</p>
+            <p className="feed-status">{t("feed.loading")}</p>
           ) : (
             <ul className="feed-list">
               {items.map((item) => (
@@ -600,14 +608,14 @@ export default function FeedPage() {
                           <strong>{item.editorial}</strong>
                         )}
                       </span>
-                      {item.updatedAt ? <time dateTime={item.updatedAt}>{relativeTime(item.updatedAt)}</time> : null}
+                      {item.updatedAt ? <time dateTime={item.updatedAt}>{relativeTime(item.updatedAt, lang)}</time> : null}
                     </div>
                   ) : (
                     <FeedHead username={item.username} updatedAt={item.updatedAt} />
                   )}
                   {item.feedKind === "board" ? (
                     <>
-                      <p>Ha publicado un bingo.</p>
+                      <p>{t("feed.publishedBingo")}</p>
                       <CoverBoard
                         year={item.year}
                         titles={item.titles}
@@ -620,7 +628,7 @@ export default function FeedPage() {
                     </>
                   ) : item.feedKind === "announce" ? (
                     <>
-                      <p>¡{item.editorial} ha anunciado licencias!</p>
+                      <p>{t("feed.announced", { editorial: item.editorial })}</p>
                       <CoverRow
                         year={item.year}
                         wishes={item.wishes}
@@ -635,8 +643,14 @@ export default function FeedPage() {
                   ) : item.feedKind === "friend-hit" ? (
                     <>
                       <p>
-                        ¡<UsernameLabel username={item.username} link /> ha acertado {item.wishes.length}{" "}
-                        {item.wishes.length === 1 ? "licencia" : "licencias"} de {item.editorial}!
+                        <RichText
+                          text={t(item.wishes.length === 1 ? "feed.friendHitOne" : "feed.friendHitMany", {
+                            username: "{username}",
+                            count: item.wishes.length,
+                            editorial: item.editorial,
+                          })}
+                          slots={{ username: <UsernameLabel username={item.username} link /> }}
+                        />
                       </p>
                       <CoverRow
                         year={item.year}
@@ -651,7 +665,7 @@ export default function FeedPage() {
                     </>
                   ) : item.feedKind === "wishlist" ? (
                     <>
-                      <p>{item.kind === "created" ? "Ha editado su lista de deseos." : "Ha añadido a su lista de deseos"}</p>
+                      <p>{item.kind === "created" ? t("feed.listEdited") : t("feed.listAdded")}</p>
                       <WishGrid
                         year={item.year}
                         wishes={item.wishes ?? []}
@@ -665,15 +679,15 @@ export default function FeedPage() {
                   {item.feedKind === "board" || item.feedKind === "wishlist" ? (
                     user?.id !== item.userId ? (
                       <Button type="button" variant={item.liked ? "default" : "outline"} onClick={() => void like(item)}>
-                        {item.liked ? "Te gusta" : "Me gusta"} · {item.likeCount}
+                        {item.liked ? t("feed.liked") : t("feed.like")} · {item.likeCount}
                       </Button>
                     ) : (
                       <div className="feed-own-actions">
                         <p>
-                          {item.likeCount} {item.likeCount === 1 ? "like" : "likes"}
+                          {t(item.likeCount === 1 ? "feed.likeOne" : "feed.likeMany", { count: item.likeCount })}
                         </p>
                         <Button type="button" variant="outline" onClick={() => void remove(item)}>
-                          Borrar
+                          {t("feed.delete")}
                         </Button>
                       </div>
                     )
@@ -687,7 +701,7 @@ export default function FeedPage() {
                       variant="outline"
                       onClick={() => setExpanded((current) => ({ ...current, [item.id]: false }))}
                     >
-                      Contraer
+                      {t("feed.collapse")}
                     </Button>
                   ) : null}
                 </li>

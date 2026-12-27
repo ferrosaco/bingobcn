@@ -2,22 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useI18n } from "@/i18n/language";
 import { anilistIdFromText, mangaById, searchWorks, type AnilistWork } from "@/lib/anilist";
+import type { MessageKey } from "@/i18n/translate";
 
-const FORMAT_LABEL: Record<string, string> = {
+const FORMAT_LABEL: Record<string, MessageKey | string> = {
   MANGA: "manga",
-  NOVEL: "novela",
+  NOVEL: "picker.novel",
   ONE_SHOT: "one-shot",
   TV: "anime",
   TV_SHORT: "anime",
-  MOVIE: "película",
+  MOVIE: "picker.movie",
   OVA: "OVA",
   ONA: "ONA",
-  SPECIAL: "especial",
+  SPECIAL: "picker.special",
 };
 
-function workDetail(work: AnilistWork): string {
-  const format = work.format ? FORMAT_LABEL[work.format] ?? work.format.toLowerCase() : "";
+function workDetail(work: AnilistWork, t: (key: MessageKey) => string): string {
+  const raw = work.format ? FORMAT_LABEL[work.format] ?? work.format.toLowerCase() : "";
+  const format = raw === "picker.novel" || raw === "picker.movie" || raw === "picker.special" ? t(raw) : raw;
   const romaji = work.romaji !== work.title ? work.romaji : "";
   return [romaji, format, work.year].filter(Boolean).join(" · ");
 }
@@ -33,6 +36,7 @@ export function CellPicker({
   onPickFile: () => void;
   onPickWork: (work: AnilistWork) => Promise<void>;
 }) {
+  const { t, te } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AnilistWork[]>([]);
@@ -64,7 +68,7 @@ export function CellPicker({
     }
     const current = ++requestId.current;
     const timeout = window.setTimeout(() => {
-      setStatus(id ? "Mirando el enlace…" : "Buscando…");
+      setStatus(id ? t("picker.looking") : t("picker.searching"));
       const pending = id ? mangaById(id).then((work) => (work ? [work] : [])) : searchWorks(text);
       pending
         .then((works) => {
@@ -74,27 +78,27 @@ export function CellPicker({
             works.length
               ? ""
               : id
-                ? "Ese enlace de AniList no tiene portada."
-                : "No sale nada. Prueba el título en romaji o en inglés.",
+                ? t("picker.noCover")
+                : t("picker.noResults"),
           );
         })
         .catch((error: unknown) => {
           if (current !== requestId.current) return;
           setResults([]);
-          setStatus(error instanceof Error ? error.message : "No se ha podido buscar.");
+          setStatus(error instanceof Error ? te(error.message) : t("picker.searchFailed"));
         });
     }, id ? 200 : 400);
     return () => window.clearTimeout(timeout);
-  }, [query]);
+  }, [query, t, te]);
 
   async function choose(work: AnilistWork) {
     setBusyId(work.id);
-    setStatus("Guardando la portada en este dispositivo…");
+    setStatus(t("picker.saving"));
     try {
       await onPickWork(work);
       dialogRef.current?.close();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "No se ha podido usar esa portada.");
+      setStatus(error instanceof Error ? te(error.message) : t("picker.useFailed"));
       setBusyId(null);
     }
   }
@@ -109,17 +113,17 @@ export function CellPicker({
       }}
     >
       <form method="dialog" className="picker-head">
-        <h2 id="picker-title">Casilla {cellNumber}</h2>
-        <button type="submit" className="picker-close" aria-label="Cerrar">
+        <h2 id="picker-title">{t("picker.cell", { n: cellNumber })}</h2>
+        <button type="submit" className="picker-close" aria-label={t("picker.close")}>
           ×
         </button>
       </form>
       <label className="picker-label">
-        Buscar en AniList
+        {t("picker.search")}
         <input
           autoFocus
           value={query}
-          placeholder="Título o enlace de anilist.co"
+          placeholder={t("picker.placeholder")}
           onChange={(event) => setQuery(event.target.value)}
         />
       </label>
@@ -133,8 +137,8 @@ export function CellPicker({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={work.coverUrl} alt="" />
                 <span>
-                  <strong>{work.title}</strong>
-                  <small>{workDetail(work)}</small>
+                  <strong>{work.title === "Sin título" ? t("anilist.untitled") : work.title}</strong>
+                  <small>{workDetail(work, t)}</small>
                 </span>
               </button>
             </li>
@@ -149,7 +153,7 @@ export function CellPicker({
           dialogRef.current?.close();
         }}
       >
-        Elegir foto de la galería
+        {t("picker.gallery")}
       </button>
     </dialog>
   );

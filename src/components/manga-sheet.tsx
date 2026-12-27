@@ -10,6 +10,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
+import { useI18n } from "@/i18n/language";
+import type { MessageKey } from "@/i18n/translate";
 
 type MangaDetail = {
   title: string;
@@ -26,25 +28,25 @@ type MangaDetail = {
   genres: string[];
 };
 
-const GENRES: Record<string, string> = {
-  Action: "Acción",
-  Adventure: "Aventura",
-  Comedy: "Comedia",
-  Drama: "Drama",
-  Ecchi: "Ecchi",
-  Fantasy: "Fantasía",
-  Horror: "Terror",
-  "Mahou Shoujo": "Mahou shoujo",
-  Mecha: "Mecha",
-  Music: "Música",
-  Mystery: "Misterio",
-  Psychological: "Psicológico",
-  Romance: "Romance",
-  "Sci-Fi": "Ciencia ficción",
-  "Slice of Life": "Vida cotidiana",
-  Sports: "Deportes",
-  Supernatural: "Sobrenatural",
-  Thriller: "Thriller",
+const GENRES: Record<string, MessageKey> = {
+  Action: "genre.action",
+  Adventure: "genre.adventure",
+  Comedy: "genre.comedy",
+  Drama: "genre.drama",
+  Ecchi: "genre.ecchi",
+  Fantasy: "genre.fantasy",
+  Horror: "genre.horror",
+  "Mahou Shoujo": "genre.mahou",
+  Mecha: "genre.mecha",
+  Music: "genre.music",
+  Mystery: "genre.mystery",
+  Psychological: "genre.psychological",
+  Romance: "genre.romance",
+  "Sci-Fi": "genre.scifi",
+  "Slice of Life": "genre.slice",
+  Sports: "genre.sports",
+  Supernatural: "genre.supernatural",
+  Thriller: "genre.thriller",
 };
 
 function coverSrc(url: string): string {
@@ -52,23 +54,23 @@ function coverSrc(url: string): string {
   return `/api/cover?url=${encodeURIComponent(url)}`;
 }
 
-function statusWord(status: string | null): string | null {
-  if (status === "FINISHED") return "Cerrada";
-  if (status === "RELEASING") return "Abierta";
-  if (status === "NOT_YET_RELEASED") return "Aún no publicada";
-  if (status === "CANCELLED") return "Cancelada";
-  if (status === "HIATUS") return "En pausa";
+function statusWord(status: string | null, t: (key: MessageKey) => string): string | null {
+  if (status === "FINISHED") return t("sheet.finished");
+  if (status === "RELEASING") return t("sheet.releasing");
+  if (status === "NOT_YET_RELEASED") return t("sheet.notYet");
+  if (status === "CANCELLED") return t("sheet.cancelled");
+  if (status === "HIATUS") return t("sheet.hiatus");
   return null;
 }
 
-function countryName(code: string | null): string {
-  if (code === "KR") return "Corea";
-  if (code === "CN") return "China";
-  if (code === "TW") return "Taiwán";
-  return "Japón";
+function countryName(code: string | null, t: (key: MessageKey) => string): string {
+  if (code === "KR") return t("sheet.korea");
+  if (code === "CN") return t("sheet.china");
+  if (code === "TW") return t("sheet.taiwan");
+  return t("sheet.japan");
 }
 
-function formatDate(value: string | null): { text: string; day: boolean } | null {
+function formatDate(value: string | null, lang: string): { text: string; day: boolean } | null {
   if (!value) return null;
   const [yearText, monthText, dayText] = value.split("-");
   const year = Number(yearText);
@@ -77,7 +79,7 @@ function formatDate(value: string | null): { text: string; day: boolean } | null
   if (!year) return null;
   if (month && day) {
     return {
-      text: new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+      text: new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
         new Date(Date.UTC(year, month - 1, day)),
       ),
       day: true,
@@ -85,7 +87,7 @@ function formatDate(value: string | null): { text: string; day: boolean } | null
   }
   if (month) {
     return {
-      text: new Intl.DateTimeFormat("es", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+      text: new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" }).format(
         new Date(Date.UTC(year, month - 1, 1)),
       ),
       day: false,
@@ -94,12 +96,18 @@ function formatDate(value: string | null): { text: string; day: boolean } | null
   return { text: String(year), day: false };
 }
 
-function publicationLine(manga: MangaDetail): string | null {
-  const start = formatDate(manga.startDate);
-  const end = formatDate(manga.endDate);
-  const place = countryName(manga.countryOfOrigin);
-  if (start && end) return `Se publicó en ${place} del ${start.text} al ${end.text}`;
-  if (start) return `Se publica en ${place} desde ${start.day ? "el " : ""}${start.text}`;
+function publicationLine(
+  manga: MangaDetail,
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string,
+  lang: string,
+): string | null {
+  const start = formatDate(manga.startDate, lang);
+  const end = formatDate(manga.endDate, lang);
+  const place = countryName(manga.countryOfOrigin, t);
+  if (start && end) return t("sheet.publishedRange", { place, start: start.text, end: end.text });
+  if (start) {
+    return t(start.day ? "sheet.publishedSinceDay" : "sheet.publishedSince", { place, start: start.text });
+  }
   return null;
 }
 
@@ -114,6 +122,7 @@ export function MangaSheet({
   editorial?: string | null;
   onClose: () => void;
 }) {
+  const { t, te, lang } = useI18n();
   const [manga, setManga] = useState<MangaDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -127,18 +136,18 @@ export function MangaSheet({
         const data = (await response.json()) as { manga?: MangaDetail; error?: string };
         if (cancelled) return;
         if (!response.ok || !data.manga) {
-          setError(data.error ?? "No se ha podido leer la ficha.");
+          setError(data.error ? te(data.error) : t("sheet.loadFailed"));
           return;
         }
         setManga(data.manga);
       })
       .catch(() => {
-        if (!cancelled) setError("No se ha podido leer la ficha.");
+        if (!cancelled) setError(t("sheet.loadFailed"));
       });
     return () => {
       cancelled = true;
     };
-  }, [anilistId, title]);
+  }, [anilistId, t, te, title]);
 
   const heading = title || manga?.english || manga?.title || manga?.romaji || "";
   const original =
@@ -147,8 +156,8 @@ export function MangaSheet({
       : manga?.romaji && manga.romaji !== heading
         ? manga.romaji
         : null;
-  const state = manga ? statusWord(manga.status) : null;
-  const published = manga ? publicationLine(manga) : null;
+  const state = manga ? statusWord(manga.status, t) : null;
+  const published = manga ? publicationLine(manga, t, lang) : null;
   const logo = editorial ? publisherLogo(editorial) : null;
   const ink = editorial ? publisherLogoInk(editorial) : "white";
 
@@ -158,10 +167,10 @@ export function MangaSheet({
         <DialogHeader className="manga-sheet-header">
           <DialogTitle className="manga-sheet-title">{heading}</DialogTitle>
           {original ? <p className="manga-sheet-original">{original}</p> : null}
-          <DialogDescription>Ficha cortesía de AniList</DialogDescription>
+          <DialogDescription>{t("sheet.credit")}</DialogDescription>
         </DialogHeader>
         {error ? <p>{error}</p> : null}
-        {!manga && !error ? <p className="manga-sheet-loading">Cargando la ficha…</p> : null}
+        {!manga && !error ? <p className="manga-sheet-loading">{t("sheet.loading")}</p> : null}
         {manga ? (
           <div className="manga-sheet-body">
             <div className="manga-sheet-hero">
@@ -185,7 +194,7 @@ export function MangaSheet({
                 {manga.volumes ? (
                   <p className="manga-sheet-volumes">
                     <strong>{manga.volumes}</strong>
-                    <span>{manga.volumes === 1 ? "tomo" : "tomos"}</span>
+                    <span>{manga.volumes === 1 ? t("sheet.volumeOne") : t("sheet.volumeMany")}</span>
                   </p>
                 ) : null}
                 {state ? <p className="manga-sheet-state">{state}</p> : null}
@@ -194,17 +203,17 @@ export function MangaSheet({
             </div>
             {manga.genres.length > 0 ? (
               <section>
-                <h3>Géneros</h3>
+                <h3>{t("sheet.genres")}</h3>
                 <ul className="manga-sheet-genres">
                   {manga.genres.map((genre) => (
-                    <li key={genre}>{GENRES[genre] ?? genre}</li>
+                    <li key={genre}>{GENRES[genre] ? t(GENRES[genre]) : genre}</li>
                   ))}
                 </ul>
               </section>
             ) : null}
             {manga.description ? (
               <section>
-                <h3>Sinopsis (inglés)</h3>
+                <h3>{t("sheet.synopsis")}</h3>
                 <p className="manga-sheet-desc">{manga.description}</p>
               </section>
             ) : null}

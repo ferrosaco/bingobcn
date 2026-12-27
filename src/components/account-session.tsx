@@ -10,10 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Bell, User } from "lucide-react";
+import { Bell, Languages, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { InstagramMark, TikTokMark, UsernameLabel, VerifiedMark, XMark } from "@/components/username-label";
+import { RichText, useI18n } from "@/i18n/language";
 
 function foldUsername(value: string): string {
   return value
@@ -88,6 +89,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [friendsNotice, setFriendsNotice] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
+  const { t, te, openLanguage } = useI18n();
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/account");
@@ -119,7 +121,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   async function submit(path: "/api/account/login" | "/api/account/register") {
     setNotice(null);
     if (path === "/api/account/register" && username.endsWith(".social")) {
-      setNotice("Los usuarios acabados en .social solo se pueden crear con Bluesky.");
+      setNotice(t("account.socialOnly"));
       return;
     }
     const response = await fetch(path, {
@@ -129,7 +131,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     });
     const data = (await response.json()) as { user?: AccountUser; error?: string };
     if (!response.ok || !data.user) {
-      setNotice(data.error ?? "No se ha podido entrar.");
+      setNotice(data.error ? te(data.error) : t("account.signInFailed"));
       return;
     }
     setUser(data.user);
@@ -142,7 +144,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     const response = await fetch("/api/feed/friends");
     const data = (await response.json()) as { following?: AccountUser[]; followers?: AccountUser[]; error?: string };
     if (!response.ok) {
-      setFriendsNotice(data.error ?? "No se han podido leer tus amigos.");
+      setFriendsNotice(data.error ? te(data.error) : t("account.friendsFailed"));
       return;
     }
     setFollowing(data.following ?? []);
@@ -158,7 +160,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     });
     const data = (await response.json()) as { error?: string };
     if (!response.ok) {
-      setFriendsNotice(data.error ?? "No se ha podido actualizar.");
+      setFriendsNotice(data.error ? te(data.error) : t("account.updateFailed"));
       return;
     }
     await loadFriends();
@@ -175,7 +177,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       <button
         type="button"
         className="notify-button"
-        aria-label="Notificaciones"
+        aria-label={t("nav.notifications")}
         aria-pressed={pathname === "/notificaciones"}
         onClick={() => {
           if (pathname === "/notificaciones") {
@@ -191,7 +193,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       <button
         type="button"
         className="profile-button"
-        aria-label={user ? `Cuenta de ${user.username}` : "Entrar"}
+        aria-label={user ? t("nav.accountOf", { username: user.username }) : t("nav.signIn")}
         onClick={() => openAccount()}
       >
         <User aria-hidden="true" />
@@ -199,16 +201,16 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="account-dialog">
           <DialogHeader>
-            <DialogTitle>{user ? <UsernameLabel username={user.username} /> : creating ? "Crear cuenta" : "Mi cuenta"}</DialogTitle>
+            <DialogTitle>{user ? <UsernameLabel username={user.username} /> : creating ? t("account.create") : t("nav.account")}</DialogTitle>
             {reason || !user ? (
               <DialogDescription>
                 {reason ??
                   (creating
-                    ? "Elige un usuario y una contraseña. No pedimos correo."
-                    : "Entra para guardar tu bingo y tu lista, publicar y ver a tus amigos.")}
+                    ? t("account.createHint")
+                    : t("account.signInHint"))}
               </DialogDescription>
             ) : (
-              <DialogDescription className="sr-only">Cuenta de @{user.username}</DialogDescription>
+              <DialogDescription className="sr-only">{t("account.of", { username: user.username })}</DialogDescription>
             )}
           </DialogHeader>
           {user ? (
@@ -222,7 +224,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     void loadFriends();
                   }}
                 >
-                  Amigos
+                  {t("account.friends")}
                 </Button>
                 <Button
                   type="button"
@@ -237,7 +239,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     <InstagramMark />
                     <TikTokMark />
                   </span>
-                  Vincular redes sociales
+                  {t("account.linkSocial")}
                 </Button>
                 <Button
                   type="button"
@@ -245,7 +247,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                   onClick={() => setVerifyOpen(true)}
                 >
                   <VerifiedMark className="account-verify-icon" />
-                  Conseguir insignia de verificación
+                  {t("account.verify")}
                 </Button>
                 <Button
                   type="button"
@@ -257,46 +259,50 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     });
                   }}
                 >
-                  Cerrar sesión
+                  {t("account.logout")}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => openLanguage()}>
+                  <Languages aria-hidden="true" />
+                  {t("lang.choose")}
                 </Button>
               </div>
               <div className="account-danger">
-                <p>Borrar</p>
+                <p>{t("account.delete")}</p>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
-                    if (!window.confirm("Se borrará tu bingo publicado del feed.")) return;
+                    if (!window.confirm(t("account.confirmBingo"))) return;
                     void fetch("/api/feed/publish", { method: "DELETE" }).then(async (response) => {
                       const data = (await response.json()) as { error?: string };
-                      setNotice(response.ok ? "Tu bingo se ha borrado." : (data.error ?? "No se ha podido borrar."));
+                      setNotice(response.ok ? t("account.bingoDeleted") : data.error ? te(data.error) : t("account.deleteFailed"));
                     });
                   }}
                 >
-                  Borrar mi bingo
+                  {t("account.deleteBingo")}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
-                    if (!window.confirm("Se borrará tu lista de deseos publicada del feed.")) return;
+                    if (!window.confirm(t("account.confirmList"))) return;
                     void fetch("/api/feed/wishlist", { method: "DELETE" }).then(async (response) => {
                       const data = (await response.json()) as { error?: string };
-                      setNotice(response.ok ? "Tu lista de deseos se ha borrado." : (data.error ?? "No se ha podido borrar."));
+                      setNotice(response.ok ? t("account.listDeleted") : data.error ? te(data.error) : t("account.deleteFailed"));
                     });
                   }}
                 >
-                  Borrar mi lista de deseos
+                  {t("account.deleteList")}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
-                    if (!window.confirm("Se borrará tu cuenta, tu bingo publicado, tu lista, tus amigos y tus likes.")) return;
+                    if (!window.confirm(t("account.confirmAccount"))) return;
                     void fetch("/api/account", { method: "DELETE" }).then(async (response) => {
                       const data = (await response.json()) as { error?: string };
                       if (!response.ok) {
-                        setNotice(data.error ?? "No se ha podido borrar la cuenta.");
+                        setNotice(data.error ? te(data.error) : t("account.deleteAccountFailed"));
                         return;
                       }
                       setUser(null);
@@ -304,7 +310,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     });
                   }}
                 >
-                  Borrar toda mi cuenta
+                  {t("account.deleteAccount")}
                 </Button>
               </div>
             </div>
@@ -318,25 +324,25 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
               }}
             >
               <label>
-                Usuario
+                {t("account.username")}
                 <input
                   value={username}
                   onChange={(event) =>
                     setUsername(creating ? foldUsername(event.target.value) : event.target.value.toLocaleLowerCase("es"))
                   }
-                  placeholder="tu.usuario"
+                  placeholder={t("account.usernamePlaceholder")}
                   autoCapitalize="none"
                   autoCorrect="off"
                   autoComplete="username"
                 />
               </label>
               <label>
-                Contraseña
+                {t("account.password")}
                 <input
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Contraseña"
+                  placeholder={t("account.password")}
                   autoComplete={creating ? "new-password" : "current-password"}
                 />
               </label>
@@ -344,16 +350,16 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                 {creating ? (
                   <>
                     <Button type="submit" disabled={!accountsOpen}>
-                      Crear cuenta
+                      {t("account.create")}
                     </Button>
                     <Button type="button" variant="outline" onClick={() => setCreating(false)}>
-                      Ya tengo cuenta
+                      {t("account.haveAccount")}
                     </Button>
                   </>
                 ) : (
                   <>
                     <Button type="submit" disabled={!accountsOpen}>
-                      Entrar
+                      {t("nav.signIn")}
                     </Button>
                     <Button
                       type="button"
@@ -365,14 +371,14 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                         setNotice(null);
                       }}
                     >
-                      Crear cuenta
+                      {t("account.create")}
                     </Button>
                   </>
                 )}
               </div>
               {!creating ? (
                 <div className="account-social">
-                  <p>O entra con</p>
+                  <p>{t("account.orSignIn")}</p>
                   <Button
                     type="button"
                     variant="outline"
@@ -391,56 +397,55 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                   ) : null}
                 </div>
               ) : null}
+              <Button type="button" variant="outline" onClick={() => openLanguage()}>
+                <Languages aria-hidden="true" />
+                {t("lang.choose")}
+              </Button>
             </form>
           )}
           {notice ? <p className="account-notice">{notice}</p> : null}
           {!user && creating ? (
             <details className="account-privacy">
-              <summary>Condiciones</summary>
-              <p>
-                Al crear una cuenta almacenamos tu usuario y tu contraseña, cifrada. Guardamos los bingos y listas que
-                publiques, los amigos que agregues y los likes que des. No pedimos correo para registrarse y no
-                almacenaremos las carátulas que subas desde tu dispositivo. Puedes cerrar sesión o eliminar la cuenta
-                cuando quieras.
-              </p>
+              <summary>{t("account.terms")}</summary>
+              <p>{t("account.termsBody")}</p>
             </details>
           ) : null}
           <div className="credits account-credits">
             <p className="credit">
-              Web y app elaboradas por{" "}
+              {t("account.madeBy")}{" "}
               <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
                 @jerdieh
                 <XLogo />
               </a>
             </p>
             <p className="credit">
-              El Bingo Barcelona es una idea original de{" "}
+              {t("account.ideaBy")}{" "}
               <a href="https://bsky.app/profile/ounomachi.eurosky.social" target="_blank" rel="noreferrer">
                 @ounomachi
                 <BlueskyLogo />
               </a>
             </p>
-            <p className="logo-copyright">El copyright de los logotipos pertenece a las respectivas editoriales.</p>
+            <p className="logo-copyright">{t("account.logoCopyright")}</p>
           </div>
         </DialogContent>
       </Dialog>
       <Dialog open={friendsOpen} onOpenChange={setFriendsOpen}>
         <DialogContent className="account-dialog">
           <DialogHeader>
-            <DialogTitle>Amigos</DialogTitle>
-            <DialogDescription>Gente que sigues y gente que te sigue.</DialogDescription>
+            <DialogTitle>{t("account.friendsTitle")}</DialogTitle>
+            <DialogDescription>{t("account.friendsHint")}</DialogDescription>
           </DialogHeader>
           {friendsNotice ? <p className="account-notice">{friendsNotice}</p> : null}
           <FriendGroup
-            title="Sigues"
-            empty="Todavía no sigues a nadie."
+            title={t("account.following")}
+            empty={t("account.followingEmpty")}
             people={following}
             following={following}
             onFollow={(username, follow) => void setFriendFollow(username, follow)}
           />
           <FriendGroup
-            title="Te siguen"
-            empty="Todavía no te sigue nadie."
+            title={t("account.followers")}
+            empty={t("account.followersEmpty")}
             people={followers}
             following={following}
             onFollow={(username, follow) => void setFriendFollow(username, follow)}
@@ -450,41 +455,45 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       <Dialog open={xOpen} onOpenChange={setXOpen}>
         <DialogContent className="account-dialog">
           <DialogHeader>
-            <DialogTitle>Redes sociales</DialogTitle>
-            <DialogDescription className="sr-only">Código para vincular una red social</DialogDescription>
+            <DialogTitle>{t("account.socialTitle")}</DialogTitle>
+            <DialogDescription className="sr-only">{t("account.socialHint")}</DialogDescription>
           </DialogHeader>
           <p className="x-link-code">{xCode}</p>
           <div className="x-link-copy">
             <p>
-              ¡Hola! Si quieres que aparezca enlazada tu cuenta de alguna red social, mándame captura de esta pantalla a{" "}
-              <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
-                @jerdieh en X por MD.
-              </a>{" "}
-              Estoy intentando procesar todas las solicitudes del día entre las 20:00 y las 20:30. Este servicio lo
-              ofrezco a mano y puedo tardar, así que ten paciencia. ^^’
+              <RichText
+                text={t("account.socialBody")}
+                slots={{
+                  handle: (
+                    <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
+                      {t("account.socialHandle")}
+                    </a>
+                  ),
+                }}
+              />
             </p>
-            <p>
-              Por favor, ten en cuenta que solo se puede vincular una red social. No podré enlazar otra red si has
-              creado la cuenta con Bluesky. Tampoco puedo enlazar tu Bluesky manualmente; si quieres hacerlo, borra tu
-              cuenta y créala de nuevo con Bluesky.
-            </p>
+            <p>{t("account.socialNote")}</p>
           </div>
         </DialogContent>
       </Dialog>
       <Dialog open={verifyOpen} onOpenChange={setVerifyOpen}>
         <DialogContent className="account-dialog">
           <DialogHeader>
-            <DialogTitle>Conseguir insignia de verificación</DialogTitle>
-            <DialogDescription className="sr-only">Cómo pedir la insignia de verificación</DialogDescription>
+            <DialogTitle>{t("account.verifyTitle")}</DialogTitle>
+            <DialogDescription className="sr-only">{t("account.verifyHint")}</DialogDescription>
           </DialogHeader>
           <div className="x-link-copy">
             <p>
-              Si eres creador de contenido, o si trabajas o representas a alguna editorial, déjame un MD a{" "}
-              <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
-                @jerdieh en X por MD
-              </a>{" "}
-              y al lado de tu nombre de usuario se verá la insignia de verificación y, en su caso, el logo de la
-              editorial afiliada.
+              <RichText
+                text={t("account.verifyBody")}
+                slots={{
+                  handle: (
+                    <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
+                      {t("account.verifyHandle")}
+                    </a>
+                  ),
+                }}
+              />
             </p>
           </div>
         </DialogContent>
@@ -506,6 +515,7 @@ function FriendGroup({
   following: AccountUser[];
   onFollow: (username: string, follow: boolean) => void;
 }) {
+  const { t } = useI18n();
   return (
     <section className="account-friends">
       <p>{title}</p>
@@ -516,7 +526,7 @@ function FriendGroup({
           <div className="friend-row" key={person.id}>
             <UsernameLabel username={person.username} link />
             <Button type="button" variant="outline" onClick={() => onFollow(person.username, !added)}>
-              {added ? "Dejar de seguir" : "Seguir"}
+              {added ? t("account.unfollow") : t("account.follow")}
             </Button>
           </div>
         );

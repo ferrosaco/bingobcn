@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { useAccount } from "@/components/account-session";
+import { useI18n } from "@/i18n/language";
 import { flushSync } from "react-dom";
 import { Check, Download, LayoutGrid, List, Upload } from "lucide-react";
 
@@ -27,6 +28,7 @@ export function Wishlist({ year }: { year: EventYear }) {
     (group) => !group.quiet && group.items.length > 0,
   );
   const { user, openAccount, ready: accountReady } = useAccount();
+  const { t, te } = useI18n();
   const [selected, setSelected] = useState<string[]>([]);
   const [savedAt, setSavedAt] = useState("");
   const [ready, setReady] = useState(false);
@@ -151,12 +153,12 @@ export function Wishlist({ year }: { year: EventYear }) {
 
   if (groups.length === 0) {
     return (
-      <section className="wishlist" id="deseos" aria-label="Tu lista de deseos">
+      <section className="wishlist" id="deseos" aria-label={t("list.heading")}>
         <h2>
-          Tu lista de deseos
+          {t("list.heading")}
           <span className="wishlist-tag">#wishlistBCN{String(year).slice(-2)}</span>
         </h2>
-        <p>Todavía no hay licencias anunciadas.</p>
+        <p>{t("list.emptyLicenses")}</p>
       </section>
     );
   }
@@ -180,7 +182,7 @@ export function Wishlist({ year }: { year: EventYear }) {
   async function publishList() {
     if (selected.length === 0) return;
     if (!user) {
-      openAccount("Entra para publicar tu lista.");
+      openAccount(t("list.signInPublish"));
       return;
     }
     setNotice(null);
@@ -195,11 +197,11 @@ export function Wishlist({ year }: { year: EventYear }) {
     });
     const data = (await response.json()) as { error?: string };
     if (response.status === 401) {
-      openAccount("Entra para publicar tu lista.");
+      openAccount(t("list.signInPublish"));
       return;
     }
     if (!response.ok) {
-      setNotice(data.error ?? "No se ha podido publicar.");
+      setNotice(data.error ? te(data.error) : t("bingo.publishFailed"));
       return;
     }
     setPublishState("done");
@@ -247,15 +249,15 @@ export function Wishlist({ year }: { year: EventYear }) {
   }
 
   return (
-    <section className="wishlist" id="deseos" aria-label="Tu lista de deseos">
+    <section className="wishlist" id="deseos" aria-label={t("list.heading")}>
       <h2>
-        Tu lista de deseos
+        {t("list.heading")}
         <span className="wishlist-tag">#wishlistBCN{String(year).slice(-2)}</span>
       </h2>
       <div className="wishlist-card">
         <div className="wishlist-actions">
           <button type="button" className="wishlist-add" onClick={() => setPicking((open) => !open)}>
-            {picking ? "Listo" : "Editar"}
+            {picking ? t("list.done") : t("list.edit")}
           </button>
           {picking ? (
             <button
@@ -264,7 +266,7 @@ export function Wishlist({ year }: { year: EventYear }) {
               onClick={() => setSelected([])}
               disabled={selected.length === 0}
             >
-              Vaciar
+              {t("bingo.clear")}
             </button>
           ) : null}
           <button
@@ -274,7 +276,7 @@ export function Wishlist({ year }: { year: EventYear }) {
             disabled={mosaic.length === 0 || exporting}
           >
             <Download />
-            {exporting ? "Exportando…" : "Exportar"}
+            {exporting ? t("bingo.exporting") : t("bingo.export")}
           </button>
           {year === LATEST_EVENT_YEAR && !picking ? (
             <button
@@ -286,13 +288,13 @@ export function Wishlist({ year }: { year: EventYear }) {
               disabled={selected.length === 0}
             >
               {publishState === "done" ? <Check /> : <Upload />}
-              {publishState === "done" ? "Subido" : "Subir"}
+              {publishState === "done" ? t("bingo.uploaded") : t("bingo.upload")}
             </button>
           ) : null}
           <button
             type="button"
             className="wishlist-layout"
-            aria-label={layout === "grid" ? "Ver en lista" : "Ver en cuadrícula"}
+            aria-label={layout === "grid" ? t("list.viewList") : t("list.viewGrid")}
             onClick={() => setLayout((mode) => (mode === "grid" ? "list" : "grid"))}
           >
             {layout === "grid" ? <List /> : <LayoutGrid />}
@@ -319,7 +321,7 @@ export function Wishlist({ year }: { year: EventYear }) {
           </div>
         ) : null}
         {mosaic.length === 0 ? (
-          <p className="wishlist-empty">Todavía no has añadido ningún título.</p>
+          <p className="wishlist-empty">{t("list.empty")}</p>
         ) : (
           mosaic.map((group) => {
             const logo = publisherLogo(group.editorial);
@@ -352,11 +354,11 @@ export function Wishlist({ year }: { year: EventYear }) {
         )}
         {previewUrl ? (
           <div className="wishlist-preview">
-            <p>En el móvil, mantén pulsada la imagen para guardarla.</p>
+            <p>{t("list.saveHint")}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={previewUrl} alt="Lista de deseos exportada" />
+            <img src={previewUrl} alt={t("list.exportedAlt")} />
             <a href={previewUrl} download="lista-de-deseos.png">
-              Descargar PNG
+              {t("list.download")}
             </a>
           </div>
         ) : null}
@@ -379,10 +381,11 @@ export function Wishlist({ year }: { year: EventYear }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="wishlist-poster-mark" src="/manga-barcelona-logo.png" alt="Manga Barcelona" />
               <h2>
-                Mi lista de deseos
+                {t("list.posterTitle")}
                 <span className="wishlist-tag">
                   #wishlistBCN{String(year).slice(-2)}
-                  {user ? ` de @${user.username}` : ""} · Haz el tuyo en bingobcn.eu
+                  {user ? t("bingo.hashBy", { username: user.username }) : ""}
+                  {t("bingo.invite")}
                 </span>
               </h2>
             </header>

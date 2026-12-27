@@ -54,10 +54,18 @@ export const EDITIONS: Record<EventYear, EventEdition> = {
   },
 };
 
+/** Tomodomo's 2027 licenses were added after the other provisional announcements. */
+export const TOMODOMO_ANNOUNCED_AT = "2026-12-27T11:29:00.000Z";
+
 export function isEventYear(value: number): value is EventYear {
   return (EVENT_YEARS as readonly number[]).includes(value);
 }
 
 export function editionFor(year: EventYear): EventEdition {
   return EDITIONS[year];
+}
+
+export function announcedAtFor(year: EventYear, editorial: string): string {
+  if (year === 2027 && editorial === "Ediciones Tomodomo") return TOMODOMO_ANNOUNCED_AT;
+  return editionFor(year).announcedAt;
 }

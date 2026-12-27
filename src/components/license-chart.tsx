@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
+import { useI18n } from "@/i18n/language";
 import { licensesByPublisher } from "@/data/answers";
 import { editionFor } from "@/data/event-years";
 import { LICENSE_HISTORY } from "@/data/license-history";
@@ -121,6 +122,7 @@ function distanceToSegment(px: number, py: number, x1: number, y1: number, x2: n
 }
 
 export function LicenseChart() {
+  const { t } = useI18n();
   const sourcesTitle = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
@@ -359,8 +361,8 @@ export function LicenseChart() {
   const below = hover ? hover.topPct < 18 : false;
 
   return (
-    <section className="license-chart" aria-label="Licencias por año">
-      <h2>Licencias por año</h2>
+    <section className="license-chart" aria-label={t("stats.chart")}>
+      <h2>{t("stats.chart")}</h2>
       <div className="license-chart-plot" ref={plotRef}>
         <svg
           ref={svgRef}
@@ -368,9 +370,7 @@ export function LicenseChart() {
           preserveAspectRatio="none"
           role="img"
           aria-label={
-            stackedView
-              ? "Líneas apiladas de licencias anunciadas de 2022 a 2026."
-              : "Líneas de licencias anunciadas de 2022 a 2026. La línea roja es el total."
+            stackedView ? t("stats.chartStacked") : t("stats.chartLines")
           }
           onPointerMove={(event) => onPointer(event, "move")}
           onPointerDown={(event) => onPointer(event, "down")}
@@ -495,10 +495,10 @@ export function LicenseChart() {
           </div>
         ) : null}
         <table className="license-chart-sr">
-          <caption>Licencias anunciadas por editorial y año. La fila Total suma todas las editoriales.</caption>
+          <caption>{t("stats.chartCaption")}</caption>
           <thead>
             <tr>
-              <th>Editorial</th>
+              <th>{t("bingo.editorial")}</th>
               {YEARS.map((year) => (
                 <th key={year}>{year}</th>
               ))}
@@ -518,7 +518,7 @@ export function LicenseChart() {
       </div>
       <div className="license-chart-actions" ref={filterRef}>
         <button type="button" className="license-chart-action" onClick={() => setOpen(true)}>
-          Metodología
+          {t("stats.method")}
         </button>
         <button
           type="button"
@@ -526,7 +526,7 @@ export function LicenseChart() {
           aria-expanded={filterOpen}
           onClick={() => setFilterOpen((current) => !current)}
         >
-          Filtrar
+          {t("stats.filter")}
         </button>
         <button
           type="button"
@@ -534,21 +534,21 @@ export function LicenseChart() {
           aria-pressed={legend}
           onClick={() => setLegend((current) => !current)}
         >
-          Leyenda
+          {t("stats.legend")}
         </button>
         <button
           type="button"
           className="license-chart-action"
-          aria-label={stackedView ? "Vista de líneas apiladas. Cambiar a líneas sueltas." : "Vista de líneas sueltas. Cambiar a líneas apiladas."}
+          aria-label={stackedView ? t("stats.viewStacked") : t("stats.viewLines")}
           onClick={() => {
             setStackedView((current) => !current);
             setHover(null);
           }}
         >
-          Vista
+          {t("stats.view")}
         </button>
         {filterOpen ? (
-          <div className="license-filter" role="group" aria-label="Editoriales visibles">
+          <div className="license-filter" role="group" aria-label={t("stats.visible")}>
             <button
               type="button"
               className="license-filter-all"
@@ -559,7 +559,7 @@ export function LicenseChart() {
                 setHover(null);
               }}
             >
-              Marcar/desmarcar todo
+              {t("stats.toggleAll")}
             </button>
             {[model.total, ...options].map((series) => (
               <label key={series.editorial}>
@@ -576,7 +576,7 @@ export function LicenseChart() {
                     setHover(null);
                   }}
                 />
-                <span>{series.total ? "TOTAL" : series.editorial}</span>
+                <span>{series.total ? t("stats.total") : series.editorial}</span>
               </label>
             ))}
           </div>
@@ -584,11 +584,11 @@ export function LicenseChart() {
       </div>
       {legend ? (
         <ul className="license-legend">
-          {visible.length === 0 ? <li className="license-legend-empty">Ninguna editorial visible.</li> : null}
+          {visible.length === 0 ? <li className="license-legend-empty">{t("stats.noneVisible")}</li> : null}
           {[...visible.filter((series) => series.total), ...visible.filter((series) => !series.total).sort((a, b) => a.editorial.localeCompare(b.editorial, "es"))].map((series) => (
             <li key={series.editorial}>
               <span className="license-legend-swatch" style={{ background: stackedView ? series.color : series.stroke }} />
-              {series.total ? "TOTAL" : series.editorial}
+              {series.total ? t("stats.total") : series.editorial}
             </li>
           ))}
         </ul>
@@ -603,17 +603,17 @@ export function LicenseChart() {
         }}
       >
         <div className="license-dialog-card">
-          <h3 id={sourcesTitle}>Metodología y fuentes</h3>
-          <button type="button" className="license-dialog-close" aria-label="Cerrar" onClick={() => dialogRef.current?.close()}>
+          <h3 id={sourcesTitle}>{t("stats.methodTitle")}</h3>
+          <button type="button" className="license-dialog-close" aria-label={t("picker.close")} onClick={() => dialogRef.current?.close()}>
             ×
           </button>
           <ul>
-            <li>Se han tenido en cuenta únicamente las presentaciones realizadas durante el Manga Barcelona, además de las de Ivrea 2022 y 2026.</li>
-            <li>Se toma como inicio el Manga Barcelona 2022, coincidiendo con el cambio a Fira de Barcelona.</li>
-            <li>En 2024 se suma al cómputo de Distrito Manga una licencia presentada por Salamandra Graphic.</li>
-            <li>Las licencias se computan la primera vez que se anuncian en España por esa editorial, independientemente del idioma. Si una obra ya se ha anunciado en catalán, no computará su anuncio en español, y viceversa. Si se anuncia en español y catalán al mismo tiempo solo contará como una licencia.</li>
+            <li>{t("stats.method1")}</li>
+            <li>{t("stats.method2")}</li>
+            <li>{t("stats.method3")}</li>
+            <li>{t("stats.method4")}</li>
             <li>
-              Los datos de anuncios de 2025 y anteriores se han tomado de{" "}
+              {t("stats.method5")}{" "}
               <a href="https://listadomanga.es" target="_blank" rel="noreferrer">
                 Listado Manga
               </a>

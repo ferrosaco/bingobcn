@@ -1,4 +1,7 @@
+"use client";
+
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
+import { useI18n } from "@/i18n/language";
 import { socialProfileFor, socialProfileUrl, verifiedProfileFor } from "@/data/social-profiles";
 import { blueskyHandleName, blueskyProfileUrl } from "@/lib/username";
 
@@ -57,11 +60,12 @@ function SocialMark({ network }: { network: "x" | "instagram" | "tiktok" }) {
 }
 
 export function VerifiedMark({ className }: { className?: string }) {
+  const { t } = useI18n();
   return (
     <svg
       className={className ? `username-verified ${className}` : "username-verified"}
       viewBox="0 0 24 24"
-      aria-label="Cuenta verificada"
+      aria-label={t("account.verified")}
     >
       <path
         fill="#1d9bf0"

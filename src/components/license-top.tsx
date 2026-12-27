@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { PublisherFavorites } from "@/components/publisher-favorites";
 import { QueuedCover } from "@/components/queued-cover";
 import type { EventYear } from "@/data/event-years";
+import { useI18n } from "@/i18n/language";
 import { publisherColor, publisherLogoInk } from "@/data/publishers";
 
 type TopItem = {
@@ -72,6 +73,7 @@ async function fillTopCovers(
 }
 
 export function LicenseTop({ year }: { year: EventYear }) {
+  const { t } = useI18n();
   const [view, setView] = useState<TopView>("requested");
   const [requested, setRequested] = useState<TopItem[]>([]);
   const [hits, setHits] = useState<TopItem[]>([]);
@@ -116,8 +118,8 @@ export function LicenseTop({ year }: { year: EventYear }) {
   return (
     <>
     <PublisherFavorites items={publishers} />
-    <section className="license-top" aria-label="Top 10">
-      <h2>Top 10</h2>
+    <section className="license-top" aria-label={t("stats.top")}>
+      <h2>{t("stats.top")}</h2>
       <div className="license-chart-actions">
         <button
           type="button"
@@ -128,7 +130,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
             setExpanded(false);
           }}
         >
-          Más pedidas
+          {t("stats.mostWanted")}
         </button>
         <button
           type="button"
@@ -139,7 +141,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
             setExpanded(false);
           }}
         >
-          Más acertadas
+          {t("stats.mostHit")}
         </button>
         <button
           type="button"
@@ -150,11 +152,11 @@ export function LicenseTop({ year }: { year: EventYear }) {
             setExpanded(false);
           }}
         >
-          En más listas
+          {t("stats.mostListed")}
         </button>
       </div>
       {items.length === 0 ? (
-        <p className="license-top-empty">Aún no hay información suficiente como para mostrar datos aquí.</p>
+        <p className="license-top-empty">{t("stats.notEnough")}</p>
       ) : (
         <>
           <ol className="license-top-list">
@@ -189,7 +191,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
           </ol>
           {items.length > 10 ? (
             <button type="button" className="license-chart-action" onClick={() => setExpanded((value) => !value)}>
-              {expanded ? "Ver menos" : "Ver todo"}
+              {expanded ? t("stats.showLess") : t("stats.showAll")}
             </button>
           ) : null}
         </>

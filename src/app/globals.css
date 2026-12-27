@@ -3405,6 +3405,45 @@ button.site-tab {
   color: #17324c;
 }
 
+.language-list {
+  display: grid;
+  gap: 8px;
+}
+
+.language-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #c5e4ef;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #17324c;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.language-option img {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+.language-option.is-active {
+  background: #e7f7fc;
+  border-color: #0e86ae;
+}
+
+.account-actions button svg.lucide-languages,
+.account-form button svg.lucide-languages {
+  width: 18px;
+  height: 18px;
+}
+
 .username-label {
   display: inline-flex;
   align-items: center;
@@ -3551,9 +3590,9 @@ a.tool-btn {
   .site-nav-logo {
     display: block;
     order: -2;
-    width: calc(100% - 20px);
+    width: 72%;
     height: auto;
-    margin: 2px 10px 16px;
+    margin: 4px auto 14px;
   }
 
   .site-tab-bingo {
@@ -3572,7 +3611,7 @@ a.tool-btn {
     display: flex;
   }
 
-  .site-tab-account {
+  .site-tab-language {
     margin-top: auto;
   }
 

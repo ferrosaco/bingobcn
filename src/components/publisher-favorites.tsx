@@ -1,6 +1,7 @@
 "use client";
 
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
+import { useI18n } from "@/i18n/language";
 
 type PublisherCount = {
   editorial: string;
@@ -9,15 +10,14 @@ type PublisherCount = {
 };
 
 export function PublisherFavorites({ items }: { items: PublisherCount[] }) {
+  const { t } = useI18n();
   const peak = items.reduce((max, item) => Math.max(max, item.count), 0);
   return (
-    <section className="license-top publisher-favorites" aria-label="Editoriales favoritas">
-      <h2>Editoriales favoritas</h2>
-      <p className="hits-note">
-        Todas las editoriales, ordenadas por cuántas veces aparecen sus obras en el conjunto de listas de deseos de este año.
-      </p>
+    <section className="license-top publisher-favorites" aria-label={t("stats.favorites")}>
+      <h2>{t("stats.favorites")}</h2>
+      <p className="hits-note">{t("stats.favoritesNote")}</p>
       {items.length === 0 ? (
-        <p className="license-top-empty">Aún no hay información suficiente como para mostrar datos aquí.</p>
+        <p className="license-top-empty">{t("stats.notEnough")}</p>
       ) : (
         <ul className="publisher-bars">
           {items.map((item) => {

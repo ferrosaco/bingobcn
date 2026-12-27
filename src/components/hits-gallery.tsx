@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 import { CoverFrame } from "@/components/cover-frame";
 import { MangaSheet } from "@/components/manga-sheet";
-import { NO_NEWS, licensesByPublisher } from "@/data/answers";
+import { licensesByPublisher } from "@/data/answers";
+import { RichText, useI18n } from "@/i18n/language";
 import { editionFor, type EventYear } from "@/data/event-years";
 import { LICENSE_HISTORY, licensesInPastYear, type PastYear } from "@/data/license-history";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
@@ -38,6 +39,7 @@ function scrollToPublisher(editorial: string) {
 }
 
 export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEditorial?: string | null }) {
+  const { t } = useI18n();
   const edition = editionFor(year);
   const groups = licensesByPublisher(edition.licenses, edition.quietPublishers);
   const [open, setOpen] = useState<{ title: string; editorial: string } | null>(null);
@@ -58,27 +60,36 @@ export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEd
   const gap = Math.abs(delta);
 
   return (
-    <section className="hits" id="aciertos" aria-label="Aciertos">
+    <section className="hits" id="aciertos" aria-label={t("hits.title")}>
       {announced === 0 && groups.length === 0 ? (
-        <p className="hits-note">
-          En el Manga Barcelona {year} todavía no se ha anunciado ninguna licencia.
-        </p>
+        <p className="hits-note">{t("hits.empty", { year })}</p>
       ) : (
       <p className="hits-note">
-        En el Manga Barcelona {year} se han anunciado{" "}
-        <strong>{announced}</strong> {announced === 1 ? "licencia" : "licencias"}.{" "}
+        <RichText
+          text={t(announced === 1 ? "hits.announcedOne" : "hits.announcedMany", { year, count: "{count}" })}
+          slots={{ count: <strong>{announced}</strong> }}
+        />{" "}
         {delta === 0 ? (
-          "Eso son las mismas que el año pasado."
+          t("hits.same")
         ) : (
-          <>
-            Eso son <strong>{gap}</strong> {gap === 1 ? "licencia" : "licencias"} {delta > 0 ? "más" : "menos"} que el
-            año pasado.
-          </>
+          <RichText
+            text={t(
+              delta > 0
+                ? gap === 1
+                  ? "hits.moreOne"
+                  : "hits.moreMany"
+                : gap === 1
+                  ? "hits.lessOne"
+                  : "hits.lessMany",
+              { count: "{count}" },
+            )}
+            slots={{ count: <strong>{gap}</strong> }}
+          />
         )}
       </p>
       )}
       {announcedGroups.length > 0 ? (
-        <div className="hits-logos" aria-label="Editoriales que han anunciado">
+        <div className="hits-logos" aria-label={t("hits.publishers")}>
           {announcedGroups.map((group) => {
             const logo = publisherLogo(group.editorial);
             const ink = publisherLogoInk(group.editorial);
@@ -88,7 +99,7 @@ export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEd
                 className={ink === "black" ? "hits-logo is-ink" : "hits-logo"}
                 style={{ background: publisherColor(group.editorial) }}
                 key={group.editorial}
-                aria-label={`Ir a ${group.editorial}`}
+                aria-label={t("hits.goTo", { editorial: group.editorial })}
                 onClick={() => {
                   scrollToPublisher(group.editorial);
                 }}
@@ -132,7 +143,7 @@ export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEd
               </p>
             </header>
             {group.quiet ? (
-              <p className="hits-quiet">{NO_NEWS}</p>
+              <p className="hits-quiet">{t("hits.noNews")}</p>
             ) : (
               <ul className="hits-covers">
                 {group.items.map((item) => (
@@ -140,7 +151,7 @@ export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEd
                     <button
                       type="button"
                       className="hits-cover"
-                      aria-label={`Ver ficha de ${item.title}`}
+                      aria-label={t("hits.openSheet", { title: item.title })}
                       onClick={() => setOpen({ title: item.title, editorial: group.editorial })}
                     >
                       {item.coverUrl ? (

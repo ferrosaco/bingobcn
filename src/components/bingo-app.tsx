@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { useAccount } from "@/components/account-session";
+import { useI18n } from "@/i18n/language";
 import { CellPicker } from "@/components/cell-picker";
 import { Button } from "@/components/ui/button";
 import { anilistIdFromCover, isAnimeCoverUrl, type AnilistWork } from "@/lib/anilist";
@@ -136,6 +137,8 @@ export function BingoApp() {
   const [notice, setNotice] = useState<string | null>(null);
   const [publishState, setPublishState] = useState<"idle" | "done">("idle");
   const { user, openAccount, ready: accountReady } = useAccount();
+  const { t, te } = useI18n();
+  const cellLabel = (index: number) => cellDescription(index, t);
   const [showTop, setShowTop] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
@@ -326,7 +329,7 @@ export function BingoApp() {
           setAnilistIds(storedAnilistIds);
           if (preserve.some(Boolean)) {
             setNotice(
-              "Algunas fotos no se han podido abrir. No las he vuelto a guardar, para no borrar lo que aún esté en este dispositivo.",
+              t("bingo.photosFailed"),
             );
           }
         }
@@ -334,7 +337,7 @@ export function BingoApp() {
       })
       .catch(() => {
         if (cancelled) return;
-        setNotice("No se ha podido recuperar el cartón guardado en este dispositivo.");
+        setNotice(t("bingo.loadFailed"));
       });
 
     return () => {
@@ -343,7 +346,7 @@ export function BingoApp() {
         if (slot) URL.revokeObjectURL(slot.url);
       });
     };
-  }, [accountReady, year, user]);
+  }, [accountReady, t, year, user]);
 
   useEffect(() => {
     if (!hydrated || !accountReady) return;
@@ -363,7 +366,7 @@ export function BingoApp() {
         keepStored,
         year,
       ).catch(() => {
-        setNotice("No se ha podido guardar el cartón en este dispositivo.");
+        setNotice(t("bingo.saveFailed"));
       });
       if (!user) return;
       void fetch("/api/board", {
@@ -382,7 +385,7 @@ export function BingoApp() {
       });
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [slots, score, titles, editorials, sources, coverUrls, anilistIds, keepStored, hydrated, accountReady, year, user]);
+  }, [slots, score, titles, editorials, sources, coverUrls, anilistIds, keepStored, hydrated, accountReady, t, year, user]);
 
   function replaceSlot(index: number, blob: Blob, source: CoverSource) {
     setSlots((current) => {
@@ -422,7 +425,7 @@ export function BingoApp() {
       const blob = await fileToCover(file);
       replaceSlot(index, blob, "custom");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "No se ha podido usar esa foto.");
+      setNotice(error instanceof Error ? te(error.message) : t("bingo.photoFailed"));
     }
   }
 
@@ -440,7 +443,7 @@ export function BingoApp() {
 
   async function applyAnilistWork(index: number, work: AnilistWork) {
     const response = await fetch(`/api/cover?url=${encodeURIComponent(work.coverUrl)}`);
-    if (!response.ok) throw new Error("No se ha podido descargar la portada.");
+    if (!response.ok) throw new Error(t("bingo.coverDownloadFailed"));
     const downloaded = await response.blob();
     const file = new File([downloaded], "anilist.jpg", {
       type: downloaded.type || "image/jpeg",
@@ -505,7 +508,7 @@ export function BingoApp() {
   async function copyList(withId: boolean) {
     const works = markedWorks();
     if (works.length === 0) {
-      setNotice("Marca algún título para copiar el listado.");
+      setNotice(t("bingo.copyNeedTitle"));
       return;
     }
     const text = works
@@ -515,7 +518,7 @@ export function BingoApp() {
       .join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      setNotice(withId ? "Listado con ID copiado." : "Listado copiado.");
+      setNotice(withId ? t("bingo.copiedIds") : t("bingo.copied"));
     } catch {
       const area = document.createElement("textarea");
       area.value = text;
@@ -526,7 +529,7 @@ export function BingoApp() {
       area.select();
       const copied = document.execCommand("copy");
       area.remove();
-      setNotice(copied ? (withId ? "Listado con ID copiado." : "Listado copiado.") : "No se ha podido copiar el listado.");
+      setNotice(copied ? (withId ? t("bingo.copiedIds") : t("bingo.copied")) : t("bingo.copyFailed"));
     }
   }
 
@@ -578,11 +581,11 @@ export function BingoApp() {
 
   async function publishFeed() {
     if (sources.some((source) => source === "custom")) {
-      setNotice("Los bingos con fotos propias no se pueden publicar.");
+      setNotice(t("bingo.customPublish"));
       return;
     }
     if (!user) {
-      openAccount("Entra para publicar tu bingo.");
+      openAccount(t("bingo.signInPublish"));
       return;
     }
     setNotice(null);
@@ -593,11 +596,11 @@ export function BingoApp() {
     });
     const data = (await response.json()) as { error?: string };
     if (response.status === 401) {
-      openAccount("Entra para publicar tu bingo.");
+      openAccount(t("bingo.signInPublish"));
       return;
     }
     if (!response.ok) {
-      setNotice(data.error ?? "No se ha podido publicar.");
+      setNotice(data.error ? te(data.error) : t("bingo.publishFailed"));
       return;
     }
     setPublishState("done");
@@ -646,7 +649,7 @@ export function BingoApp() {
       link.remove();
       URL.revokeObjectURL(url);
     } catch {
-      setNotice("No se ha podido exportar el cartón. Prueba otra vez.");
+      setNotice(t("bingo.exportFailed"));
     } finally {
       setExporting(false);
     }
@@ -660,7 +663,7 @@ export function BingoApp() {
     <main className="bingo-page">
       <div className="bingo-column">
         <header className="intro">
-          <h1>Bingo de licencias</h1>
+          <h1>{t("bingo.title")}</h1>
         </header>
 
         <div className="toolbar">
@@ -671,7 +674,7 @@ export function BingoApp() {
             disabled={exporting}
           >
             <Download />
-            {exporting ? "Exportando…" : "Exportar"}
+            {exporting ? t("bingo.exporting") : t("bingo.export")}
           </Button>
           <Button
             type="button"
@@ -682,11 +685,11 @@ export function BingoApp() {
             }}
           >
             {publishState === "done" ? <Check /> : <Upload />}
-            {publishState === "done" ? "Subido" : "Subir"}
+            {publishState === "done" ? t("bingo.uploaded") : t("bingo.upload")}
           </Button>
           <Button type="button" variant="outline" className="tool-btn tool-btn-quiet" onClick={clearAll}>
             <Trash2 />
-            Vaciar
+            {t("bingo.clear")}
           </Button>
         </div>
 
@@ -708,7 +711,7 @@ export function BingoApp() {
           <article
             ref={sheetRef}
             className={exporting ? "sheet is-exporting" : "sheet"}
-            aria-label="Cartón de bingo Barcelona"
+            aria-label={t("bingo.sheet")}
           >
             <header className="sheet-header">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -756,8 +759,8 @@ export function BingoApp() {
                       className="cell-hit"
                       aria-label={
                         filled
-                          ? `Cambiar portada. ${cellDescription(index)}`
-                          : `Añadir portada. ${cellDescription(index)}`
+                          ? t("bingo.changeCover", { cell: cellLabel(index) })
+                          : t("bingo.addCover", { cell: cellLabel(index) })
                       }
                       onClick={() => openPicker(index)}
                     />
@@ -779,7 +782,7 @@ export function BingoApp() {
                       <button
                         type="button"
                         className="cell-remove"
-                        aria-label={`Quitar portada. ${cellDescription(index)}`}
+                        aria-label={t("bingo.removeCover", { cell: cellLabel(index) })}
                         onClick={() => clearCell(index)}
                       >
                         ×
@@ -792,27 +795,27 @@ export function BingoApp() {
 
             <footer className="legend">
               <div>
-                <p className="legend-title">PUNTOS</p>
-                <p>ROJA (x3 con ed.)</p>
-                <p>LÍNEA (puntos x2)</p>
+                <p className="legend-title">{t("bingo.points")}</p>
+                <p>{t("bingo.redRule")}</p>
+                <p>{t("bingo.lineRule")}</p>
               </div>
               <div>
                 <p className="legend-mark">
                   <Heart className="legend-icon" />
-                  MILAGRITOS (2 puntos)
+                  {t("bingo.hearts")}
                 </p>
                 <p className="legend-mark">
                   <Star className="legend-icon star-icon" />
-                  LIC. ESTRELLA (3 puntos)
+                  {t("bingo.star")}
                 </p>
               </div>
               <p className="hash">
                 #BINGObcn{String(year).slice(2)}
-                {user ? ` de @${user.username}` : ""}
-                {exporting ? <span className="hash-invite"> · Haz el tuyo en bingobcn.eu</span> : null}
+                {user ? t("bingo.hashBy", { username: user.username }) : ""}
+                {exporting ? <span className="hash-invite">{t("bingo.invite")}</span> : null}
               </p>
               <label className="score-line">
-                Puntuación:
+                {t("bingo.score")}
                 <input
                   value={shownScore}
                   readOnly={showAnswers}
@@ -821,7 +824,7 @@ export function BingoApp() {
                   }}
                   inputMode="decimal"
                   maxLength={12}
-                  aria-label="Puntuación"
+                  aria-label={t("bingo.scoreLabel")}
                 />
               </label>
             </footer>
@@ -835,24 +838,24 @@ export function BingoApp() {
               checked={showAnswers}
               onChange={(event) => setShowAnswers(event.target.checked)}
             />
-            <span>Con respuestas</span>
+            <span>{t("bingo.answers")}</span>
           </label>
           <div className="answers-copy">
             <Button type="button" variant="outline" onClick={() => void copyList(false)}>
-              Copiar listado
+              {t("bingo.copyList")}
             </Button>
             <Button type="button" variant="outline" onClick={() => void copyList(true)}>
-              Copiar con ID
+              {t("bingo.copyIds")}
             </Button>
           </div>
         </div>
 
-        <section className="titles" aria-label="Títulos de las obras">
+        <section className="titles" aria-label={t("bingo.titlesLabel")}>
           <header className="export-brand">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="bingo-logo" src="/bingo-barcelona-logo.png" alt="Bingo Barcelona" />
           </header>
-          <h2>Títulos</h2>
+          <h2>{t("bingo.titles")}</h2>
           <ol>
             {titles.map((title, index) => {
               const red = edition.rules.redCells.includes(index);
@@ -874,7 +877,7 @@ export function BingoApp() {
                     value={title}
                     maxLength={80}
                     autoComplete="off"
-                    aria-label={`Título de la casilla ${index + 1}`}
+                    aria-label={t("bingo.titleOf", { n: index + 1 })}
                     onChange={(event) => {
                       const value = event.target.value;
                       setTitles((current) => {
@@ -896,7 +899,7 @@ export function BingoApp() {
                     <>
                       <select
                         className="editorial-input"
-                        aria-label={`Editorial de la casilla ${index + 1}`}
+                        aria-label={t("bingo.editorialOf", { n: index + 1 })}
                         value={
                           otherEditorial[index] ||
                           ((editorials[index] ?? "") !== "" && !isPublisher(editorials[index] ?? ""))
@@ -905,13 +908,13 @@ export function BingoApp() {
                         }
                         onChange={(event) => chooseEditorial(index, event.target.value)}
                       >
-                        <option value="">Editorial</option>
+                        <option value="">{t("bingo.editorial")}</option>
                         {PUBLISHERS.map((name) => (
                           <option key={name} value={name}>
                             {name}
                           </option>
                         ))}
-                        <option value={OTHER_EDITORIAL}>Otra</option>
+                        <option value={OTHER_EDITORIAL}>{t("bingo.other")}</option>
                       </select>
                       {otherEditorial[index] ||
                       ((editorials[index] ?? "") !== "" && !isPublisher(editorials[index] ?? "")) ? (
@@ -920,7 +923,7 @@ export function BingoApp() {
                           value={editorials[index] ?? ""}
                           maxLength={60}
                           autoComplete="off"
-                          aria-label={`Otra editorial de la casilla ${index + 1}`}
+                          aria-label={t("bingo.otherOf", { n: index + 1 })}
                           onChange={(event) => {
                             const value = event.target.value;
                             setEditorials((current) => {
@@ -940,25 +943,25 @@ export function BingoApp() {
           </ol>
           <footer className="export-legend">
             <div className="export-legend-side">
-              <p>PUNTOS</p>
-              <p>ROJA (x3 con ed.)</p>
-              <p>LÍNEA (puntos x2)</p>
+              <p>{t("bingo.points")}</p>
+              <p>{t("bingo.redRule")}</p>
+              <p>{t("bingo.lineRule")}</p>
             </div>
             <div className="export-legend-side">
               <p className="legend-mark">
                 <Heart className="legend-icon" />
-                MILAGRITOS (2 puntos)
+                {t("bingo.hearts")}
               </p>
               <p className="legend-mark">
                 <Star className="legend-icon star-icon" />
-                LIC. ESTRELLA (3 puntos)
+                {t("bingo.star")}
               </p>
-              <p className="export-score">Puntuación:{shownScore ? ` ${shownScore}` : ""}</p>
+              <p className="export-score">{t("bingo.score")}{shownScore ? ` ${shownScore}` : ""}</p>
             </div>
             <p className="export-hash">
               #BINGObcn{String(year).slice(2)}
-              {user ? ` de @${user.username}` : ""}
-              <span className="hash-invite"> · Haz el tuyo en bingobcn.eu</span>
+              {user ? t("bingo.hashBy", { username: user.username }) : ""}
+              <span className="hash-invite">{t("bingo.invite")}</span>
             </p>
           </footer>
         </section>
@@ -976,7 +979,7 @@ export function BingoApp() {
       ) : null}
 
       {showTop ? (
-        <button type="button" className="to-top" aria-label="Volver arriba" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+        <button type="button" className="to-top" aria-label={t("bingo.backToTop")} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
           <ArrowUp />
         </button>
       ) : null}

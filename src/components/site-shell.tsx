@@ -2,23 +2,25 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Bell, Check, Dices, List, Rss, User } from "lucide-react";
+import { BarChart3, Bell, Check, Dices, Languages, List, Rss, User } from "lucide-react";
 
 import { AccountProvider, useAccount } from "@/components/account-session";
 import { UsernameLabel } from "@/components/username-label";
+import { useI18n } from "@/i18n/language";
 
 const TABS = [
-  { href: "/feed", label: "Feed", icon: Rss },
-  { href: "/stats", label: "Stats", icon: BarChart3 },
-  { href: "/", label: "Bingo", icon: Dices },
-  { href: "/aciertos", label: "Aciertos", icon: Check },
-  { href: "/lista", label: "Mi lista", icon: List },
+  { href: "/feed", label: "nav.feed", icon: Rss },
+  { href: "/stats", label: "nav.stats", icon: BarChart3 },
+  { href: "/", label: "nav.bingo", icon: Dices },
+  { href: "/aciertos", label: "nav.hits", icon: Check },
+  { href: "/lista", label: "nav.list", icon: List },
 ] as const;
 
 function SiteNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, openAccount } = useAccount();
+  const { t, openLanguage } = useI18n();
 
   function openNotifications() {
     if (pathname === "/notificaciones") {
@@ -30,7 +32,7 @@ function SiteNav() {
   }
 
   return (
-    <nav className="site-nav" aria-label="Secciones">
+    <nav className="site-nav" aria-label={t("nav.sections")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="site-nav-logo" src="/bingo-barcelona-logo.png" alt="Bingo Barcelona" />
       {TABS.map((tab) => {
@@ -44,7 +46,7 @@ function SiteNav() {
             className={["site-tab", bingo ? "site-tab-bingo" : "", active ? "is-active" : ""].filter(Boolean).join(" ")}
           >
             <Icon aria-hidden="true" />
-            <span>{tab.label}</span>
+            <span>{t(tab.label)}</span>
           </Link>
         );
       })}
@@ -55,16 +57,24 @@ function SiteNav() {
         onClick={openNotifications}
       >
         <Bell aria-hidden="true" />
-        <span>Notificaciones</span>
+        <span>{t("nav.notifications")}</span>
+      </button>
+      <button
+        type="button"
+        className="site-tab site-tab-desktop site-tab-language"
+        onClick={() => openLanguage()}
+      >
+        <Languages aria-hidden="true" />
+        <span>{t("nav.language")}</span>
       </button>
       <button
         type="button"
         className="site-tab site-tab-desktop site-tab-account"
-        aria-label={user ? `Cuenta de ${user.username}` : "Mi cuenta"}
+        aria-label={user ? t("nav.accountOf", { username: user.username }) : t("nav.account")}
         onClick={() => openAccount()}
       >
         <User aria-hidden="true" />
-        <span>{user ? <UsernameLabel username={user.username} /> : "Mi cuenta"}</span>
+        <span>{user ? <UsernameLabel username={user.username} /> : t("nav.account")}</span>
       </button>
     </nav>
   );

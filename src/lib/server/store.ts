@@ -65,6 +65,7 @@ export type NotificationItem = {
   editorial?: string;
   logoUrl?: string | null;
   target?: "board" | "list";
+  count?: number;
   followsBack?: boolean;
 };
 
@@ -1425,7 +1426,7 @@ export async function listNotifications(userId: string): Promise<NotificationIte
   for (const item of items) {
     if (item.kind === "follow") item.followsBack = following.has(item.username);
   }
-  const { LATEST_EVENT_YEAR, editionFor } = await import("@/data/event-years");
+  const { LATEST_EVENT_YEAR, announcedAtFor, editionFor } = await import("@/data/event-years");
   const { licensesByPublisher } = await import("@/data/answers");
   const { publisherLogo } = await import("@/data/publishers");
   const edition = editionFor(LATEST_EVENT_YEAR);
@@ -1438,8 +1439,9 @@ export async function listNotifications(userId: string): Promise<NotificationIte
       username: group.editorial,
       editorial: group.editorial,
       logoUrl: publisherLogo(group.editorial),
+      count,
       text: `¡${group.editorial} ha anunciado ${count} ${count === 1 ? "licencia" : "licencias"}!`,
-      createdAt: edition.announcedAt,
+      createdAt: announcedAtFor(LATEST_EVENT_YEAR, group.editorial),
     });
   }
   return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
+import { announcedAtFor, editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { licensesByPublisher } from "@/data/answers";
 import { publisherLogo } from "@/data/publishers";
 import { catalogWish, repairBoardCovers } from "@/lib/server/covers";
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       year,
       editorial: group.editorial,
       logoUrl: publisherLogo(group.editorial),
-      updatedAt: edition.announcedAt,
+      updatedAt: announcedAtFor(year, group.editorial),
       wishes: group.items.map((item) => ({
         title: item.title,
         editorial: group.editorial,
@@ -111,15 +111,17 @@ export async function GET(request: Request) {
           : [];
     return {
       ...item,
-      wishes: source.map((entry) => {
-        const catalog = catalogWish(item.year, entry.title, entry.editorial);
-        return {
-          title: catalog.title,
-          editorial: catalog.editorial,
-          coverUrl: catalog.coverUrl,
-          anilistId: null,
-        };
-      }),
+      wishes: source
+        .map((entry) => {
+          const catalog = catalogWish(item.year, entry.title, entry.editorial);
+          return {
+            title: catalog.title,
+            editorial: catalog.editorial,
+            coverUrl: catalog.coverUrl,
+            anilistId: null,
+          };
+        })
+        .sort((a, b) => a.title.localeCompare(b.title, "es", { sensitivity: "base" })),
     };
   }));
 
