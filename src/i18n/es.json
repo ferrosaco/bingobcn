@@ -336,5 +336,7 @@
   "error.badCover": "Portada no válida.",
   "error.missingCover": "Falta la portada.",
   "anilist.untitled": "Sin título",
-  "account.language": "Idioma"
+  "account.language": "Idioma",
+  "account.blueskyReturn": "Ya puedes volver a la app Bingo Barcelona. La sesión se abrirá allí.",
+  "account.blueskyReturnError": "No se ha podido entrar con Bluesky. Vuelve a la app e inténtalo otra vez."
 }

@@ -336,5 +336,7 @@
   "error.badCover": "",
   "error.missingCover": "",
   "anilist.untitled": "",
-  "account.language": ""
+  "account.language": "",
+  "account.blueskyReturn": "",
+  "account.blueskyReturnError": ""
 }

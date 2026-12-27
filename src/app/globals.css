@@ -3082,6 +3082,21 @@ select.editorial-input option {
   padding-left: 18px;
 }
 
+.bluesky-return {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.bluesky-return h1 {
+  max-width: 22rem;
+  color: #17324c;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
 .account-form {
   display: grid;
   gap: 10px;

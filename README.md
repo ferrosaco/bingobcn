@@ -46,4 +46,4 @@ En producción hace falta `DATABASE_URL` (Postgres). Sin esa variable la web sig
 
 ## Apps
 
-La app de iOS y Android es nativa, con identificador `app.bingobcn`, y abre [https://bingobcn.eu](https://bingobcn.eu) dentro de un visor. Esa app pide el permiso de notificaciones y registra el móvil en el servidor. Las notificaciones push de seguidores, likes, aciertos propios, aciertos de quien sigues y anuncios salen solo en las apps. La web no las pide.
+La app de iOS y Android es nativa, con identificador `app.bingobcn`, y abre [https://bingobcn.eu](https://bingobcn.eu) dentro de un visor. Esa app pide el permiso de notificaciones y registra el móvil en el servidor. Las notificaciones push de seguidores, likes, aciertos propios, aciertos de quien sigues y anuncios salen solo en las apps. La web no las pide. En la app, Entrar con Bluesky abre Safari. Al terminar, Safari pide volver a la app, y la app recoge la sesión al volver.

@@ -1,0 +1,56 @@
+import { randomBytes } from "node:crypto";
+
+import { kvDel, kvGet, kvSet } from "@/lib/server/store";
+
+const TTL_MS = 15 * 60 * 1000;
+
+export type BlueskyHandoff = {
+  status: "pending" | "ready" | "error";
+  token?: string;
+  created?: boolean;
+};
+
+export function isBlueskyHandoff(id: string | null | undefined): id is string {
+  return Boolean(id && /^[a-f0-9]{48}$/.test(id));
+}
+
+function handoffKey(id: string) {
+  return `bsky:app-handoff:${id}`;
+}
+
+export async function createBlueskyHandoff(): Promise<string> {
+  const id = randomBytes(24).toString("hex");
+  await kvSet(handoffKey(id), { status: "pending" } satisfies BlueskyHandoff, Date.now() + TTL_MS);
+  return id;
+}
+
+export async function readBlueskyHandoff(id: string): Promise<BlueskyHandoff | null> {
+  if (!isBlueskyHandoff(id)) return null;
+  return kvGet<BlueskyHandoff>(handoffKey(id));
+}
+
+export async function finishBlueskyHandoff(
+  id: string | null | undefined,
+  result: { token: string; created: boolean } | { error: true },
+): Promise<void> {
+  if (!isBlueskyHandoff(id)) return;
+  const saved = await readBlueskyHandoff(id);
+  if (!saved) return;
+  const expiresAt = Date.now() + TTL_MS;
+  if ("error" in result) {
+    await kvSet(handoffKey(id), { status: "error" } satisfies BlueskyHandoff, expiresAt);
+    return;
+  }
+  await kvSet(
+    handoffKey(id),
+    { status: "ready", token: result.token, created: result.created } satisfies BlueskyHandoff,
+    expiresAt,
+  );
+}
+
+export async function takeBlueskyHandoff(id: string): Promise<BlueskyHandoff | null> {
+  const saved = await readBlueskyHandoff(id);
+  if (!saved || saved.status !== "ready" || !saved.token) return saved;
+  await kvDel(handoffKey(id));
+  return saved;
+}

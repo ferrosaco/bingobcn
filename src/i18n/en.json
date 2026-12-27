@@ -336,5 +336,7 @@
   "error.badCover": "Invalid cover.",
   "error.missingCover": "The cover is missing.",
   "anilist.untitled": "Untitled",
-  "account.language": "Language"
+  "account.language": "Language",
+  "account.blueskyReturn": "You can go back to the Bingo Barcelona app. The session will open there.",
+  "account.blueskyReturnError": "Bluesky sign-in did not finish. Go back to the app and try again."
 }

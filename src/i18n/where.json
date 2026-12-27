@@ -336,5 +336,7 @@
   "error.badCover": "Error al pedir una portada",
   "error.missingCover": "Error al pedir una portada",
   "account.language": "Selector de idioma al crear la cuenta",
+  "account.blueskyReturn": "Página de Safari tras entrar con Bluesky desde la app",
+  "account.blueskyReturnError": "Página de Safari si falla el acceso con Bluesky desde la app",
   "anilist.untitled": "Título de AniList cuando no hay nombre"
 }

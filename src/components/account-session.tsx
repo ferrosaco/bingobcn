@@ -417,7 +417,24 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     variant="outline"
                     disabled={!accountsOpen}
                     onClick={() => {
-                      window.location.href = "/api/auth/bluesky";
+                      const native = Boolean(
+                        (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.(),
+                      );
+                      if (!native) {
+                        window.location.href = "/api/auth/bluesky";
+                        return;
+                      }
+                      void fetch("/api/auth/bluesky/start", { method: "POST" })
+                        .then(async (response) => {
+                          const data = (await response.json()) as { handoff?: string; redirect?: string; error?: string };
+                          if (!response.ok || !data.handoff || !data.redirect) {
+                            setNotice(data.error ? te(data.error) : t("account.signInFailed"));
+                            return;
+                          }
+                          window.localStorage.setItem("bingo-bsky-handoff", data.handoff);
+                          window.location.href = data.redirect;
+                        })
+                        .catch(() => setNotice(t("account.signInFailed")));
                     }}
                   >
                     <BlueskyLogo />
