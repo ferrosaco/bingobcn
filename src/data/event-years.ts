@@ -60,6 +60,9 @@ export const TOMODOMO_ANNOUNCED_AT = "2026-12-27T11:29:00.000Z";
 /** Sekai's two provisional 2027 licenses, added to test the announcement push. */
 export const SEKAI_ANNOUNCED_AT = "2026-12-27T15:14:00.000Z";
 
+/** Ivrea's provisional 2027 licenses, added to test a hit notification. */
+export const IVREA_ANNOUNCED_AT = "2026-12-27T15:22:00.000Z";
+
 export function isEventYear(value: number): value is EventYear {
   return (EVENT_YEARS as readonly number[]).includes(value);
 }
@@ -71,5 +74,6 @@ export function editionFor(year: EventYear): EventEdition {
 export function announcedAtFor(year: EventYear, editorial: string): string {
   if (year === 2027 && editorial === "Ediciones Tomodomo") return TOMODOMO_ANNOUNCED_AT;
   if (year === 2027 && editorial === "Sekai Editorial") return SEKAI_ANNOUNCED_AT;
+  if (year === 2027 && editorial === "Ivrea") return IVREA_ANNOUNCED_AT;
   return editionFor(year).announcedAt;
 }

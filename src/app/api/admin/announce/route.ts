@@ -1,8 +1,26 @@
 import { NextResponse } from "next/server";
 
+import { LATEST_EVENT_YEAR } from "@/data/event-years";
 import { sendAppPush, sendPush } from "@/lib/server/push";
-import { announcePushBody, PUSH_TITLE } from "@/lib/server/push-copy";
+import { announcePushBody, hitPushBody, ownHitPushBody, PUSH_TITLE } from "@/lib/server/push-copy";
+import { followerIds, refreshPublishedHits } from "@/lib/server/store";
 import es from "@/i18n/es.json";
+
+async function notifyHits() {
+  const found = await refreshPublishedHits(LATEST_EVENT_YEAR);
+  let apps = 0;
+  for (const item of found) {
+    const own = { title: PUSH_TITLE, body: ownHitPushBody(item.newHits) };
+    await sendPush([item.userId], own);
+    apps += await sendAppPush([item.userId], own);
+    const followers = await followerIds(item.userId);
+    if (followers.length === 0) continue;
+    const followed = { title: PUSH_TITLE, body: hitPushBody(item.username, item.newHits) };
+    await sendPush(followers, followed);
+    apps += await sendAppPush(followers, followed);
+  }
+  return { hits: found.length, apps };
+}
 
 export async function POST(request: Request) {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
@@ -25,7 +43,8 @@ export async function POST(request: Request) {
     const payload = { title: PUSH_TITLE, body: announcePushBody(editorial) };
     const sent = await sendPush("all", payload);
     const apps = await sendAppPush("all", payload);
-    return NextResponse.json({ sent, apps });
+    const hits = await notifyHits();
+    return NextResponse.json({ sent, apps: apps + hits.apps, hits: hits.hits });
   }
 
   if (!title) return NextResponse.json({ error: "Falta el título." }, { status: 400 });

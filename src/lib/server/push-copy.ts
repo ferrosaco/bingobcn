@@ -17,6 +17,11 @@ export function hitPushBody(username: string, titles: string[]) {
   return fill(es["push.hitMany"], { username, title: titles[0] ?? "", count: titles.length - 1 });
 }
 
+export function ownHitPushBody(titles: string[]) {
+  if (titles.length <= 1) return fill(es["push.ownHitOne"], { title: titles[0] ?? "" });
+  return fill(es["push.ownHitMany"], { title: titles[0] ?? "", count: titles.length - 1 });
+}
+
 export function announcePushBody(editorial: string) {
   return fill(es["feed.announced"], { editorial });
 }

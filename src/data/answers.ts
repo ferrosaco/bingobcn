@@ -1097,6 +1097,16 @@ export const LICENSES_2027: LicenseAnswer[] = [
     editorial: "Sekai Editorial",
     coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx38586-F697FlJkHF9z.jpg",
   },
+  {
+    title: "Popotan",
+    editorial: "Ivrea",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b51233-AibfkEYtxfZA.jpg",
+  },
+  {
+    title: "Sgt Frog",
+    editorial: "Ivrea",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30390-DdNDUiL4CYCJ.png",
+  },
 ];
 
 export const NO_NEWS = "Esta editorial no ha anunciado nuevas licencias.";

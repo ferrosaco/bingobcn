@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, UserPlus } from "lucide-react";
+import { Check, Heart, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
@@ -12,7 +12,7 @@ import { relativeTime } from "@/lib/relative-time";
 
 type NotificationItem = {
   id: string;
-  kind: "like" | "follow" | "announce";
+  kind: "like" | "follow" | "announce" | "hit";
   username: string;
   text: string;
   createdAt: string;
@@ -21,6 +21,7 @@ type NotificationItem = {
   target?: "board" | "list";
   count?: number;
   followsBack?: boolean;
+  title?: string;
 };
 
 export default function NotificationsPage() {
@@ -126,6 +127,10 @@ export default function NotificationsPage() {
                       <span className="notify-icon" aria-hidden="true">
                         <UserPlus />
                       </span>
+                    ) : item.kind === "hit" ? (
+                      <span className="notify-icon" aria-hidden="true">
+                        <Check />
+                      </span>
                     ) : (
                       <span className="notify-icon" aria-hidden="true">
                         <Heart />
@@ -142,6 +147,8 @@ export default function NotificationsPage() {
                           <>
                             <UsernameLabel username={item.username} link /> {t("notify.follows")}
                           </>
+                        ) : item.kind === "hit" ? (
+                          t("notify.hit", { title: item.title ?? "" })
                         ) : (
                           <RichText
                             text={t(item.target === "list" || item.text.includes("lista") ? "notify.likedList" : "notify.likedBingo", {

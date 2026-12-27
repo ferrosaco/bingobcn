@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { scoreBoard } from "@/lib/score";
 import { sendAppPush, sendPush } from "@/lib/server/push";
-import { hitPushBody, PUSH_TITLE } from "@/lib/server/push-copy";
+import { hitPushBody, ownHitPushBody, PUSH_TITLE } from "@/lib/server/push-copy";
 import { currentUser } from "@/lib/server/session";
 import { accountsReady, deletePublishedBoards, followerIds, publishBoard } from "@/lib/server/store";
 
@@ -79,6 +79,9 @@ export async function POST(request: Request) {
     const payload = { title: PUSH_TITLE, body: hitPushBody(user.username, newHits) };
     await sendPush(followers, payload);
     await sendAppPush(followers, payload);
+    const own = { title: PUSH_TITLE, body: ownHitPushBody(newHits) };
+    await sendPush([user.id], own);
+    await sendAppPush([user.id], own);
   }
   return NextResponse.json({ board });
 }

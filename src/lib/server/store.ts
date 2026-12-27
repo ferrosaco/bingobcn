@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { Pool } from "pg";
 
 import { editionFor, isEventYear } from "@/data/event-years";
+import { scoreBoard } from "@/lib/score";
 
 const scrypt = promisify(scryptCb);
 
@@ -60,7 +61,7 @@ export type HitEvent = {
 
 export type NotificationItem = {
   id: string;
-  kind: "like" | "follow" | "announce";
+  kind: "like" | "follow" | "announce" | "hit";
   username: string;
   text: string;
   createdAt: string;
@@ -69,6 +70,7 @@ export type NotificationItem = {
   target?: "board" | "list";
   count?: number;
   followsBack?: boolean;
+  title?: string;
 };
 
 type UserRecord = PublicUser & {
@@ -632,6 +634,45 @@ export async function publishBoard(input: {
   const newHits = input.hits.filter((hit) => !previousHits.includes(hit));
   await recordHitEvents(board, newHits, now);
   return { board, newHits };
+}
+
+async function saveBoardHits(boardId: string, hits: string[], score: number): Promise<void> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    await db.query("UPDATE boards SET hits = $1, score = $2 WHERE id = $3", [JSON.stringify(hits), score, boardId]);
+    return;
+  }
+  const data = await readFileStore();
+  const board = data.boards.find((item) => item.id === boardId);
+  if (!board) return;
+  board.hits = hits;
+  board.score = score;
+  await writeFileStore(data);
+}
+
+/** Recalcula los bingos publicados cuando ya hay licencias nuevas. No mueve la fecha del post. */
+export async function refreshPublishedHits(
+  year: number,
+): Promise<{ userId: string; username: string; newHits: string[] }[]> {
+  if (!isEventYear(year)) return [];
+  const edition = editionFor(year);
+  const boards = await listBoards({ year });
+  const found: { userId: string; username: string; newHits: string[] }[] = [];
+  const now = new Date().toISOString();
+  for (const board of boards) {
+    const verdict = scoreBoard(board.titles, board.editorials, edition.licenses, edition.rules);
+    const hits = board.titles.filter((title, index) => verdict.cells[index]?.hit && title.trim());
+    const previous = board.hits ?? [];
+    const newHits = hits.filter((hit) => !previous.includes(hit));
+    const sameHits = hits.length === previous.length && hits.every((hit) => previous.includes(hit));
+    if (sameHits && board.score === verdict.total) continue;
+    await saveBoardHits(board.id, hits, verdict.total);
+    if (newHits.length === 0) continue;
+    await recordHitEvents({ ...board, hits }, newHits, now);
+    found.push({ userId: board.userId, username: board.username, newHits });
+  }
+  return found;
 }
 
 async function recordHitEvents(board: PublishedBoard, titles: string[], createdAt: string): Promise<void> {
@@ -1531,6 +1572,18 @@ export async function listNotifications(userId: string): Promise<NotificationIte
   const { LATEST_EVENT_YEAR, announcedAtFor, editionFor } = await import("@/data/event-years");
   const { licensesByPublisher } = await import("@/data/answers");
   const { publisherLogo } = await import("@/data/publishers");
+  const ownHits = await listHitEvents({ followerId: userId });
+  for (const hit of ownHits) {
+    if (hit.userId !== userId || hit.year !== LATEST_EVENT_YEAR) continue;
+    items.push({
+      id: `hit:${hit.id}`,
+      kind: "hit",
+      username: hit.username,
+      title: hit.title,
+      text: `Has acertado ${hit.title}.`,
+      createdAt: hit.createdAt,
+    });
+  }
   const edition = editionFor(LATEST_EVENT_YEAR);
   for (const group of licensesByPublisher(edition.licenses, [])) {
     if (group.items.length === 0) continue;
