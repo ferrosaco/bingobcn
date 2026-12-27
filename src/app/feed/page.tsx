@@ -13,8 +13,6 @@ import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishe
 import { isAnimeCoverUrl } from "@/lib/anilist";
 import { relativeTime } from "@/lib/relative-time";
 
-type CoverSource = "anilist" | "custom" | null;
-
 type WishCover = {
   title: string;
   editorial: string;
@@ -32,7 +30,6 @@ type FeedItem =
       year: number;
       titles: string[];
       editorials?: string[];
-      sources: CoverSource[];
       covers?: (string | null)[];
       anilistIds?: (number | null)[];
       updatedAt: string;
@@ -413,12 +410,42 @@ export default function FeedPage() {
     editorial?: string | null;
   } | null>(null);
   const [resolvedCovers, setResolvedCovers] = useState<Record<string, true>>({});
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const likedRef = useRef<Set<string>>(new Set());
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const loadingMoreRef = useRef(false);
+
+  const applyLikes = useCallback((list: FeedItem[]) => {
+    return list.map((item) => {
+      if (item.feedKind !== "board" && item.feedKind !== "wishlist") return item;
+      const key = `${item.feedKind === "board" ? "board" : "post"}:${item.id}`;
+      return { ...item, liked: likedRef.current.has(key) };
+    });
+  }, []);
+
+  const loadLikes = useCallback(async () => {
+    if (!user) {
+      likedRef.current = new Set();
+      return;
+    }
+    try {
+      const response = await fetch("/api/feed/likes", { cache: "no-store" });
+      const data = (await response.json()) as { likes?: { targetType: "board" | "post"; targetId: string }[] };
+      likedRef.current = new Set((data.likes ?? []).map((like) => `${like.targetType}:${like.targetId}`));
+    } catch {
+      likedRef.current = new Set();
+    }
+  }, [user]);
 
   const refresh = useCallback(
     async (nextScope = scope) => {
       setLoading(true);
-      const response = await fetch(`/api/feed?scope=${nextScope}`);
-      const data = (await response.json()) as { items?: FeedItem[]; following?: User[]; error?: string };
+      setNextOffset(null);
+      const response = await fetch(`/api/feed?scope=${nextScope}&offset=0&limit=20`, {
+        cache: nextScope === "friends" ? "no-store" : "default",
+      });
+      const data = (await response.json()) as { items?: FeedItem[]; nextOffset?: number | null; error?: string };
       if (response.status === 401) {
         openAccount(data.error ? i18nRef.current.te(data.error) : i18nRef.current.t("feed.signInFriends"));
         setScope("all");
@@ -432,19 +459,70 @@ export default function FeedPage() {
         return;
       }
       setNotice(null);
-      const nextItems = data.items ?? [];
+      await loadLikes();
+      const nextItems = applyLikes(data.items ?? []);
       setItems(nextItems);
+      setNextOffset(data.nextOffset ?? null);
       setResolvedCovers({});
-      setFollowing(data.following ?? []);
       setLoading(false);
       void fillFeedCovers(nextItems, setItems, setResolvedCovers);
     },
-    [openAccount, scope],
+    [applyLikes, loadLikes, openAccount, scope],
   );
+
+  const loadMore = useCallback(async () => {
+    if (nextOffset == null || loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(`/api/feed?scope=${scope}&offset=${nextOffset}&limit=20`, {
+        cache: scope === "friends" ? "no-store" : "default",
+      });
+      const data = (await response.json()) as { items?: FeedItem[]; nextOffset?: number | null; error?: string };
+      if (!response.ok) {
+        setNotice(data.error ? i18nRef.current.te(data.error) : i18nRef.current.t("feed.loadFailed"));
+        return;
+      }
+      const incoming = applyLikes(data.items ?? []);
+      setItems((current) => {
+        const seen = new Set(current.map((item) => `${item.feedKind}-${item.id}`));
+        return [...current, ...incoming.filter((item) => !seen.has(`${item.feedKind}-${item.id}`))];
+      });
+      setNextOffset(data.nextOffset ?? null);
+      void fillFeedCovers(incoming, setItems, setResolvedCovers);
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [applyLikes, nextOffset, scope]);
 
   useEffect(() => {
     void refresh(scope);
   }, [refresh, scope, user?.id]);
+
+  useEffect(() => {
+    if (!user) {
+      setFollowing([]);
+      return;
+    }
+    void fetch("/api/feed/friends", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { following?: User[] }) => setFollowing(data.following ?? []))
+      .catch(() => setFollowing([]));
+  }, [user]);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || nextOffset == null) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMore();
+      },
+      { rootMargin: "400px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loadMore, nextOffset, items.length]);
 
   useEffect(() => {
     const clean = query.trim();
@@ -483,7 +561,15 @@ export default function FeedPage() {
     }
     setQuery("");
     setResults([]);
-    await refresh();
+    setFollowing((current) => {
+      if (nextFollow) {
+        if (current.some((friend) => friend.username === username)) return current;
+        const found = results.find((item) => item.username === username);
+        return found ? [...current, found] : current;
+      }
+      return current.filter((friend) => friend.username !== username);
+    });
+    if (scope === "friends") await refresh("friends");
   }
 
   async function like(item: Extract<FeedItem, { feedKind: "board" | "wishlist" }>) {
@@ -511,7 +597,21 @@ export default function FeedPage() {
       setNotice(data.error ? te(data.error) : t("feed.likeFailed"));
       return;
     }
-    await refresh();
+    const liked = !item.liked;
+    const key = `${item.feedKind === "board" ? "board" : "post"}:${item.id}`;
+    if (liked) likedRef.current.add(key);
+    else likedRef.current.delete(key);
+    setItems((current) =>
+      current.map((entry) => {
+        if (entry.feedKind !== item.feedKind || entry.id !== item.id) return entry;
+        if (entry.feedKind !== "board" && entry.feedKind !== "wishlist") return entry;
+        return {
+          ...entry,
+          liked,
+          likeCount: Math.max(0, entry.likeCount + (liked ? 1 : -1)),
+        };
+      }),
+    );
   }
 
   async function remove(item: Extract<FeedItem, { feedKind: "board" | "wishlist" }>) {
@@ -536,7 +636,7 @@ export default function FeedPage() {
       setNotice(data.error ? te(data.error) : t("account.deleteFailed"));
       return;
     }
-    await refresh();
+    setItems((current) => current.filter((entry) => !(entry.feedKind === item.feedKind && entry.id === item.id)));
   }
 
   return (
@@ -708,6 +808,7 @@ export default function FeedPage() {
               ))}
             </ul>
           )}
+          {nextOffset != null ? <div ref={sentinelRef} className="feed-status">{loadingMore ? t("feed.loading") : null}</div> : null}
         </section>
       </div>
       {openManga ? (

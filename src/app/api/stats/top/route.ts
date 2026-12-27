@@ -28,13 +28,16 @@ export async function GET(request: Request) {
     ...licenseMeta(year, item.title),
   });
   const publishers = await publicWishlistPublishers(year);
-  return NextResponse.json({
-    requested: tops.requested.map(withCover),
-    hits: tops.hits.map(withCover),
-    lists: tops.lists.map(withCover),
-    publishers: publishers.map((item) => ({
-      ...item,
-      logoUrl: publisherLogo(item.editorial),
-    })),
-  });
+  return NextResponse.json(
+    {
+      requested: tops.requested.map(withCover),
+      hits: tops.hits.map(withCover),
+      lists: tops.lists.map(withCover),
+      publishers: publishers.map((item) => ({
+        ...item,
+        logoUrl: publisherLogo(item.editorial),
+      })),
+    },
+    { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" } },
+  );
 }

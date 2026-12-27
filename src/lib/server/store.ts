@@ -1237,12 +1237,50 @@ async function coalesceWishlistPostsIfNeeded(): Promise<void> {
   await coalesceWishlistPosts();
 }
 
-export async function listFeed(options: { followerId?: string; viewerId?: string }) {
+async function likeCounts(): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const rows = await db.query(
+      `SELECT target_type, target_id, COUNT(*)::int AS n
+       FROM likes
+       GROUP BY target_type, target_id`,
+    );
+    for (const row of rows.rows) {
+      counts.set(`${row.target_type}:${row.target_id}`, Number(row.n) || 0);
+    }
+    return counts;
+  }
+  const data = await readFileStore();
+  for (const like of data.likes) {
+    const key = `${like.targetType}:${like.targetId}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export async function listViewerLikes(userId: string): Promise<{ targetType: "board" | "post"; targetId: string }[]> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const rows = await db.query("SELECT target_type, target_id FROM likes WHERE user_id = $1", [userId]);
+    return rows.rows.map((row) => ({
+      targetType: row.target_type === "board" ? "board" : "post",
+      targetId: row.target_id as string,
+    }));
+  }
+  const data = await readFileStore();
+  return data.likes
+    .filter((like) => like.userId === userId)
+    .map((like) => ({ targetType: like.targetType, targetId: like.targetId }));
+}
+
+export async function listFeed(options: { followerId?: string }) {
   await coalesceWishlistPostsIfNeeded();
   const boards = await listBoards({ followerId: options.followerId });
   const db = database();
   let posts: WishlistPost[] = [];
-  let likes: { userId: string; targetType: "board" | "post"; targetId: string }[] = [];
   if (db) {
     await ensureSchema(db);
     const postRows = options.followerId
@@ -1272,12 +1310,6 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
       likeCount: 0,
       liked: false,
     }));
-    const likeRows = await db.query("SELECT user_id, target_type, target_id FROM likes");
-    likes = likeRows.rows.map((row) => ({
-      userId: row.user_id,
-      targetType: row.target_type,
-      targetId: row.target_id,
-    }));
   } else {
     const data = await readFileStore();
     const allowed = options.followerId
@@ -1287,19 +1319,16 @@ export async function listFeed(options: { followerId?: string; viewerId?: string
         ])
       : null;
     posts = data.posts.filter((post) => !allowed || allowed.has(post.userId));
-    likes = data.likes;
   }
+  const counts = await likeCounts();
   const decorate = <T extends { id: string; likeCount: number; liked: boolean }>(
     item: T,
     targetType: "board" | "post",
-  ): T => {
-    const matching = likes.filter((like) => like.targetType === targetType && like.targetId === item.id);
-    return {
-      ...item,
-      likeCount: matching.length,
-      liked: Boolean(options.viewerId && matching.some((like) => like.userId === options.viewerId)),
-    };
-  };
+  ): T => ({
+    ...item,
+    likeCount: counts.get(`${targetType}:${item.id}`) ?? 0,
+    liked: false,
+  });
   const items = [
     ...boards.map((board) => ({ ...decorate(board, "board"), feedKind: "board" as const })),
     ...posts.map((post) => ({ ...decorate(post, "post"), feedKind: "wishlist" as const })),

@@ -3,27 +3,47 @@
 import { useEffect, useRef, useState } from "react";
 
 import { acquireCoverSlot } from "@/lib/cover-queue";
-
-function coverSrc(url: string): string {
-  if (url.startsWith("/")) return url;
-  return `/api/cover?url=${encodeURIComponent(url)}`;
-}
+import { displayCoverUrl } from "@/lib/cover-url";
 
 export function QueuedCover({
   src,
   alt,
   className,
+  size = "medium",
 }: {
   src: string | null;
   alt: string;
   className?: string;
+  size?: "medium" | "large";
 }) {
+  const [host, setHost] = useState<HTMLSpanElement | null>(null);
+  const [near, setNear] = useState(false);
   const [allowed, setAllowed] = useState(false);
+  const [failedMedium, setFailedMedium] = useState(false);
   const releaseRef = useRef<(() => void) | null>(null);
+  const displaySrc = src ? displayCoverUrl(src, failedMedium ? "large" : size) : null;
+
+  useEffect(() => {
+    setNear(false);
+    setAllowed(false);
+    setFailedMedium(false);
+  }, [src]);
+
+  useEffect(() => {
+    if (!src || !host) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+      },
+      { rootMargin: "280px 0px" },
+    );
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [src, host]);
 
   useEffect(() => {
     setAllowed(false);
-    if (!src) return;
+    if (!displaySrc || !near) return;
     let cancelled = false;
     void acquireCoverSlot().then((done) => {
       if (cancelled) {
@@ -38,25 +58,39 @@ export function QueuedCover({
       releaseRef.current?.();
       releaseRef.current = null;
     };
-  }, [src]);
+  }, [displaySrc, near]);
 
   function finish() {
     releaseRef.current?.();
     releaseRef.current = null;
   }
 
-  if (!src || !allowed) {
-    return <span className={className ? `${className} cover-skeleton` : "cover-skeleton"} aria-hidden="true" />;
+  if (!displaySrc || !allowed) {
+    return (
+      <span
+        ref={setHost}
+        className={className ? `${className} cover-skeleton` : "cover-skeleton"}
+        aria-hidden="true"
+      />
+    );
   }
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       className={className}
-      src={coverSrc(src)}
+      src={displaySrc}
       alt={alt}
       onLoad={finish}
-      onError={finish}
+      onError={() => {
+        finish();
+        if (src && size === "medium" && !failedMedium && displayCoverUrl(src, "medium") !== src) {
+          setFailedMedium(true);
+          setAllowed(false);
+          return;
+        }
+        setAllowed(false);
+      }}
     />
   );
 }

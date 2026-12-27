@@ -11,11 +11,15 @@ import { CoverFrame } from "@/components/cover-frame";
 import { licensesByPublisher, type LicenseAnswer } from "@/data/answers";
 import { editionFor, LATEST_EVENT_YEAR, type EventYear } from "@/data/event-years";
 import { publisherLogo } from "@/data/publishers";
+import { displayCoverUrl, proxiedCoverUrl } from "@/lib/cover-url";
 import { loadWishlist, saveWishlist } from "@/lib/storage";
 
 function coverSrc(url: string): string {
-  if (url.startsWith("/")) return url;
-  return `/api/cover?url=${encodeURIComponent(url)}`;
+  return displayCoverUrl(url, "medium");
+}
+
+function exportCoverSrc(url: string): string {
+  return proxiedCoverUrl(url);
 }
 
 function wishKey(editorial: string, title: string): string {
@@ -634,7 +638,7 @@ function PosterCard({ box }: { box: PosterBox }) {
         <div className="wishlist-poster-covers">
           {box.items.map((item) => (
             <div className="wishlist-poster-item" key={wishKey(box.editorial, item.title)}>
-              {item.coverUrl ? <CoverFrame src={coverSrc(item.coverUrl)} badge={item.coverBadge} /> : null}
+              {item.coverUrl ? <CoverFrame src={exportCoverSrc(item.coverUrl)} badge={item.coverBadge} loading="eager" /> : null}
               <p>{item.title}</p>
             </div>
           ))}

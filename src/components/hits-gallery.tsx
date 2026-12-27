@@ -9,6 +9,7 @@ import { RichText, useI18n } from "@/i18n/language";
 import { editionFor, type EventYear } from "@/data/event-years";
 import { LICENSE_HISTORY, licensesInPastYear, type PastYear } from "@/data/license-history";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
+import { displayCoverUrl } from "@/lib/cover-url";
 
 function publisherAnchor(editorial: string) {
   return editorial
@@ -28,8 +29,7 @@ function previousPublisherCount(year: EventYear, editorial: string) {
 }
 
 function coverSrc(url: string): string {
-  if (url.startsWith("/")) return url;
-  return `/api/cover?url=${encodeURIComponent(url)}`;
+  return displayCoverUrl(url, "medium");
 }
 
 function scrollToPublisher(editorial: string) {

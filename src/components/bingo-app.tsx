@@ -383,7 +383,7 @@ export function BingoApp() {
           updatedAt,
         }),
       });
-    }, 300);
+    }, 1500);
     return () => window.clearTimeout(timeout);
   }, [slots, score, titles, editorials, sources, coverUrls, anilistIds, keepStored, hydrated, accountReady, t, year, user]);
 

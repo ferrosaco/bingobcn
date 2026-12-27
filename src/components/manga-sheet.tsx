@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
 import { useI18n } from "@/i18n/language";
+import { displayCoverUrl } from "@/lib/cover-url";
 import type { MessageKey } from "@/i18n/translate";
 
 type MangaDetail = {
@@ -50,8 +51,7 @@ const GENRES: Record<string, MessageKey> = {
 };
 
 function coverSrc(url: string): string {
-  if (url.startsWith("/")) return url;
-  return `/api/cover?url=${encodeURIComponent(url)}`;
+  return displayCoverUrl(url, "large");
 }
 
 function statusWord(status: string | null, t: (key: MessageKey) => string): string | null {
