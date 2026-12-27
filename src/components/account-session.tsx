@@ -249,6 +249,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                   <VerifiedMark className="account-verify-icon" />
                   {t("account.verify")}
                 </Button>
+                <Button type="button" variant="outline" onClick={() => openLanguage()}>
+                  <Languages aria-hidden="true" />
+                  {t("lang.choose")}
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
@@ -260,10 +264,6 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                   }}
                 >
                   {t("account.logout")}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => openLanguage()}>
-                  <Languages aria-hidden="true" />
-                  {t("lang.choose")}
                 </Button>
               </div>
               <div className="account-danger">
@@ -412,7 +412,19 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
           ) : null}
           <div className="credits account-credits">
             <p className="credit">
-              {t("account.madeBy")}{" "}
+              <RichText
+                text={t("account.madeBy")}
+                slots={{
+                  gl: (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="credit-flag" src="/flags/gl.svg" alt="" />
+                  ),
+                  en: (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="credit-flag" src="/flags/en.svg" alt="" />
+                  ),
+                }}
+              />{" "}
               <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
                 @jerdieh
                 <XLogo />
@@ -423,6 +435,51 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
               <a href="https://bsky.app/profile/ounomachi.eurosky.social" target="_blank" rel="noreferrer">
                 @ounomachi
                 <BlueskyLogo />
+              </a>
+            </p>
+            <p className="credit">
+              <RichText
+                text={t("account.translatedCa")}
+                slots={{
+                  flag: (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="credit-flag" src="/flags/ca.svg" alt="" />
+                  ),
+                }}
+              />{" "}
+              <a href="https://x.com" target="_blank" rel="noreferrer">
+                @xxx
+                <XLogo />
+              </a>
+            </p>
+            <p className="credit">
+              <RichText
+                text={t("account.translatedEu")}
+                slots={{
+                  flag: (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="credit-flag" src="/flags/eu.svg" alt="" />
+                  ),
+                }}
+              />{" "}
+              <a href="https://x.com" target="_blank" rel="noreferrer">
+                @xxx
+                <XLogo />
+              </a>
+            </p>
+            <p className="credit">
+              <RichText
+                text={t("account.translatedJa")}
+                slots={{
+                  flag: (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="credit-flag" src="/flags/ja.svg" alt="" />
+                  ),
+                }}
+              />{" "}
+              <a href="https://x.com" target="_blank" rel="noreferrer">
+                @xxx
+                <XLogo />
               </a>
             </p>
             <p className="logo-copyright">{t("account.logoCopyright")}</p>

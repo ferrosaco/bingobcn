@@ -3407,18 +3407,18 @@ button.site-tab {
 
 .language-list {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .language-option {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
-  min-height: 48px;
-  padding: 8px 12px;
+  min-height: 36px;
+  padding: 4px 10px;
   border: 1px solid #c5e4ef;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #ffffff;
   color: #17324c;
   font: inherit;
@@ -3428,9 +3428,17 @@ button.site-tab {
 }
 
 .language-option img {
-  width: 36px;
-  height: 36px;
+  width: 22px;
+  height: 22px;
   flex: none;
+}
+
+.credit-flag {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0 0.15em;
+  vertical-align: -0.2em;
 }
 
 .language-option.is-active {
