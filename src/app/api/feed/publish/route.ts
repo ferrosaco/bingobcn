@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { editionFor, isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
+import { CELL_COUNT } from "@/lib/board";
 import { scoreBoard } from "@/lib/score";
 import { sendAppPush, sendPush } from "@/lib/server/push";
 import { hitPushBody, ownHitPushBody, PUSH_TITLE } from "@/lib/server/push-copy";
@@ -59,6 +60,9 @@ export async function POST(request: Request) {
     : [];
   if (sources.some((item) => item === "custom")) {
     return NextResponse.json({ error: "Los bingos con fotos propias no se pueden publicar." }, { status: 400 });
+  }
+  if (titles.length !== CELL_COUNT || titles.some((title) => !title.trim())) {
+    return NextResponse.json({ error: "Para subir el bingo hacen falta los 25 títulos." }, { status: 400 });
   }
   const edition = editionFor(year);
   const verdict = scoreBoard(titles, editorials, edition.licenses, edition.rules);

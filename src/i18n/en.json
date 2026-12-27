@@ -109,6 +109,7 @@
   "bingo.copiedIds": "List with ID copied.",
   "bingo.copyFailed": "Could not copy the list.",
   "bingo.customPublish": "Bingos with your own photos cannot be published.",
+  "bingo.titlesPublish": "Publishing the bingo needs all 25 titles.",
   "bingo.signInPublish": "Sign in to publish your bingo.",
   "bingo.publishFailed": "Could not publish.",
   "bingo.exportFailed": "Could not export the card. Try again.",

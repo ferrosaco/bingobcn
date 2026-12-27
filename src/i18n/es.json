@@ -109,6 +109,7 @@
   "bingo.copiedIds": "Listado con ID copiado.",
   "bingo.copyFailed": "No se ha podido copiar el listado.",
   "bingo.customPublish": "Los bingos con fotos propias no se pueden publicar.",
+  "bingo.titlesPublish": "Para subir el bingo hacen falta los 25 títulos.",
   "bingo.signInPublish": "Entra para publicar tu bingo.",
   "bingo.publishFailed": "No se ha podido publicar.",
   "bingo.exportFailed": "No se ha podido exportar el cartón. Prueba otra vez.",

@@ -580,6 +580,10 @@ export function BingoApp() {
   }, [slots, titles, editorials, sources, year]);
 
   async function publishFeed() {
+    if (!slots.every(Boolean) || titles.some((title) => !title.trim())) {
+      setNotice(t("bingo.titlesPublish"));
+      return;
+    }
     if (sources.some((source) => source === "custom")) {
       setNotice(t("bingo.customPublish"));
       return;
@@ -657,7 +661,11 @@ export function BingoApp() {
 
   const verdicts = scoreBoard(titles, editorials, edition.licenses, edition.rules);
   const shownScore = showAnswers ? String(verdicts.total) : score;
-  const bingoFull = slots.every(Boolean);
+  const bingoFull =
+    slots.length === CELL_COUNT &&
+    titles.length === CELL_COUNT &&
+    slots.every(Boolean) &&
+    titles.every((title) => title.trim() !== "");
 
   return (
     <main className="bingo-page">
