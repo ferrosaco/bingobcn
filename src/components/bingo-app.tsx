@@ -711,8 +711,8 @@ export function BingoApp() {
             aria-label="Cartón de bingo Barcelona"
           >
             <header className="sheet-header">
-              <p className="bingo-word">BINGO</p>
-              <p className="bingo-city">BARCELONA</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="bingo-logo" src="/bingo-barcelona-logo.png" alt="Bingo Barcelona" />
             </header>
 
             <div className="grid5">
@@ -849,8 +849,8 @@ export function BingoApp() {
 
         <section className="titles" aria-label="Títulos de las obras">
           <header className="export-brand">
-            <p className="bingo-word">BINGO</p>
-            <p className="export-city">BARCELONA</p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="bingo-logo" src="/bingo-barcelona-logo.png" alt="Bingo Barcelona" />
           </header>
           <h2>Títulos</h2>
           <ol>

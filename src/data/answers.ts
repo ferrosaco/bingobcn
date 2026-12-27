@@ -972,6 +972,121 @@ export const LICENSES_2027: LicenseAnswer[] = [
     editorial: "Arechi Manga",
     coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx41941-psPwjqsasYfG.png",
   },
+  {
+    title: "One Piece",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30013-BeslEMqiPhlk.jpg",
+  },
+  {
+    title: "Naruto",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx30011-9yUF1dXWgDOx.jpg",
+  },
+  {
+    title: "Demon Slayer: Kimetsu no Yaiba",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx87216-c9bSNVD10UuD.png",
+  },
+  {
+    title: "My Hero Academia",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx85486-INqnYx8gL3eX.jpg",
+  },
+  {
+    title: "Tokyo Ghoul",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx63327-glC9cDxYBja9.png",
+  },
+  {
+    title: "Death Note",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30021-FE6kmrfpuKyb.jpg",
+  },
+  {
+    title: "Fullmetal Alchemist",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30025-mpPVpCKFTowt.png",
+  },
+  {
+    title: "Hunter x Hunter",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30026-uCvXMudMzmwI.jpg",
+  },
+  {
+    title: "Bleach",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30012-1epmVfTSv2rr.png",
+  },
+  {
+    title: "Vinland Saga",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30642-0mjRDkf4THpo.jpg",
+  },
+  {
+    title: "Monster",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30001-Knby7l1jevE7.jpg",
+  },
+  {
+    title: "Vagabond",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30656-9mW113O7rDnA.png",
+  },
+  {
+    title: "Slam Dunk",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30051-5KJyPlO7z5F4.png",
+  },
+  {
+    title: "20th Century Boys",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30003-E84fwIh22LAQ.jpg",
+  },
+  {
+    title: "Nana",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30028-VJqBC1ar6AxE.png",
+  },
+  {
+    title: "Haikyu!!",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx65243-mR4MnJFmfaOF.png",
+  },
+  {
+    title: "Blue Lock",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx106130-yPNeuSu75ey1.jpg",
+  },
+  {
+    title: "Dandadan",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx132029-prGF4gePdSKv.jpg",
+  },
+  {
+    title: "Solo Leveling",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx105398-b673Vt5ZSuz3.jpg",
+  },
+  {
+    title: "The Apothecary Diaries",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx99022-Hh2WdyNgR8HM.jpg",
+  },
+  {
+    title: "Witch Hat Atelier",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx98263-kIeaTXrAbGkj.jpg",
+  },
+  {
+    title: "Dragon Ball",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30042-4SetGiEbGc9x.jpg",
+  },
+  {
+    title: "Akira",
+    editorial: "Ediciones Tomodomo",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30664-JJq9tosQvlpW.jpg",
+  },
 ];
 
 export const NO_NEWS = "Esta editorial no ha anunciado nuevas licencias.";

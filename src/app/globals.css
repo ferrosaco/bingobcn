@@ -532,20 +532,11 @@ select.editorial-input option {
   text-align: center;
 }
 
-.board-layout.is-exporting.has-titles .export-brand .bingo-word {
-  font-size: 7.6rem;
-  line-height: 0.76;
-  letter-spacing: 0;
-}
-
-.board-layout.is-exporting.has-titles .export-city {
-  margin: 6px 0 0;
-  color: #111111;
-  font-size: 1.85rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  line-height: 1;
-  padding-left: 0.16em;
+.bingo-logo {
+  display: block;
+  width: min(100%, 420px);
+  height: auto;
+  margin: 0 auto;
 }
 
 .board-layout.is-exporting.has-titles .titles ol {
@@ -643,33 +634,28 @@ select.editorial-input option {
 
 .sheet-header {
   display: none;
-  background: #0e86ae;
+  background: #d4f2fb;
   text-align: center;
-  padding: 14px 12px 12px;
+  padding: 16px 18px 8px;
 }
 
 .sheet.is-exporting .sheet-header {
   display: block;
 }
 
-.bingo-word {
-  margin: 0;
-  color: #ff3140;
-  font-family: var(--font-display), "Lilita One", sans-serif;
-  font-size: clamp(3.25rem, 18cqi, 5.15rem);
-  font-weight: 400;
-  line-height: 0.82;
-  letter-spacing: 0.02em;
+@container (max-width: 480px) {
+  .sheet.is-exporting .hash,
+  .sheet.is-exporting .score-line {
+    min-width: 0;
+  }
+
+  .sheet.is-exporting .hash {
+    white-space: normal;
+  }
 }
 
-.bingo-city {
-  margin: 2px 0 0;
-  color: #ffffff;
-  font-size: clamp(0.95rem, 4.7cqi, 1.35rem);
-  font-weight: 800;
-  letter-spacing: 0.42em;
-  line-height: 1;
-  padding-left: 0.42em;
+.sheet-header .bingo-logo {
+  width: min(78%, 460px);
 }
 
 .grid5 {
@@ -3215,6 +3201,10 @@ button.site-tab {
   height: 22px;
 }
 
+.site-nav-logo {
+  display: none;
+}
+
 .site-tab.site-tab-desktop {
   display: none;
 }
@@ -3556,6 +3546,14 @@ a.tool-btn {
     padding: 18px 12px 24px;
     border-top: 0;
     border-right: 1px solid #b7dcea;
+  }
+
+  .site-nav-logo {
+    display: block;
+    order: -2;
+    width: calc(100% - 20px);
+    height: auto;
+    margin: 2px 10px 16px;
   }
 
   .site-tab-bingo {

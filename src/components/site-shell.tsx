@@ -31,6 +31,8 @@ function SiteNav() {
 
   return (
     <nav className="site-nav" aria-label="Secciones">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="site-nav-logo" src="/bingo-barcelona-logo.png" alt="Bingo Barcelona" />
       {TABS.map((tab) => {
         const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
         const Icon = tab.icon;
