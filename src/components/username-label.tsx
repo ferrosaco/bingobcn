@@ -52,6 +52,25 @@ function SocialMark({ network }: { network: "x" | "instagram" | "tiktok" }) {
   return <XMark />;
 }
 
+export function VerifiedMark({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className ? `username-verified ${className}` : "username-verified"}
+      viewBox="0 0 24 24"
+      aria-label="Cuenta verificada"
+    >
+      <path
+        fill="#1d9bf0"
+        d="M12 2.4 14.2 4l2.7-.3 1.2 2.4 2.4 1.2-.3 2.7L21.6 12l-1.4 2.2.3 2.7-2.4 1.2-1.2 2.4-2.7-.3L12 21.6 9.8 20l-2.7.3-1.2-2.4-2.4-1.2.3-2.7L2.4 12l1.4-2.2-.3-2.7 2.4-1.2 1.2-2.4 2.7.3L12 2.4z"
+      />
+      <path
+        fill="#ffffff"
+        d="M10.9 15.1 15.9 10.1 14.6 8.8 10.9 12.5 9.2 10.8 7.9 12.1z"
+      />
+    </svg>
+  );
+}
+
 export function UsernameLabel({
   username,
   link = false,
@@ -69,14 +88,7 @@ export function UsernameLabel({
       @{shortName ?? username}
       {shortName ? <BlueskyMark /> : null}
       {social ? <SocialMark network={social.network} /> : null}
-      {verified ? (
-        <svg className="username-verified" viewBox="0 0 24 24" aria-label="Cuenta verificada">
-          <path
-            fill="currentColor"
-            d="M12 2.4 14.2 4l2.7-.3 1.2 2.4 2.4 1.2-.3 2.7L21.6 12l-1.4 2.2.3 2.7-2.4 1.2-1.2 2.4-2.7-.3L12 21.6 9.8 20l-2.7.3-1.2-2.4-2.4-1.2.3-2.7L2.4 12l1.4-2.2-.3-2.7 2.4-1.2 1.2-2.4 2.7.3L12 2.4zm-1.1 12.7 5-5-1.3-1.3-3.7 3.7-1.7-1.7-1.3 1.3 3 3z"
-          />
-        </svg>
-      ) : null}
+      {verified ? <VerifiedMark /> : null}
       {editorialLogo ? (
         <span
           className="username-editorial-chip"

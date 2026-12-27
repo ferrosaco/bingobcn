@@ -12,10 +12,13 @@ export type VerifiedProfile = {
 /** Cuentas con una red social enlazada a mano. Solo puede haber una red por usuario. */
 export const SOCIAL_PROFILES: Record<string, SocialProfile> = {
   jerdieh: { network: "x", handle: "jerdieh" },
+  ilvehoin: { network: "instagram", handle: "ilvehoin" },
 };
 
 /** Cuentas con insignia de verificación. La editorial afiliada es opcional. */
-export const VERIFIED_PROFILES: Record<string, VerifiedProfile> = {};
+export const VERIFIED_PROFILES: Record<string, VerifiedProfile> = {
+  ilvehoin: {},
+};
 
 export function socialProfileFor(username: string): SocialProfile | null {
   return SOCIAL_PROFILES[username.trim().toLocaleLowerCase("es")] ?? null;

@@ -10,10 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { BadgeCheck, Bell, User } from "lucide-react";
+import { Bell, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { InstagramMark, TikTokMark, UsernameLabel, XMark } from "@/components/username-label";
+import { InstagramMark, TikTokMark, UsernameLabel, VerifiedMark, XMark } from "@/components/username-label";
 
 function foldUsername(value: string): string {
   return value
@@ -244,7 +244,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                   variant="outline"
                   onClick={() => setVerifyOpen(true)}
                 >
-                  <BadgeCheck className="account-verify-icon" />
+                  <VerifiedMark className="account-verify-icon" />
                   Conseguir insignia de verificación
                 </Button>
                 <Button
@@ -456,7 +456,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
           <p className="x-link-code">{xCode}</p>
           <div className="x-link-copy">
             <p>
-              ¡Hola! Si quieres que aparezca enlazada tu red social, mándame captura de esta pantalla a{" "}
+              ¡Hola! Si quieres que aparezca enlazada tu cuenta de alguna red social, mándame captura de esta pantalla a{" "}
               <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
                 @jerdieh en X por MD.
               </a>{" "}

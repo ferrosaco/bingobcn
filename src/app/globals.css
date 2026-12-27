@@ -1014,6 +1014,11 @@ select.editorial-input option {
   box-shadow: 0 10px 28px rgba(14, 80, 110, 0.12);
 }
 
+.hits-group {
+  /* Deja libre la fila de Mi cuenta y Notificaciones al saltar a una editorial. */
+  scroll-margin-top: 64px;
+}
+
 .hits-group + .hits-group {
   margin-top: 14px;
 }
@@ -3391,7 +3396,7 @@ a.username-label:hover {
 }
 
 .username-verified {
-  color: #1d9bf0;
+  flex: none;
 }
 
 .username-editorial-chip {
@@ -3422,9 +3427,8 @@ a.username-label:hover {
 }
 
 .account-verify-icon {
-  width: 1.05em;
-  height: 1.05em;
-  color: #1d9bf0;
+  width: 1.15em;
+  height: 1.15em;
 }
 
 .account-friends {

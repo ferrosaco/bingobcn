@@ -31,6 +31,12 @@ function coverSrc(url: string): string {
   return `/api/cover?url=${encodeURIComponent(url)}`;
 }
 
+function scrollToPublisher(editorial: string) {
+  document
+    .getElementById(`editorial-${publisherAnchor(editorial)}`)
+    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEditorial?: string | null }) {
   const edition = editionFor(year);
   const groups = licensesByPublisher(edition.licenses, edition.quietPublishers);
@@ -38,8 +44,7 @@ export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEd
 
   useEffect(() => {
     if (!focusEditorial) return;
-    const node = document.getElementById(`editorial-${publisherAnchor(focusEditorial)}`);
-    node?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToPublisher(focusEditorial);
   }, [focusEditorial, year, groups.length]);
 
   const announced = groups.reduce((total, group) => total + group.items.length, 0);
@@ -85,9 +90,7 @@ export function HitsGallery({ year, focusEditorial }: { year: EventYear; focusEd
                 key={group.editorial}
                 aria-label={`Ir a ${group.editorial}`}
                 onClick={() => {
-                  document
-                    .getElementById(`editorial-${publisherAnchor(group.editorial)}`)
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  scrollToPublisher(group.editorial);
                 }}
               >
                 {logo ? (
