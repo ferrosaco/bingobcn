@@ -70,7 +70,7 @@ async function sendApns(token: string, payload: PushPayload, host: string) {
     method: "POST",
     headers: {
       authorization: `bearer ${apnsJwt()}`,
-      "apns-topic": process.env.APNS_BUNDLE_ID || "eu.bingobcn.app",
+      "apns-topic": process.env.APNS_BUNDLE_ID || "app.bingobcn",
       "apns-push-type": "alert",
       "apns-priority": "10",
     },
