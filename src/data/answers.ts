@@ -1088,16 +1088,6 @@ export const LICENSES_2027: LicenseAnswer[] = [
     coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30664-JJq9tosQvlpW.jpg",
   },
   {
-    title: "The 100 Girlfriends Who Really, Really, Really, Really, Really Love You",
-    editorial: "Sekai Editorial",
-    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx114416-XtRJ8tI9GtuI.jpg",
-  },
-  {
-    title: "THE BREAKER",
-    editorial: "Sekai Editorial",
-    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx38586-F697FlJkHF9z.jpg",
-  },
-  {
     title: "Popotan",
     editorial: "Ivrea",
     coverUrl: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b51233-AibfkEYtxfZA.jpg",
