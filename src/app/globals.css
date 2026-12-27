@@ -924,15 +924,16 @@ select.editorial-input option {
 }
 
 .to-top {
+  --to-top-size: 48px;
   position: fixed;
   right: 16px;
-  bottom: 84px;
+  bottom: calc(84px + var(--to-top-size) * 0.75);
   z-index: 30;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: var(--to-top-size);
+  height: var(--to-top-size);
   border: 0;
   border-radius: 999px;
   background: #0e86ae;
@@ -3673,7 +3674,7 @@ a.tool-btn {
   }
 
   .to-top {
-    bottom: 24px;
+    bottom: calc(24px + var(--to-top-size) * 0.75);
   }
 
   .feed-wish-grid,
