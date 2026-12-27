@@ -41,7 +41,7 @@ En producción hace falta `DATABASE_URL` (Postgres). Sin esa variable la web sig
 - Avisos de la web: `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`.
 - Avisos de las apps: en iOS, `APNS_KEY_ID`, `APNS_TEAM_ID` y `APNS_PRIVATE_KEY`. El envío usa el identificador `app.bingobcn`, o `APNS_BUNDLE_ID` si está definido. En Android, `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL` y `FCM_PRIVATE_KEY`. La app de Android solo obtiene el token de FCM si su compilación incluye `google-services.json`.
 - La app registra el móvil con `POST /api/push/device` y `{ "token", "platform": "ios" | "android" }`. Si hay sesión, la petición lleva la cookie. Sin sesión, el móvil queda registrado para anuncios y avisos masivos.
-- Para avisar de que una editorial ha anunciado licencias, `POST /api/admin/announce` con `Authorization: Bearer ADMIN_TOKEN` y `{ "editorial": "Nombre" }`. Ese aviso también recalcula los bingos publicados y notifica a quien haya acertado, y a quien le sigue.
+- Para avisar de que una editorial ha anunciado licencias, `POST /api/admin/announce` con `Authorization: Bearer ADMIN_TOKEN` y `{ "editorial": "Nombre" }`. Ese aviso también recalcula los bingos publicados y notifica solo los aciertos de las licencias de esa editorial, a quien las haya acertado y a quien le sigue.
 - Para un aviso con tu propio texto, el mismo envío con `{ "text": "El texto" }`. Si quieres otro título, añade `"title"`.
 
 ## Apps

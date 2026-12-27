@@ -651,12 +651,21 @@ async function saveBoardHits(boardId: string, hits: string[], score: number): Pr
   await writeFileStore(data);
 }
 
-/** Recalcula los bingos publicados cuando ya hay licencias nuevas. No mueve la fecha del post. */
+function sameTitle(left: string, right: string) {
+  return left.trim().toLocaleLowerCase("es") === right.trim().toLocaleLowerCase("es");
+}
+
+/** Recalcula los bingos publicados cuando ya hay licencias nuevas. No mueve la fecha del post.
+ * Si se indica una editorial, el aviso solo cuenta los aciertos de esas licencias. */
 export async function refreshPublishedHits(
   year: number,
+  editorial?: string,
 ): Promise<{ userId: string; username: string; newHits: string[] }[]> {
   if (!isEventYear(year)) return [];
   const edition = editionFor(year);
+  const announced = editorial?.trim()
+    ? edition.licenses.filter((license) => sameTitle(license.editorial ?? "", editorial))
+    : null;
   const boards = await listBoards({ year });
   const found: { userId: string; username: string; newHits: string[] }[] = [];
   const now = new Date().toISOString();
@@ -664,13 +673,16 @@ export async function refreshPublishedHits(
     const verdict = scoreBoard(board.titles, board.editorials, edition.licenses, edition.rules);
     const hits = board.titles.filter((title, index) => verdict.cells[index]?.hit && title.trim());
     const previous = board.hits ?? [];
-    const newHits = hits.filter((hit) => !previous.includes(hit));
-    const sameHits = hits.length === previous.length && hits.every((hit) => previous.includes(hit));
-    if (sameHits && board.score === verdict.total) continue;
-    await saveBoardHits(board.id, hits, verdict.total);
-    if (newHits.length === 0) continue;
-    await recordHitEvents({ ...board, hits }, newHits, now);
-    found.push({ userId: board.userId, username: board.username, newHits });
+    const newHits = hits.filter((hit) => !previous.some((item) => sameTitle(item, hit)));
+    const announceHits = announced
+      ? newHits.filter((hit) => announced.some((license) => sameTitle(license.title, hit)))
+      : newHits;
+    const sameHits = hits.length === previous.length && hits.every((hit) => previous.some((item) => sameTitle(item, hit)));
+    if (sameHits && board.score === verdict.total && announceHits.length === 0) continue;
+    if (!sameHits || board.score !== verdict.total) await saveBoardHits(board.id, hits, verdict.total);
+    if (announceHits.length === 0) continue;
+    await recordHitEvents({ ...board, hits }, announceHits, now);
+    found.push({ userId: board.userId, username: board.username, newHits: announceHits });
   }
   return found;
 }

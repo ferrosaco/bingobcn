@@ -6,8 +6,8 @@ import { announcePushBody, hitPushBody, ownHitPushBody, PUSH_TITLE } from "@/lib
 import { followerIds, refreshPublishedHits } from "@/lib/server/store";
 import es from "@/i18n/es.json";
 
-async function notifyHits() {
-  const found = await refreshPublishedHits(LATEST_EVENT_YEAR);
+async function notifyHits(editorial: string) {
+  const found = await refreshPublishedHits(LATEST_EVENT_YEAR, editorial);
   let apps = 0;
   for (const item of found) {
     const own = { title: PUSH_TITLE, body: ownHitPushBody(item.newHits) };
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     const payload = { title: PUSH_TITLE, body: announcePushBody(editorial) };
     const sent = await sendPush("all", payload);
     const apps = await sendAppPush("all", payload);
-    const hits = await notifyHits();
+    const hits = await notifyHits(editorial);
     return NextResponse.json({ sent, apps: apps + hits.apps, hits: hits.hits });
   }
 
