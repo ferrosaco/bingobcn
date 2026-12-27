@@ -17,7 +17,7 @@ const display = Lilita_One({
 });
 
 export const metadata: Metadata = {
-  title: "Bingo Barcelona · licencias Manga BCN",
+  title: "Bingo Barcelona",
   description:
     "Crea tu cartón de bingo de licencias para el Manga BCN. Las fotos se quedan en tu dispositivo y puedes exportar el cartón.",
 };

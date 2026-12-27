@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { useAccount } from "@/components/account-session";
 import { MangaSheet } from "@/components/manga-sheet";
@@ -77,6 +77,20 @@ type CoverWork = { title: string; coverUrl: string | null; anilistId: number | n
 
 function titleKey(title: string) {
   return title.trim().toLocaleLowerCase("es");
+}
+
+function subscribeWideLayout(onStoreChange: () => void) {
+  const media = window.matchMedia("(min-width: 960px)");
+  media.addEventListener("change", onStoreChange);
+  return () => media.removeEventListener("change", onStoreChange);
+}
+
+function useWideLayout() {
+  return useSyncExternalStore(
+    subscribeWideLayout,
+    () => window.matchMedia("(min-width: 960px)").matches,
+    () => false,
+  );
 }
 
 async function fillFeedCovers(
@@ -182,27 +196,53 @@ function CoverBoard({
   covers: (string | null)[];
   anilistIds: (number | null)[];
   resolved: Record<string, true>;
-  onOpen: (title: string, anilistId: number | null) => void;
+  onOpen: (title: string, anilistId: number | null, editorial?: string) => void;
 }) {
   return (
-    <div className="feed-covers">
-      {Array.from({ length: 25 }, (_, index) => {
-        const cover = covers[index] ?? null;
-        const title = titles[index]?.trim() ?? "";
-        if (!title) return <span key={index} />;
-        const pending = !cover && !resolved[`${year}:${titleKey(title)}`];
-        return (
-          <button
-            key={index}
-            type="button"
-            className="feed-cover-button"
-            onClick={() => onOpen(title, anilistIds[index] ?? null)}
-          >
-            {pending || cover ? <QueuedCover src={cover} alt={title} /> : <span />}
-            {editorials[index]?.trim() ? <WishBand editorial={editorials[index].trim()} overlay /> : null}
-          </button>
-        );
-      })}
+    <div className="feed-board">
+      <div className="feed-covers">
+        {Array.from({ length: 25 }, (_, index) => {
+          const cover = covers[index] ?? null;
+          const title = titles[index]?.trim() ?? "";
+          if (!title) return <span key={index} />;
+          const pending = !cover && !resolved[`${year}:${titleKey(title)}`];
+          const editorial = editorials[index]?.trim() ?? "";
+          return (
+            <button
+              key={index}
+              type="button"
+              className="feed-cover-button"
+              onClick={() => onOpen(title, anilistIds[index] ?? null, editorial || undefined)}
+            >
+              {pending || cover ? <QueuedCover src={cover} alt={title} /> : <span />}
+              {editorial ? <WishBand editorial={editorial} overlay /> : null}
+            </button>
+          );
+        })}
+      </div>
+      <ol className="feed-board-titles">
+        {Array.from({ length: 25 }, (_, index) => {
+          const title = titles[index]?.trim() ?? "";
+          const editorial = editorials[index]?.trim() ?? "";
+          return (
+            <li key={index}>
+              <span className="feed-board-num">{index + 1}</span>
+              {title ? (
+                <button
+                  type="button"
+                  className="feed-board-title"
+                  onClick={() => onOpen(title, anilistIds[index] ?? null, editorial || undefined)}
+                >
+                  {title}
+                  {editorial ? <span className="feed-board-editorial"> {editorial}</span> : null}
+                </button>
+              ) : (
+                <span className="feed-board-title is-empty" />
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -291,6 +331,7 @@ function CoverRow({
   resolved,
   banner,
   expanded,
+  limit,
   onExpand,
   onOpen,
 }: {
@@ -299,13 +340,14 @@ function CoverRow({
   resolved: Record<string, true>;
   banner: "none" | "count";
   expanded: boolean;
+  limit: number;
   onExpand: () => void;
   onOpen: (title: string, anilistId: number | null, editorial: string) => void;
 }) {
-  const overflow = wishes.length > 5 && !expanded;
-  const visible = overflow ? wishes.slice(0, 4) : wishes;
-  const hidden = overflow ? wishes.length - 5 : 0;
-  const blurred = overflow ? wishes[4] : null;
+  const overflow = wishes.length > limit && !expanded;
+  const visible = overflow ? wishes.slice(0, limit - 1) : wishes;
+  const hidden = overflow ? wishes.length - limit : 0;
+  const blurred = overflow ? wishes[limit - 1] : null;
   const cover = (wish: WishCover, alt: string) =>
     wish.coverUrl || !resolved[`${year}:${titleKey(wish.title)}`] ? (
       <QueuedCover src={wish.coverUrl} alt={alt} />
@@ -347,6 +389,8 @@ function CoverRow({
 
 export default function FeedPage() {
   const { user, openAccount } = useAccount();
+  const wideLayout = useWideLayout();
+  const coverRowLimit = wideLayout ? 10 : 5;
   const [scope, setScope] = useState<"all" | "friends">("all");
   const [items, setItems] = useState<FeedItem[]>([]);
   const [following, setFollowing] = useState<User[]>([]);
@@ -571,7 +615,7 @@ export default function FeedPage() {
                         covers={item.covers ?? []}
                         anilistIds={item.anilistIds ?? []}
                         resolved={resolvedCovers}
-                        onOpen={(title, anilistId) => setOpenManga({ title, anilistId })}
+                        onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
                       />
                     </>
                   ) : item.feedKind === "announce" ? (
@@ -583,6 +627,7 @@ export default function FeedPage() {
                         resolved={resolvedCovers}
                         banner="count"
                         expanded={Boolean(expanded[item.id])}
+                        limit={coverRowLimit}
                         onExpand={() => setExpanded((current) => ({ ...current, [item.id]: true }))}
                         onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
                       />
@@ -599,6 +644,7 @@ export default function FeedPage() {
                         resolved={resolvedCovers}
                         banner="none"
                         expanded={Boolean(expanded[item.id])}
+                        limit={coverRowLimit}
                         onExpand={() => setExpanded((current) => ({ ...current, [item.id]: true }))}
                         onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
                       />
@@ -635,7 +681,7 @@ export default function FeedPage() {
                   {(item.feedKind === "wishlist" && expanded[item.id] && (item.wishes?.length ?? 0) > 10) ||
                   ((item.feedKind === "friend-hit" || item.feedKind === "announce") &&
                     expanded[item.id] &&
-                    item.wishes.length > 5) ? (
+                    item.wishes.length > coverRowLimit) ? (
                     <Button
                       type="button"
                       variant="outline"

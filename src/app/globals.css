@@ -1838,7 +1838,7 @@ select.editorial-input option {
   .license-panel {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.9fr);
-    gap: 8px 22px;
+    gap: 28px 22px;
     align-items: stretch;
   }
 
@@ -2490,6 +2490,10 @@ select.editorial-input option {
   color: #3e6278;
   font-size: 0.75rem;
   font-weight: 700;
+}
+
+.feed-board-titles {
+  display: none;
 }
 
 .feed-covers {
@@ -3166,8 +3170,11 @@ select.editorial-input option {
   border-top: 1px solid #b7dcea;
 }
 
-.site-nav-brand {
-  display: none;
+button.site-tab {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
 }
 
 .site-tab {
@@ -3206,6 +3213,10 @@ select.editorial-input option {
 .site-tab-bingo svg {
   width: 22px;
   height: 22px;
+}
+
+.site-tab.site-tab-desktop {
+  display: none;
 }
 
 .profile-button,
@@ -3254,6 +3265,9 @@ select.editorial-input option {
 .notify-card {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
+  /* Safari recorta mal el degradado del logo si solo hay overflow y border-radius. */
+  clip-path: inset(0 round 12px);
 }
 
 .notify-logo-bg {
@@ -3544,13 +3558,26 @@ a.tool-btn {
     border-right: 1px solid #b7dcea;
   }
 
-  .site-nav-brand {
-    display: block;
-    margin: 4px 12px 18px;
-    color: #17324c;
-    font-family: var(--font-display), "Lilita One", sans-serif;
-    font-size: 1.55rem;
-    letter-spacing: 0.01em;
+  .site-tab.site-tab-desktop {
+    display: flex;
+  }
+
+  .site-tab-account {
+    margin-top: auto;
+  }
+
+  .site-tab-account span {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .site-tab-account .username-label {
+    max-width: 100%;
+  }
+
+  .profile-button,
+  .notify-button {
+    display: none;
   }
 
   .site-tab {
@@ -3579,5 +3606,73 @@ a.tool-btn {
 
   .to-top {
     bottom: 24px;
+  }
+
+  .feed-wish-grid,
+  .feed-cover-row {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .feed-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    margin: 8px 0;
+  }
+
+  .feed-board .feed-covers {
+    margin: 0;
+  }
+
+  .feed-board-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .feed-board-titles li {
+    display: grid;
+    grid-template-columns: 1.4rem minmax(0, 1fr);
+    gap: 6px;
+    align-items: baseline;
+  }
+
+  .feed-board-num {
+    color: #0e86ae;
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .feed-board-title {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #17324c;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .feed-board-title.is-empty {
+    min-height: 1em;
+    cursor: default;
+  }
+
+  .feed-board-editorial {
+    color: #3e6278;
+    font-weight: 700;
   }
 }
