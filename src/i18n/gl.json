@@ -99,7 +99,7 @@
   "bingo.other": "Outra",
   "bingo.otherOf": "Outra editorial da casa {n}",
   "bingo.backToTop": "Volver arriba",
-  "bingo.photosFailed": "Algunhas fotos non se puideron abrir. Non as volvín gardar, para non borrar o que aínda estea neste dispositivo.",
+  "bingo.photosFailed": "Algunhas fotos non se puideron abrir.",
   "bingo.loadFailed": "Non se puido recuperar o cartón gardado neste dispositivo.",
   "bingo.saveFailed": "Non se puido gardar o cartón neste dispositivo.",
   "bingo.photoFailed": "Non se puido usar esa foto.",

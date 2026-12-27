@@ -1,3 +1,4 @@
+import { ACCESSIBILITY_KEYS } from "@/i18n/accessibility";
 import ca from "@/i18n/ca.json";
 import en from "@/i18n/en.json";
 import es from "@/i18n/es.json";
@@ -37,7 +38,13 @@ export function isLang(value: string | null | undefined): value is Lang {
 }
 
 export function translate(lang: Lang, key: MessageKey, vars?: Record<string, string | number>): string {
-  const table = CATALOG[lang];
+  const source: Lang =
+    ACCESSIBILITY_KEYS.has(key) && (lang === "ca" || lang === "gl" || lang === "eu")
+      ? "es"
+      : ACCESSIBILITY_KEYS.has(key) && lang === "ja"
+        ? "en"
+        : lang;
+  const table = CATALOG[source];
   const chosen = table[key];
   const template = (chosen && chosen.trim() ? chosen : es[key]) ?? key;
   if (!vars) return template;

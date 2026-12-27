@@ -99,7 +99,7 @@
   "bingo.other": "Otra",
   "bingo.otherOf": "Otra editorial de la casilla {n}",
   "bingo.backToTop": "Volver arriba",
-  "bingo.photosFailed": "Algunas fotos no se han podido abrir. No las he vuelto a guardar, para no borrar lo que aún esté en este dispositivo.",
+  "bingo.photosFailed": "Algunas fotos no se han podido abrir.",
   "bingo.loadFailed": "No se ha podido recuperar el cartón guardado en este dispositivo.",
   "bingo.saveFailed": "No se ha podido guardar el cartón en este dispositivo.",
   "bingo.photoFailed": "No se ha podido usar esa foto.",

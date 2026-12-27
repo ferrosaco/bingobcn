@@ -99,7 +99,7 @@
   "bingo.other": "Other",
   "bingo.otherOf": "Other publisher of square {n}",
   "bingo.backToTop": "Back to top",
-  "bingo.photosFailed": "Some photos could not be opened. I did not save them again, so anything still on this device is kept.",
+  "bingo.photosFailed": "Some photos could not be opened.",
   "bingo.loadFailed": "Could not recover the card saved on this device.",
   "bingo.saveFailed": "Could not save the card on this device.",
   "bingo.photoFailed": "Could not use that photo.",
