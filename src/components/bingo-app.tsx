@@ -1,16 +1,15 @@
 "use client";
 
-import { ArrowUp, Check, Dices, Download, Trash2, Upload } from "lucide-react";
+import { ArrowUp, Check, Download, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { useAccount } from "@/components/account-session";
 import { CellPicker } from "@/components/cell-picker";
-import { YearSwitch } from "@/components/year-switch";
 import { Button } from "@/components/ui/button";
-import { isAnimeCoverUrl, type AnilistWork } from "@/lib/anilist";
+import { anilistIdFromCover, isAnimeCoverUrl, type AnilistWork } from "@/lib/anilist";
 import { CELL_COUNT, cellDescription } from "@/lib/board";
-import { editionFor, LATEST_EVENT_YEAR, type EventYear } from "@/data/event-years";
+import { editionFor, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { OTHER_EDITORIAL, PUBLISHERS, isPublisher, publisherLogo } from "@/data/publishers";
 import { blobAsImage, blobToDataUrl, fileToCover } from "@/lib/covers";
 import { scoreBoard } from "@/lib/score";
@@ -118,7 +117,7 @@ function Star({ className }: { className?: string }) {
 }
 
 export function BingoApp() {
-  const [year, setYear] = useState<EventYear>(LATEST_EVENT_YEAR);
+  const year = LATEST_EVENT_YEAR;
   const edition = editionFor(year);
   const [slots, setSlots] = useState<Slot[]>(emptySlots);
   const [titles, setTitles] = useState<string[]>(emptyTitles);
@@ -495,22 +494,31 @@ export function BingoApp() {
     });
   }
 
-  function shuffle() {
-    const order = Array.from({ length: CELL_COUNT }, (_, index) => index);
-    for (let index = order.length - 1; index > 0; index -= 1) {
-      const swap = Math.floor(Math.random() * (index + 1));
-      const hold = order[index];
-      order[index] = order[swap];
-      order[swap] = hold;
+  function markedWorks() {
+    return titles.flatMap((title, index) => {
+      const clean = title.trim();
+      if (!clean) return [];
+      return [{ title: clean, id: anilistIds[index] ?? anilistIdFromCover(coverUrls[index]) }];
+    });
+  }
+
+  async function copyList(withId: boolean) {
+    const works = markedWorks();
+    if (works.length === 0) {
+      setNotice("Marca algún título para copiar el listado.");
+      return;
     }
-    setSlots((current) => order.map((index) => current[index]));
-    setTitles((current) => order.map((index) => current[index] ?? ""));
-    setEditorials((current) => order.map((index) => current[index] ?? ""));
-    setOtherEditorial((current) => order.map((index) => current[index] ?? false));
-    setKeepStored((current) => order.map((index) => current[index] ?? false));
-    setSources((current) => order.map((index) => current[index] ?? null));
-    setCoverUrls((current) => order.map((index) => current[index] ?? ""));
-    setAnilistIds((current) => order.map((index) => current[index] ?? null));
+    const text = works
+      .map((work, index) =>
+        withId && work.id ? `${index + 1}. ${work.title} | ${work.id}` : `${index + 1}. ${work.title}`,
+      )
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(withId ? "Listado con ID copiado." : "Listado copiado.");
+    } catch {
+      setNotice("No se ha podido copiar el listado.");
+    }
   }
 
   function clearAll() {
@@ -560,10 +568,6 @@ export function BingoApp() {
   }, [slots, titles, editorials, sources, year]);
 
   async function publishFeed() {
-    if (year !== LATEST_EVENT_YEAR) {
-      setNotice(`Solo se puede publicar el bingo de ${LATEST_EVENT_YEAR}.`);
-      return;
-    }
     if (sources.some((source) => source === "custom")) {
       setNotice("Los bingos con fotos propias no se pueden publicar.");
       return;
@@ -648,13 +652,9 @@ export function BingoApp() {
       <div className="bingo-column">
         <header className="intro">
           <h1>Bingo de licencias</h1>
-          <YearSwitch year={year} onChange={setYear} label="Año del bingo" />
         </header>
 
-        <div className={year === LATEST_EVENT_YEAR ? "toolbar" : "toolbar toolbar-export-wide"}>
-          <Button type="button" className="tool-btn tool-btn-primary tool-btn-dice" onClick={shuffle} aria-label="Aleatorizar">
-            <Dices />
-          </Button>
+        <div className="toolbar">
           <Button
             type="button"
             className="tool-btn tool-btn-primary"
@@ -664,19 +664,17 @@ export function BingoApp() {
             <Download />
             {exporting ? "Exportando…" : "Exportar"}
           </Button>
-          {year === LATEST_EVENT_YEAR ? (
-            <Button
-              type="button"
-              className={publishState === "done" ? "tool-btn publish-feed is-done" : "tool-btn tool-btn-primary"}
-              disabled={!bingoFull && publishState !== "done"}
-              onClick={() => {
-                if (publishState !== "done") void publishFeed();
-              }}
-            >
-              {publishState === "done" ? <Check /> : <Upload />}
-              {publishState === "done" ? "Subido" : "Subir"}
-            </Button>
-          ) : null}
+          <Button
+            type="button"
+            className={publishState === "done" ? "tool-btn publish-feed is-done" : "tool-btn tool-btn-primary"}
+            disabled={!bingoFull && publishState !== "done"}
+            onClick={() => {
+              if (publishState !== "done") void publishFeed();
+            }}
+          >
+            {publishState === "done" ? <Check /> : <Upload />}
+            {publishState === "done" ? "Subido" : "Subir"}
+          </Button>
           <Button type="button" variant="outline" className="tool-btn tool-btn-quiet" onClick={clearAll}>
             <Trash2 />
             Vaciar
@@ -830,6 +828,14 @@ export function BingoApp() {
             />
             <span>Con respuestas</span>
           </label>
+          <div className="answers-copy">
+            <Button type="button" variant="outline" onClick={() => void copyList(false)}>
+              Copiar listado
+            </Button>
+            <Button type="button" variant="outline" onClick={() => void copyList(true)}>
+              Copiar con ID
+            </Button>
+          </div>
         </div>
 
         <section className="titles" aria-label="Títulos de las obras">

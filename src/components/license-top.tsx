@@ -115,6 +115,7 @@ export function LicenseTop({ year }: { year: EventYear }) {
 
   return (
     <>
+    <PublisherFavorites items={publishers} />
     <section className="license-top" aria-label="Top 10">
       <h2>Top 10</h2>
       <div className="license-chart-actions">
@@ -194,7 +195,6 @@ export function LicenseTop({ year }: { year: EventYear }) {
         </>
       )}
     </section>
-    <PublisherFavorites items={publishers} />
     </>
   );
 }

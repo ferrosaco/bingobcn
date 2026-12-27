@@ -4,6 +4,7 @@ import { Heart, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useAccount } from "@/components/account-session";
+import { UsernameLabel } from "@/components/username-label";
 import { Button } from "@/components/ui/button";
 import { publisherColor, publisherLogo } from "@/data/publishers";
 import { relativeTime } from "@/lib/relative-time";
@@ -125,7 +126,20 @@ export default function NotificationsPage() {
                       </span>
                     )}
                     <div className="notify-copy">
-                      <p>{item.text}</p>
+                      <p>
+                        {item.kind === "announce" ? (
+                          item.text
+                        ) : item.kind === "follow" ? (
+                          <>
+                            <UsernameLabel username={item.username} link /> te sigue.
+                          </>
+                        ) : (
+                          <>
+                            ¡A <UsernameLabel username={item.username} link /> le gusta{" "}
+                            {item.text.includes("lista") ? "tu lista" : "tu bingo"}!
+                          </>
+                        )}
+                      </p>
                       {item.createdAt ? <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time> : null}
                     </div>
                     {item.kind === "follow" && !item.followsBack ? (

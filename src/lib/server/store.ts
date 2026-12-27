@@ -364,6 +364,9 @@ export async function createPasswordUser(username: string, password: string): Pr
   if (!/^[a-z0-9]+(?:\.[a-z0-9]+)*$/.test(clean) || clean.length < 3 || clean.length > 24) {
     throw new Error("El usuario solo puede tener minúsculas sin tilde, números y puntos, entre 3 y 24 caracteres.");
   }
+  if (clean.endsWith(".social")) {
+    throw new Error("Los usuarios acabados en .social solo se pueden crear con Bluesky.");
+  }
   if (password.length < 8) throw new Error("La contraseña tiene que tener al menos 8 caracteres.");
   const user: UserRecord = {
     id: randomBytes(12).toString("hex"),
@@ -809,6 +812,28 @@ export async function listFollowing(userId: string): Promise<PublicUser[]> {
   }
   const data = await readFileStore();
   const ids = new Set(data.follows.filter((item) => item.followerId === userId).map((item) => item.followeeId));
+  return data.users.filter((user) => ids.has(user.id)).map(publicUser);
+}
+
+export async function listFollowers(userId: string): Promise<PublicUser[]> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query(
+      `SELECT users.id, users.username, users.display_name
+       FROM follows JOIN users ON users.id = follows.follower_id
+       WHERE follows.followee_id = $1
+       ORDER BY users.username`,
+      [userId],
+    );
+    return result.rows.map((row) => ({
+      id: row.id,
+      username: row.username,
+      displayName: row.display_name,
+    }));
+  }
+  const data = await readFileStore();
+  const ids = new Set(data.follows.filter((item) => item.followeeId === userId).map((item) => item.followerId));
   return data.users.filter((user) => ids.has(user.id)).map(publicUser);
 }
 
@@ -1400,24 +1425,22 @@ export async function listNotifications(userId: string): Promise<NotificationIte
   for (const item of items) {
     if (item.kind === "follow") item.followsBack = following.has(item.username);
   }
-  const { EVENT_YEARS, editionFor } = await import("@/data/event-years");
+  const { LATEST_EVENT_YEAR, editionFor } = await import("@/data/event-years");
   const { licensesByPublisher } = await import("@/data/answers");
   const { publisherLogo } = await import("@/data/publishers");
-  for (const year of EVENT_YEARS) {
-    const edition = editionFor(year);
-    for (const group of licensesByPublisher(edition.licenses, [])) {
-      if (group.items.length === 0) continue;
-      const count = group.items.length;
-      items.push({
-        id: `announce:${year}:${group.editorial}`,
-        kind: "announce",
-        username: group.editorial,
-        editorial: group.editorial,
-        logoUrl: publisherLogo(group.editorial),
-        text: `¡${group.editorial} ha anunciado ${count} ${count === 1 ? "licencia" : "licencias"}!`,
-        createdAt: edition.announcedAt,
-      });
-    }
+  const edition = editionFor(LATEST_EVENT_YEAR);
+  for (const group of licensesByPublisher(edition.licenses, [])) {
+    if (group.items.length === 0) continue;
+    const count = group.items.length;
+    items.push({
+      id: `announce:${LATEST_EVENT_YEAR}:${group.editorial}`,
+      kind: "announce",
+      username: group.editorial,
+      editorial: group.editorial,
+      logoUrl: publisherLogo(group.editorial),
+      text: `¡${group.editorial} ha anunciado ${count} ${count === 1 ? "licencia" : "licencias"}!`,
+      createdAt: edition.announcedAt,
+    });
   }
   return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -1574,6 +1597,24 @@ export async function publicWishlistPublishers(year: number): Promise<{ editoria
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
     .map(([editorial, count]) => ({ editorial, count }));
+}
+
+export async function deletePublishedWishlists(userId: string): Promise<void> {
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    await db.query(
+      "DELETE FROM likes WHERE target_type = 'post' AND target_id IN (SELECT id FROM wishlist_posts WHERE user_id = $1)",
+      [userId],
+    );
+    await db.query("DELETE FROM wishlist_posts WHERE user_id = $1", [userId]);
+    return;
+  }
+  const data = await readFileStore();
+  const ids = new Set(data.posts.filter((post) => post.userId === userId).map((post) => post.id));
+  data.posts = data.posts.filter((post) => post.userId !== userId);
+  data.likes = data.likes.filter((like) => !(like.targetType === "post" && ids.has(like.targetId)));
+  await writeFileStore(data);
 }
 
 export async function deletePublishedBoards(userId: string): Promise<void> {

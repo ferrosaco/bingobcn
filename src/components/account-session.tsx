@@ -13,6 +13,8 @@ import {
 import { Bell, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
+import { UsernameLabel } from "@/components/username-label";
+
 function foldUsername(value: string): string {
   return value
     .toLocaleLowerCase("es")
@@ -70,7 +72,6 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [google, setGoogle] = useState(false);
   const [pushReady, setPushReady] = useState(false);
-  const [vapid, setVapid] = useState<string | null>(null);
   const [user, setUser] = useState<AccountUser | null>(null);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
@@ -78,6 +79,12 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState("");
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [xOpen, setXOpen] = useState(false);
+  const [xCode, setXCode] = useState("");
+  const [following, setFollowing] = useState<AccountUser[]>([]);
+  const [followers, setFollowers] = useState<AccountUser[]>([]);
+  const [friendsNotice, setFriendsNotice] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -94,7 +101,6 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     setUser(data.user);
     setGoogle(data.google);
     setPushReady(data.push);
-    setVapid(data.vapidPublicKey);
     setReady(true);
   }, []);
 
@@ -111,6 +117,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
 
   async function submit(path: "/api/account/login" | "/api/account/register") {
     setNotice(null);
+    if (path === "/api/account/register" && username.endsWith(".social")) {
+      setNotice("Los usuarios acabados en .social solo se pueden crear con Bluesky.");
+      return;
+    }
     const response = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -126,27 +136,31 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     setOpen(false);
   }
 
-  async function enablePush() {
-    if (!vapid || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-      setNotice("Este navegador no puede recibir avisos.");
+  async function loadFriends() {
+    setFriendsNotice(null);
+    const response = await fetch("/api/feed/friends");
+    const data = (await response.json()) as { following?: AccountUser[]; followers?: AccountUser[]; error?: string };
+    if (!response.ok) {
+      setFriendsNotice(data.error ?? "No se han podido leer tus amigos.");
       return;
     }
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      setNotice("Sin permiso no puedo enviarte avisos.");
-      return;
-    }
-    const registration = await navigator.serviceWorker.register("/sw-push.js");
-    const subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: vapid,
-    });
-    const response = await fetch("/api/push/subscribe", {
+    setFollowing(data.following ?? []);
+    setFollowers(data.followers ?? []);
+  }
+
+  async function setFriendFollow(username: string, follow: boolean) {
+    setFriendsNotice(null);
+    const response = await fetch("/api/feed/follow", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(subscription.toJSON()),
+      body: JSON.stringify({ username, follow }),
     });
-    setNotice(response.ok ? "Avisos activados en este dispositivo." : "No se han podido activar los avisos.");
+    const data = (await response.json()) as { error?: string };
+    if (!response.ok) {
+      setFriendsNotice(data.error ?? "No se ha podido actualizar.");
+      return;
+    }
+    await loadFriends();
   }
 
   const value = useMemo(
@@ -184,7 +198,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="account-dialog">
           <DialogHeader>
-            <DialogTitle>{user ? `@${user.username}` : creating ? "Crear cuenta" : "Mi cuenta"}</DialogTitle>
+            <DialogTitle>{user ? <UsernameLabel username={user.username} /> : creating ? "Crear cuenta" : "Mi cuenta"}</DialogTitle>
             {reason || !user ? (
               <DialogDescription>
                 {reason ??
@@ -199,11 +213,27 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
           {user ? (
             <div className="account-panel-body">
               <div className="account-actions">
-                {pushReady ? (
-                  <Button type="button" variant="outline" onClick={() => void enablePush()}>
-                    Activar avisos
-                  </Button>
-                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setFriendsOpen(true);
+                    void loadFriends();
+                  }}
+                >
+                  Amigos
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setXCode(String(Math.floor(100000 + Math.random() * 900000)));
+                    setXOpen(true);
+                  }}
+                >
+                  <XLogo />
+                  Vincular con X
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
@@ -214,7 +244,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     });
                   }}
                 >
-                  Salir
+                  Cerrar sesión
                 </Button>
               </div>
               <div className="account-danger">
@@ -226,11 +256,24 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     if (!window.confirm("Se borrará tu bingo publicado del feed.")) return;
                     void fetch("/api/feed/publish", { method: "DELETE" }).then(async (response) => {
                       const data = (await response.json()) as { error?: string };
-                      setNotice(response.ok ? "Tu bingo publicado se ha borrado." : (data.error ?? "No se ha podido borrar."));
+                      setNotice(response.ok ? "Tu bingo se ha borrado." : (data.error ?? "No se ha podido borrar."));
                     });
                   }}
                 >
-                  Borrar mi bingo publicado
+                  Borrar mi bingo
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (!window.confirm("Se borrará tu lista de deseos publicada del feed.")) return;
+                    void fetch("/api/feed/wishlist", { method: "DELETE" }).then(async (response) => {
+                      const data = (await response.json()) as { error?: string };
+                      setNotice(response.ok ? "Tu lista de deseos se ha borrado." : (data.error ?? "No se ha podido borrar."));
+                    });
+                  }}
+                >
+                  Borrar mi lista de deseos
                 </Button>
                 <Button
                   type="button"
@@ -342,9 +385,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
             <details className="account-privacy">
               <summary>Condiciones</summary>
               <p>
-                Al crear una cuenta almacenamos tu usuario y tu contraseña (cifrada). También guardamos el bingo y la
-                lista de esa cuenta, sin las fotos propias. Guardamos los bingos y listas que publiques, los amigos que
-                agregues y los likes que des. No pedimos correo. Puedes salir o eliminar la cuenta cuando quieras.
+                Al crear una cuenta almacenamos tu usuario y tu contraseña, cifrada. Guardamos los bingos y listas que
+                publiques, los amigos que agregues y los likes que des. No pedimos correo para registrarse y no
+                almacenaremos las carátulas que subas desde tu dispositivo. Puedes cerrar sesión o eliminar la cuenta
+                cuando quieras.
               </p>
             </details>
           ) : null}
@@ -367,6 +411,84 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
           </div>
         </DialogContent>
       </Dialog>
+      <Dialog open={friendsOpen} onOpenChange={setFriendsOpen}>
+        <DialogContent className="account-dialog">
+          <DialogHeader>
+            <DialogTitle>Amigos</DialogTitle>
+            <DialogDescription>Gente que sigues y gente que te sigue.</DialogDescription>
+          </DialogHeader>
+          {friendsNotice ? <p className="account-notice">{friendsNotice}</p> : null}
+          <FriendGroup
+            title="Sigues"
+            empty="Todavía no sigues a nadie."
+            people={following}
+            following={following}
+            onFollow={(username, follow) => void setFriendFollow(username, follow)}
+          />
+          <FriendGroup
+            title="Te siguen"
+            empty="Todavía no te sigue nadie."
+            people={followers}
+            following={following}
+            onFollow={(username, follow) => void setFriendFollow(username, follow)}
+          />
+        </DialogContent>
+      </Dialog>
+      <Dialog open={xOpen} onOpenChange={setXOpen}>
+        <DialogContent className="account-dialog">
+          <DialogHeader>
+            <DialogTitle>Vincular con X</DialogTitle>
+            <DialogDescription className="sr-only">Código para vincular la cuenta de X</DialogDescription>
+          </DialogHeader>
+          <p className="x-link-code">{xCode}</p>
+          <div className="x-link-copy">
+            <p>
+              ¡Hola! Si quieres que aparezca enlazada tu cuenta de X, mándame captura de esta pantalla a{" "}
+              <a href="https://x.com/jerdieh" target="_blank" rel="noreferrer">
+                @jerdieh en X por MD.
+              </a>{" "}
+              Estoy intentando procesar todas las solicitudes del día entre las 20:00 y las 20:30. Este servicio lo
+              ofrezco a mano y puedo tardar, así que ten paciencia. ^^’
+            </p>
+            <p>
+              Por favor, ten en cuenta que no podré enlazar tu cuenta de X si has creado la cuenta con Bluesky. Tampoco
+              puedo enlazar tu Bluesky manualmente; si quieres hacerlo, borra tu cuenta y créala de nuevo con Bluesky.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </AccountContext.Provider>
+  );
+}
+
+function FriendGroup({
+  title,
+  empty,
+  people,
+  following,
+  onFollow,
+}: {
+  title: string;
+  empty: string;
+  people: AccountUser[];
+  following: AccountUser[];
+  onFollow: (username: string, follow: boolean) => void;
+}) {
+  return (
+    <section className="account-friends">
+      <p>{title}</p>
+      {people.length === 0 ? <p className="account-friends-empty">{empty}</p> : null}
+      {people.map((person) => {
+        const added = following.some((friend) => friend.username === person.username);
+        return (
+          <div className="friend-row" key={person.id}>
+            <UsernameLabel username={person.username} />
+            <Button type="button" variant="outline" onClick={() => onFollow(person.username, !added)}>
+              {added ? "Dejar de seguir" : "Seguir"}
+            </Button>
+          </div>
+        );
+      })}
+    </section>
   );
 }

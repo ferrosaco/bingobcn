@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/account-session";
 import { MangaSheet } from "@/components/manga-sheet";
 import { QueuedCover } from "@/components/queued-cover";
+import { UsernameLabel } from "@/components/username-label";
 import { Button } from "@/components/ui/button";
 import { publisherColor, publisherLogo, publisherLogoInk } from "@/data/publishers";
 import { isAnimeCoverUrl } from "@/lib/anilist";
@@ -276,7 +277,9 @@ function WishGrid({
 function FeedHead({ username, updatedAt }: { username: string; updatedAt: string }) {
   return (
     <div className="feed-card-head">
-      <strong>@{username}</strong>
+      <strong>
+        <UsernameLabel username={username} link />
+      </strong>
       {updatedAt ? <time dateTime={updatedAt}>{relativeTime(updatedAt)}</time> : null}
     </div>
   );
@@ -287,7 +290,6 @@ function CoverRow({
   wishes,
   resolved,
   banner,
-  moreHref,
   expanded,
   onExpand,
   onOpen,
@@ -296,7 +298,6 @@ function CoverRow({
   wishes: WishCover[];
   resolved: Record<string, true>;
   banner: "none" | "count";
-  moreHref?: string;
   expanded: boolean;
   onExpand: () => void;
   onOpen: (title: string, anilistId: number | null, editorial: string) => void;
@@ -334,19 +335,11 @@ function CoverRow({
         </article>
       ))}
       {blurred ? (
-        moreHref ? (
-          <a className="feed-wish-card feed-wish-more" href={moreHref} aria-label={`Ver ${hidden} más`}>
-            {cover(blurred, "")}
-            {badge(blurred)}
-            <strong>+{hidden}</strong>
-          </a>
-        ) : (
-          <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={`Ver ${hidden} más`}>
-            {cover(blurred, "")}
-            {badge(blurred)}
-            <strong>+{hidden}</strong>
-          </button>
-        )
+        <button type="button" className="feed-wish-card feed-wish-more" onClick={onExpand} aria-label={`Ver ${hidden} más`}>
+          {cover(blurred, "")}
+          {badge(blurred)}
+          <strong>+{hidden}</strong>
+        </button>
       ) : null}
     </div>
   );
@@ -529,7 +522,7 @@ export default function FeedPage() {
               const added = following.some((friend) => friend.username === item.username);
               return (
                 <div className="friend-row" key={item.id}>
-                  <span>@{item.username}</span>
+                  <UsernameLabel username={item.username} link />
                   <Button type="button" variant="outline" onClick={() => void follow(item.username, !added)}>
                     {added ? "Eliminar" : "Añadir"}
                   </Button>
@@ -589,7 +582,6 @@ export default function FeedPage() {
                         wishes={item.wishes}
                         resolved={resolvedCovers}
                         banner="count"
-                        moreHref={`/aciertos?year=${item.year}&editorial=${encodeURIComponent(item.editorial)}`}
                         expanded={Boolean(expanded[item.id])}
                         onExpand={() => setExpanded((current) => ({ ...current, [item.id]: true }))}
                         onOpen={(title, anilistId, editorial) => setOpenManga({ title, anilistId, editorial })}
@@ -598,7 +590,7 @@ export default function FeedPage() {
                   ) : item.feedKind === "friend-hit" ? (
                     <>
                       <p>
-                        ¡@{item.username} ha acertado {item.wishes.length}{" "}
+                        ¡<UsernameLabel username={item.username} link /> ha acertado {item.wishes.length}{" "}
                         {item.wishes.length === 1 ? "licencia" : "licencias"} de {item.editorial}!
                       </p>
                       <CoverRow
@@ -631,7 +623,9 @@ export default function FeedPage() {
                       </Button>
                     ) : (
                       <div className="feed-own-actions">
-                        <p>{item.likeCount} likes</p>
+                        <p>
+                          {item.likeCount} {item.likeCount === 1 ? "like" : "likes"}
+                        </p>
                         <Button type="button" variant="outline" onClick={() => void remove(item)}>
                           Borrar
                         </Button>
@@ -639,7 +633,9 @@ export default function FeedPage() {
                     )
                   ) : null}
                   {(item.feedKind === "wishlist" && expanded[item.id] && (item.wishes?.length ?? 0) > 10) ||
-                  (item.feedKind === "friend-hit" && expanded[item.id] && item.wishes.length > 5) ? (
+                  ((item.feedKind === "friend-hit" || item.feedKind === "announce") &&
+                    expanded[item.id] &&
+                    item.wishes.length > 5) ? (
                     <Button
                       type="button"
                       variant="outline"

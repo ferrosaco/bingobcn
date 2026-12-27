@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { isEventYear, LATEST_EVENT_YEAR } from "@/data/event-years";
 import { currentUser } from "@/lib/server/session";
-import { accountsReady, publishWishlistPost } from "@/lib/server/store";
+import { accountsReady, deletePublishedWishlists, publishWishlistPost } from "@/lib/server/store";
 
 function crossSite(request: Request): boolean {
   const site = request.headers.get("sec-fetch-site");
@@ -36,4 +36,12 @@ export async function POST(request: Request) {
     items,
   });
   return NextResponse.json({ post });
+}
+
+export async function DELETE(request: Request) {
+  if (crossSite(request)) return NextResponse.json({ error: "Petición no válida." }, { status: 403 });
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Entra para borrar tu lista." }, { status: 401 });
+  await deletePublishedWishlists(user.id);
+  return NextResponse.json({ ok: true });
 }
