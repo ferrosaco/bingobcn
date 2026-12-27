@@ -181,13 +181,13 @@ export async function cachedAnilistId(title: string): Promise<number | null> {
 const DETAIL_TTL = 1000 * 60 * 60 * 24 * 7;
 
 export async function cachedMangaDetail<T>(id: number): Promise<T | null> {
-  return kvGet<T>(`anilist-detail-v3:${id}`);
+  return kvGet<T>(`anilist-detail-v4:${id}`);
 }
 
 export async function staleMangaDetail<T>(id: number): Promise<T | null> {
-  return kvGetStale<T>(`anilist-detail-v3:${id}`);
+  return kvGetStale<T>(`anilist-detail-v4:${id}`);
 }
 
 export async function storeMangaDetail(id: number, detail: unknown): Promise<void> {
-  await kvSet(`anilist-detail-v3:${id}`, detail, Date.now() + DETAIL_TTL);
+  await kvSet(`anilist-detail-v4:${id}`, detail, Date.now() + DETAIL_TTL);
 }

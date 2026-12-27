@@ -27,6 +27,7 @@ type MangaDetail = {
   countryOfOrigin: string | null;
   coverUrl: string | null;
   genres: string[];
+  demographic: string | null;
 };
 
 const GENRES: Record<string, MessageKey> = {
@@ -127,7 +128,7 @@ export function MangaSheet({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams({ v: "4" });
+    const params = new URLSearchParams({ v: "5" });
     if (anilistId) params.set("id", String(anilistId));
     if (title) params.set("title", title);
     let cancelled = false;
@@ -197,6 +198,7 @@ export function MangaSheet({
                     <span>{manga.volumes === 1 ? t("sheet.volumeOne") : t("sheet.volumeMany")}</span>
                   </p>
                 ) : null}
+                {manga.demographic ? <p className="manga-sheet-demographic">{manga.demographic}</p> : null}
                 {state ? <p className="manga-sheet-state">{state}</p> : null}
                 {published ? <p className="manga-sheet-dates">{published}</p> : null}
               </div>

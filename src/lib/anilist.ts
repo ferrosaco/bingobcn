@@ -31,7 +31,7 @@ const DETAIL_FIELDS = `
   meanScore
   popularity
   favourites
-  tags { name rank isMediaSpoiler }
+  tags { name rank category isMediaSpoiler }
   staff(perPage: 8) { edges { role node { name { full } } } }
   relations { edges { relationType node { id title { romaji english } format type } } }
   externalLinks { site url }
@@ -103,6 +103,7 @@ export type AnilistDetail = {
   popularity: number | null;
   favourites: number | null;
   tags: { name: string; rank: number | null }[];
+  demographic: string | null;
   staff: { role: string; name: string }[];
   relations: { id: number; relation: string; title: string; format: string | null; type: string | null }[];
   links: { site: string; url: string }[];
@@ -122,6 +123,23 @@ function toWork(media: Media): AnilistWork | null {
     format: media.format,
     popularity: media.popularity ?? null,
   };
+}
+
+const DEMOGRAPHIC_NAMES: Record<string, string> = {
+  Shounen: "Shônen",
+  Shoujo: "Shôjo",
+  Seinen: "Seinen",
+  Josei: "Josei",
+  Kids: "Kodomo",
+};
+
+function topDemographic(tags: { name: string; rank: number | null; category: string | null }[]): string | null {
+  const ranked = tags
+    .filter((tag) => tag.category === "Demographic" && tag.name.trim())
+    .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0) || a.name.localeCompare(b.name));
+  const top = ranked[0];
+  if (!top) return null;
+  return DEMOGRAPHIC_NAMES[top.name] ?? top.name;
 }
 
 function plain(text: string | null | undefined): string {
@@ -284,7 +302,7 @@ export async function mangaDetail(id: number): Promise<AnilistDetail | null> {
       meanScore: number | null;
       popularity: number | null;
       favourites: number | null;
-      tags: { name: string; rank: number | null; isMediaSpoiler: boolean | null }[] | null;
+      tags: { name: string; rank: number | null; category: string | null; isMediaSpoiler: boolean | null }[] | null;
       staff: { edges: { role: string | null; node: { name: { full: string | null } | null } | null }[] | null } | null;
       relations: {
         edges: {
@@ -328,6 +346,7 @@ export async function mangaDetail(id: number): Promise<AnilistDetail | null> {
     tags: (media.tags ?? [])
       .filter((tag) => tag.name && !tag.isMediaSpoiler)
       .map((tag) => ({ name: tag.name, rank: tag.rank })),
+    demographic: topDemographic(media.tags ?? []),
     staff: (media.staff?.edges ?? [])
       .map((edge) => ({ role: edge.role?.trim() || "", name: edge.node?.name?.full?.trim() || "" }))
       .filter((edge) => edge.name),
