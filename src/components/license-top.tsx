@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { MangaSheet } from "@/components/manga-sheet";
 import { PublisherFavorites } from "@/components/publisher-favorites";
 import { QueuedCover } from "@/components/queued-cover";
 import type { EventYear } from "@/data/event-years";
@@ -81,11 +82,13 @@ export function LicenseTop({ year }: { year: EventYear }) {
   const [publishers, setPublishers] = useState<PublisherCount[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [resolved, setResolved] = useState<Record<string, true>>({});
+  const [open, setOpen] = useState<{ title: string; editorial: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setExpanded(false);
     setResolved({});
+    setOpen(null);
     fetch(`/api/stats/top?year=${year}`)
       .then((response) => response.json())
       .then((data: { requested?: TopItem[]; hits?: TopItem[]; lists?: TopItem[]; publishers?: PublisherCount[] }) => {
@@ -162,30 +165,37 @@ export function LicenseTop({ year }: { year: EventYear }) {
           <ol className="license-top-list">
             {visible.map((item) => (
               <li key={item.title}>
-                {item.coverUrl || !resolved[item.title.trim().toLocaleLowerCase("es")] ? (
-                  <QueuedCover src={item.coverUrl} alt="" />
-                ) : (
-                  <span className="license-top-cover" />
-                )}
-                <span className="license-top-title">
-                  <span>{item.title}</span>
-                </span>
-                <span className="license-top-meta">
-                  {showLogo(item) ? (
-                    <span
-                      className="license-top-publisher"
-                      style={{ background: publisherColor(item.editorial ?? "") }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.logoUrl ?? ""}
-                        alt={item.editorial ?? ""}
-                        className={publisherLogoInk(item.editorial ?? "") === "black" ? "is-ink" : undefined}
-                      />
-                    </span>
-                  ) : null}
-                  <strong>{item.count}</strong>
-                </span>
+                <button
+                  type="button"
+                  className="license-top-row"
+                  aria-label={t("hits.openSheet", { title: item.title })}
+                  onClick={() => setOpen({ title: item.title, editorial: item.editorial ?? null })}
+                >
+                  {item.coverUrl || !resolved[item.title.trim().toLocaleLowerCase("es")] ? (
+                    <QueuedCover src={item.coverUrl} alt="" />
+                  ) : (
+                    <span className="license-top-cover" />
+                  )}
+                  <span className="license-top-title">
+                    <span>{item.title}</span>
+                  </span>
+                  <span className="license-top-meta">
+                    {showLogo(item) ? (
+                      <span
+                        className="license-top-publisher"
+                        style={{ background: publisherColor(item.editorial ?? "") }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.logoUrl ?? ""}
+                          alt={item.editorial ?? ""}
+                          className={publisherLogoInk(item.editorial ?? "") === "black" ? "is-ink" : undefined}
+                        />
+                      </span>
+                    ) : null}
+                    <strong>{item.count}</strong>
+                  </span>
+                </button>
               </li>
             ))}
           </ol>
@@ -197,6 +207,9 @@ export function LicenseTop({ year }: { year: EventYear }) {
         </>
       )}
     </section>
+    {open ? (
+      <MangaSheet title={open.title} anilistId={null} editorial={open.editorial} onClose={() => setOpen(null)} />
+    ) : null}
     </>
   );
 }

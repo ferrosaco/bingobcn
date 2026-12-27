@@ -2564,11 +2564,19 @@ select.editorial-input option {
   list-style: none;
 }
 
-.license-top-list li {
+.license-top-row {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .license-top-meta {
@@ -2577,8 +2585,8 @@ select.editorial-input option {
   gap: 8px;
 }
 
-.license-top-list > li > img,
-.license-top-list > li > .cover-skeleton,
+.license-top-row > img,
+.license-top-row > .cover-skeleton,
 .license-top-cover {
   width: 36px;
   height: 52px;
