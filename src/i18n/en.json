@@ -58,6 +58,7 @@
   "account.verifyBody": "If you are a content creator, or if you work for or represent a publisher, send a DM to {handle} and the verification badge will appear next to your username, along with the affiliated publisher logo when it applies.",
   "account.verifyHandle": "@jerdieh on X by DM",
   "account.terms": "Terms",
+  "account.privacyPolicy": "Privacy policy",
   "account.termsBody": "When you create an account we store your username and your password, encrypted. We save the bingos and lists you publish, the friends you add, and the likes you give. We do not ask for an email to sign up, and we will not store the covers you upload from your device. You can sign out or delete the account whenever you want.",
   "account.ageConfirm": "I am 14 or older",
   "account.ageRequired": "Confirm that you are 14 or older to create the account.",

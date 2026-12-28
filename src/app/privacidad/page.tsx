@@ -49,10 +49,6 @@ export default function PrivacidadPage() {
             forma cifrada. La contraseña en claro no se almacena.
           </li>
           <li>
-            Cuenta con Google: el identificador de la cuenta de Google y el nombre que Google nos facilita para crear
-            el usuario. Pedimos el permiso de perfil. No pedimos el correo de Google.
-          </li>
-          <li>
             Cuenta con Bluesky: el identificador de la cuenta de Bluesky y el nombre de usuario de Bluesky.
           </li>
           <li>Idioma elegido, guardado en la cuenta si hay sesión y también en el navegador.</li>
@@ -123,7 +119,7 @@ export default function PrivacidadPage() {
         <ul>
           <li>Vercel, para alojar la web y el servidor. El servidor de la aplicación se ejecuta en Estados Unidos.</li>
           <li>Neon, para la base de datos. La base de datos está en la Unión Europea, en Fráncfort.</li>
-          <li>Google, si entras con Google y para enviar avisos a móviles Android mediante Firebase Cloud Messaging.</li>
+          <li>Google, para enviar avisos a móviles Android mediante Firebase Cloud Messaging.</li>
           <li>Apple, para enviar avisos a móviles iPhone mediante el servicio de notificaciones de Apple.</li>
           <li>Bluesky, si entras con Bluesky.</li>
           <li>
@@ -152,7 +148,8 @@ export default function PrivacidadPage() {
         <ul>
           <li>Los datos de la cuenta se conservan mientras la cuenta exista.</li>
           <li>
-            Lo que publicas sigue visible mientras no lo borres o no borres la cuenta.
+            Lo que publicas sigue visible mientras no lo borres o no borres la cuenta. El responsable se reserva el
+            derecho de borrar los posts en cualquier momento para liberar espacio de los servidores.
           </li>
           <li>La sesión caduca a los 30 días.</li>
           <li>

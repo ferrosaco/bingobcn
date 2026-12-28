@@ -58,6 +58,7 @@
   "account.verifyBody": "Texto del popup de verificación",
   "account.verifyHandle": "Enlace dentro del texto de verificación",
   "account.terms": "Condiciones al crear cuenta",
+  "account.privacyPolicy": "Enlace bajo Condiciones al crear cuenta",
   "account.termsBody": "Texto de condiciones",
   "account.ageConfirm": "Casilla al crear la cuenta",
   "account.ageRequired": "Aviso si falta la casilla de edad",

@@ -3066,9 +3066,11 @@ select.editorial-input option {
   font-size: 0.82rem;
 }
 
-.account-privacy summary {
+.account-privacy summary,
+.account-privacy a {
   cursor: pointer;
   font-weight: 600;
+  color: inherit;
 }
 
 .account-privacy p {

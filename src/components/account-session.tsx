@@ -56,7 +56,6 @@ type AccountContextValue = {
   ready: boolean;
   accountsOpen: boolean;
   user: AccountUser | null;
-  google: boolean;
   pushReady: boolean;
   notice: string | null;
   openAccount: (reason?: string) => void;
@@ -74,7 +73,6 @@ export function useAccount() {
 export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
-  const [google, setGoogle] = useState(false);
   const [pushReady, setPushReady] = useState(false);
   const [user, setUser] = useState<AccountUser | null>(null);
   const [open, setOpen] = useState(false);
@@ -101,13 +99,11 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     const data = (await response.json()) as {
       ready: boolean;
       user: AccountUser | null;
-      google: boolean;
       push: boolean;
       vapidPublicKey: string | null;
     };
     setAccountsOpen(data.ready);
     setUser(data.user);
-    setGoogle(data.google);
     setPushReady(data.push);
     setReady(true);
   }, []);
@@ -190,8 +186,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   }
 
   const value = useMemo(
-    () => ({ ready, accountsOpen, user, google, pushReady, notice, openAccount, refresh }),
-    [ready, accountsOpen, user, google, pushReady, notice, openAccount, refresh],
+    () => ({ ready, accountsOpen, user, pushReady, notice, openAccount, refresh }),
+    [ready, accountsOpen, user, pushReady, notice, openAccount, refresh],
   );
 
   return (
@@ -459,11 +455,6 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                     <BlueskyLogo />
                     Bluesky
                   </Button>
-                  {google ? (
-                    <Button type="button" variant="outline" onClick={() => (window.location.href = "/api/auth/google")}>
-                      Google
-                    </Button>
-                  ) : null}
                 </div>
               ) : null}
               <Button type="button" variant="outline" onClick={() => openLanguage()}>
@@ -474,10 +465,15 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
           )}
           {notice ? <p className="account-notice">{notice}</p> : null}
           {!user && creating ? (
-            <details className="account-privacy">
-              <summary>{t("account.terms")}</summary>
-              <p>{t("account.termsBody")}</p>
-            </details>
+            <>
+              <details className="account-privacy">
+                <summary>{t("account.terms")}</summary>
+                <p>{t("account.termsBody")}</p>
+              </details>
+              <p className="account-privacy">
+                <a href="/privacidad">{t("account.privacyPolicy")}</a>
+              </p>
+            </>
           ) : null}
           <div className="credits account-credits">
             <p className="credit">

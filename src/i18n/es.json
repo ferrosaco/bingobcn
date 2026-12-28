@@ -58,6 +58,7 @@
   "account.verifyBody": "Si eres creador de contenido, o si trabajas o representas a alguna editorial, déjame un MD a {handle} y al lado de tu nombre de usuario se verá la insignia de verificación y, en su caso, el logo de la editorial afiliada.",
   "account.verifyHandle": "@jerdieh en X por MD",
   "account.terms": "Condiciones",
+  "account.privacyPolicy": "Política de privacidad",
   "account.termsBody": "Al crear una cuenta almacenamos tu usuario y tu contraseña, cifrada. Guardamos los bingos y listas que publiques, los amigos que agregues y los likes que des. No pedimos correo para registrarse y no almacenaremos las carátulas que subas desde tu dispositivo. Puedes cerrar sesión o eliminar la cuenta cuando quieras.",
   "account.ageConfirm": "Tengo 14 años o más",
   "account.ageRequired": "Marca que tienes 14 años o más para crear la cuenta.",
