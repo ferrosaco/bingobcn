@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Bell, Languages, User } from "lucide-react";
+import { Bell, ExternalLink, Languages, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { InstagramMark, TikTokMark, UsernameLabel, VerifiedMark, XMark } from "@/components/username-label";
@@ -465,15 +465,16 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
           )}
           {notice ? <p className="account-notice">{notice}</p> : null}
           {!user && creating ? (
-            <>
+            <div className="account-privacy-group">
               <details className="account-privacy">
                 <summary>{t("account.terms")}</summary>
                 <p>{t("account.termsBody")}</p>
               </details>
-              <p className="account-privacy">
-                <a href="/privacidad">{t("account.privacyPolicy")}</a>
-              </p>
-            </>
+              <a className="account-privacy account-privacy-link" href="/privacidad" target="_blank" rel="noreferrer">
+                <span>{t("account.privacyPolicy")}</span>
+                <ExternalLink aria-hidden="true" />
+              </a>
+            </div>
           ) : null}
           <div className="credits account-credits">
             <p className="credit">

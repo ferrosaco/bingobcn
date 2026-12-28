@@ -3060,8 +3060,14 @@ select.editorial-input option {
   min-width: 0;
 }
 
+.account-privacy-group {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+}
+
 .account-privacy {
-  margin: 12px 0 0;
+  margin: 0;
   color: #3e6278;
   font-size: 0.82rem;
 }
@@ -3071,6 +3077,29 @@ select.editorial-input option {
   cursor: pointer;
   font-weight: 600;
   color: inherit;
+}
+
+.account-privacy-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 0;
+  text-decoration: none;
+}
+
+.account-privacy-link::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 4px 0 4px 6px;
+  border-color: transparent transparent transparent currentColor;
+}
+
+.account-privacy-link svg {
+  width: 13px;
+  height: 13px;
 }
 
 .account-privacy p {
