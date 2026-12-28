@@ -585,7 +585,7 @@ export async function listRegisteredAccounts(): Promise<{ username: string; lang
 
 export async function createSession(userId: string): Promise<string> {
   const token = randomBytes(24).toString("hex");
-  const expiresAt = Date.now() + 1000 * 60 * 60 * 24 * 30;
+  const expiresAt = Date.now() + 1000 * 60 * 60 * 24 * 400;
   const db = database();
   if (db) {
     await ensureSchema(db);
@@ -619,6 +619,27 @@ export async function userFromSession(token: string | undefined): Promise<Public
   const session = data.sessions.find((item) => item.token === token && item.expiresAt > Date.now());
   const user = session ? data.users.find((item) => item.id === session.userId) : null;
   return user ? publicUser(user) : null;
+}
+
+export async function touchSession(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  const now = Date.now();
+  const expiresAt = now + 1000 * 60 * 60 * 24 * 400;
+  const db = database();
+  if (db) {
+    await ensureSchema(db);
+    const result = await db.query(
+      "UPDATE sessions SET expires_at = $1 WHERE token = $2 AND expires_at > $3",
+      [expiresAt, token, now],
+    );
+    return (result.rowCount ?? 0) > 0;
+  }
+  const data = await readFileStore();
+  const session = data.sessions.find((item) => item.token === token && item.expiresAt > now);
+  if (!session) return false;
+  session.expiresAt = expiresAt;
+  await writeFileStore(data);
+  return true;
 }
 
 export async function deleteSession(token: string | undefined): Promise<void> {

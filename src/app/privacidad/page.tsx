@@ -73,8 +73,8 @@ export default function PrivacidadPage() {
             alojamiento necesitan para prestar el servicio y mantenerlo seguro.
           </li>
           <li>
-            Sesión: una cookie técnica mantiene la sesión iniciada durante 30 días, salvo que cierres sesión o borres
-            la cuenta.
+            Sesión: una cookie técnica mantiene la sesión iniciada hasta que cierres sesión, borres la cuenta o borres
+            los datos del sitio. Al usar la app, la cookie se renueva. Cada renovación dura como máximo 400 días.
           </li>
         </ul>
 
@@ -151,7 +151,7 @@ export default function PrivacidadPage() {
             Lo que publicas sigue visible mientras no lo borres o no borres la cuenta. El responsable se reserva el
             derecho de borrar los posts en cualquier momento para liberar espacio de los servidores.
           </li>
-          <li>La sesión caduca a los 30 días.</li>
+          <li>La sesión se mantiene hasta que cierres sesión o borres la cuenta. Al usar la app, la cookie se renueva.</li>
           <li>
             Si borras la cuenta, borramos de la base de datos activa la cuenta, el bingo, la lista, los amigos, los
             likes, los aciertos, las sesiones y los avisos asociados a esa cuenta.
@@ -174,7 +174,7 @@ export default function PrivacidadPage() {
         <p>Usamos solo almacenamiento necesario para el servicio:</p>
         <ul>
           <li>
-            <code>bingobcn_session</code>: cookie técnica de sesión, 30 días.
+            <code>bingobcn_session</code>: cookie técnica de sesión. Dura como máximo 400 días y se renueva al usar la app.
           </li>
           <li>
             <code>bingo-lang</code>: cookie e idioma guardado en el navegador, para recordar el idioma.

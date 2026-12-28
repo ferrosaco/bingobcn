@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { clearSessionCookie, currentUser, SESSION_COOKIE } from "@/lib/server/session";
-import { accountsReady, deleteAccount, deleteSession } from "@/lib/server/store";
+import { clearSessionCookie, currentUser, SESSION_COOKIE, sessionCookie } from "@/lib/server/session";
+import { accountsReady, deleteAccount, deleteSession, touchSession } from "@/lib/server/store";
 import { vapidPublicKey } from "@/lib/server/push";
 
 function crossSite(request: Request): boolean {
@@ -12,7 +12,7 @@ function crossSite(request: Request): boolean {
 
 export async function GET() {
   const user = await currentUser();
-  return NextResponse.json({
+  const response = NextResponse.json({
     ready: accountsReady(),
     user,
     google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
@@ -20,6 +20,14 @@ export async function GET() {
     push: Boolean(vapidPublicKey()),
     vapidPublicKey: vapidPublicKey(),
   });
+  if (user) {
+    const jar = await cookies();
+    const token = jar.get(SESSION_COOKIE)?.value;
+    if (token && (await touchSession(token))) {
+      response.headers.set("Set-Cookie", sessionCookie(token));
+    }
+  }
+  return response;
 }
 
 export async function DELETE(request: Request) {
