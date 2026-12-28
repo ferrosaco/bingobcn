@@ -1906,7 +1906,7 @@ export async function deleteAccount(userId: string): Promise<void> {
     await db.query("DELETE FROM account_boards WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM follows WHERE follower_id = $1 OR followee_id = $1", [userId]);
     await db.query("DELETE FROM push_subscriptions WHERE user_id = $1", [userId]);
-    await db.query("UPDATE push_devices SET user_id = NULL WHERE user_id = $1", [userId]);
+    await db.query("DELETE FROM push_devices WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
     await db.query("DELETE FROM users WHERE id = $1", [userId]);
     return;
@@ -1923,7 +1923,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   data.wishlists = data.wishlists.filter((item) => item.userId !== userId);
   data.accountBoards = data.accountBoards.filter((item) => item.userId !== userId);
   data.push = data.push.filter((item) => item.userId !== userId);
-  data.devices = (data.devices ?? []).map((item) => (item.userId === userId ? { ...item, userId: null } : item));
+  data.devices = (data.devices ?? []).filter((item) => item.userId !== userId);
   data.likes = data.likes.filter(
     (like) =>
       like.userId !== userId &&

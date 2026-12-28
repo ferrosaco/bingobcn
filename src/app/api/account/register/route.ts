@@ -7,7 +7,15 @@ export async function POST(request: Request) {
   if (!accountsReady()) {
     return NextResponse.json({ error: "Las cuentas todavía no están abiertas en este servidor." }, { status: 503 });
   }
-  const body = (await request.json()) as { username?: string; password?: string; language?: string };
+  const body = (await request.json()) as {
+    username?: string;
+    password?: string;
+    language?: string;
+    ageConfirmed?: boolean;
+  };
+  if (body.ageConfirmed !== true) {
+    return NextResponse.json({ error: "Marca que tienes 14 años o más para crear la cuenta." }, { status: 400 });
+  }
   try {
     const user = await createPasswordUser(body.username ?? "", body.password ?? "", body.language ?? "es");
     const token = await createSession(user.id);

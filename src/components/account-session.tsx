@@ -83,6 +83,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState("");
   const [creating, setCreating] = useState(false);
   const [signupLang, setSignupLang] = useState<Lang>("es");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [xOpen, setXOpen] = useState(false);
@@ -138,10 +139,18 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       setNotice(t("account.socialOnly"));
       return;
     }
+    if (path === "/api/account/register" && !ageConfirmed) {
+      setNotice(t("account.ageRequired"));
+      return;
+    }
     const response = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(path === "/api/account/register" ? { username, password, language: signupLang } : { username, password }),
+      body: JSON.stringify(
+        path === "/api/account/register"
+          ? { username, password, language: signupLang, ageConfirmed }
+          : { username, password },
+      ),
     });
     const data = (await response.json()) as { user?: AccountUser; error?: string };
     if (!response.ok || !data.user) {
@@ -361,6 +370,19 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                 />
               </label>
               {creating ? (
+                <label className="account-age">
+                  <input
+                    type="checkbox"
+                    checked={ageConfirmed}
+                    onChange={(event) => {
+                      setAgeConfirmed(event.target.checked);
+                      setNotice(null);
+                    }}
+                  />
+                  <span>{t("account.ageConfirm")}</span>
+                </label>
+              ) : null}
+              {creating ? (
                 <label>
                   {t("account.language")}
                   <select
@@ -402,6 +424,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
                       onClick={() => {
                         setCreating(true);
                         setSignupLang(lang);
+                        setAgeConfirmed(false);
                         setUsername((value) => foldUsername(value));
                         setNotice(null);
                       }}

@@ -3142,6 +3142,21 @@ select.editorial-input option {
   background: #fff;
 }
 
+.account-form label.account-age {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.account-form label.account-age input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  padding: 0;
+  flex: none;
+}
+
 .account-actions,
 .account-social,
 .account-danger {
@@ -3398,6 +3413,36 @@ button.site-tab {
   width: min(1040px, 100%);
   margin: 0 auto;
   padding: 16px 12px 24px;
+}
+
+.legal-page {
+  max-width: 720px;
+  padding-bottom: 96px;
+  color: #17324c;
+}
+
+.legal-page h2 {
+  margin: 22px 0 8px;
+  font-size: 1.15rem;
+}
+
+.legal-page p,
+.legal-page li {
+  line-height: 1.45;
+}
+
+.legal-page ul,
+.legal-page ol {
+  margin: 8px 0 0;
+  padding-left: 1.2rem;
+}
+
+.legal-page li + li {
+  margin-top: 6px;
+}
+
+.legal-page a {
+  color: #0e86ae;
 }
 
 .account-credits {

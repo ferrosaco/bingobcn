@@ -35,7 +35,8 @@ Abre [http://localhost:3847](http://localhost:3847). En local las cuentas se gua
 
 En producción hace falta `DATABASE_URL` (Postgres). Sin esa variable la web sigue funcionando y las cuentas quedan cerradas.
 
-- Usuario y contraseña: no necesita más claves. Al crear la cuenta se guarda el idioma elegido.
+- Usuario y contraseña: no necesita más claves. Al crear la cuenta se guarda el idioma elegido y hay que marcar que se tienen 14 años o más.
+- La política de privacidad está en `/privacidad` y el borrado de cuenta en `/borrarcuenta`. Esas páginas no se enlazan desde la web.
 - Bluesky: el cliente OAuth usa `https://bingobcn.eu/oauth/client-metadata.json`.
 - Google: `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, con retorno en `https://bingobcn.eu/api/auth/google/callback`.
 - Avisos de la web: `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`.
